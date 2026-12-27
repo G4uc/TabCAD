@@ -35,6 +35,8 @@ The files are in `Documents/TabCAD` and remain there even without the app.
 4. Select an edge and tap **Fillet**.
 5. Something should be different? Tap the step in the timeline at the bottom and choose Edit. Everything after it follows.
 
+The app shows the same with moving pictures when it starts for the first time, and in Settings under Tutorial.
+
 | What you do | What happens |
 | --- | --- |
 | Tap | selects a face, edge or area |
@@ -96,6 +98,8 @@ The files are in `Documents/TabCAD` and remain there even without the app.
   again among the triangles. Very detailed or damaged files are shown, but cannot be changed
 
 **Working with it**
+- Short instructions with moving pictures at the first start, and again any time in the settings; they follow your pen and your settings
+- Two layouts: a timeline at the bottom, or a feature tree at the left with the command beside your part and names such as Extruded Boss/Base
 - Several parts open in tabs, automatic backup, autosave, folders for your files
 - A toolbar of your own: drag the tools to where you want them, the others are in menus
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
@@ -111,9 +115,9 @@ The files are in `Documents/TabCAD` and remain there even without the app.
 | `.pdf`, `.dxf` of the drawing | | yes |
 | `.png` of the Render mode | | yes |
 
-## Not there yet
+## Ideas and problems
 
-An introduction to the app with pictures is planned. Ideas and problems are
+Ideas and problems are
 welcome in the [issues](https://github.com/G4uc/TabCAD/issues); please add the version,
 which stands at the bottom of the settings.
 

@@ -148,10 +148,11 @@ fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier)
             }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val most = maxHeight - 34.dp
                 when {
                     page == PanePage.Properties && busy -> window(Modifier.fillMaxWidth())
                     page == PanePage.Bodies -> Browser(work, Modifier.fillMaxWidth(), docked = true)
-                    else -> Column(Modifier.fillMaxSize()) { FeatureTree(work, maxHeight - 34.dp) }
+                    else -> Column(Modifier.fillMaxSize()) { FeatureTree(work, most) }
                 }
             }
         }

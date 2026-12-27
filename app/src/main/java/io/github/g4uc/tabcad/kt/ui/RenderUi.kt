@@ -42,12 +42,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Format
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Material
 import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Settings
@@ -155,6 +158,12 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
             Label("Brightness", Modifier.padding(start = 12.dp, top = 2.dp))
             Slider(studio.bright, 0.4f..1.8f, "Brightness", { work.studioChanged("bright ${Format.number(studio.bright.toDouble())}") }) { studio.bright = Math.round(it * 20) / 20f; work.showStudio() }
             Toggle("Shadow on the ground", studio.floor) { studio.floor = !studio.floor; work.studioChanged("floor ${if (studio.floor) 1 else 0}") }
+            val context = LocalContext.current
+            val glass = remember(LocalConfiguration.current) { Glass.of(context) }
+            val pxPerMm = settings.pxPerMm(glass)
+            LaunchedEffect(pxPerMm) { if (work.scene.real) work.scene.showReal(pxPerMm) } // calibrated meanwhile
+            Toggle("Real size", work.scene.real) { work.toggleRealSize(pxPerMm) }
+            Label(if (settings.isMeasured(glass)) "1 cm of the part is 1 cm on the screen." else "To be exact, calibrate the screen in Settings, General.", Modifier.padding(horizontal = 12.dp), 11, c.dim, lines = 2)
             Spacer(Modifier.height(6.dp))
         }
     }

@@ -90,6 +90,13 @@ class Settings(context: Context) {
     /** Colours of the Render mode that the user mixed, the newest first */
     var colors by saved(store.getString("colors", null).orEmpty().split(',').mapNotNull { it.toIntOrNull(16) }.take(OWN_COLORS)) { list -> putString("colors", list.joinToString(",") { "%06x".format(it) }) }
 
+    /** Pixels in a millimetre that the user measured, for every screen of the device */
+    private var measured by saved(store.getString("glass", null).orEmpty().split(',').mapNotNull { s -> s.substringAfter('=', "").toFloatOrNull()?.takeIf { it.isFinite() && it > 0 }?.let { s.substringBefore('=') to it } }.toMap()) { all -> putString("glass", all.entries.joinToString(",") { "${it.key}=${it.value}" }) }
+    fun isMeasured(glass: Glass) = glass.name in measured
+    fun pxPerMm(glass: Glass) = measured[glass.name] ?: glass.pxPerMm
+    /** null = as Android says */
+    fun measure(glass: Glass, pxPerMm: Float?) { measured = if (pxPerMm == null) measured - glass.name else measured + (glass.name to pxPerMm.coerceIn(glass.pxPerMm / 2, glass.pxPerMm * 2)) }
+
     /** What stands in the toolbar, for every section of it */
     var tools by saved(Tools.read { store.getString("tools${it.name}", null) }) { all -> for ((section, t) in all) if (t == section.first) remove("tools${section.name}") else putString("tools${section.name}", t.text()) }
 

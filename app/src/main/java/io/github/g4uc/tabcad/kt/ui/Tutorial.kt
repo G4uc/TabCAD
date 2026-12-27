@@ -61,8 +61,8 @@ import io.github.g4uc.tabcad.kt.treeStyle
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** One thing to learn. [picture] draws it at a time from 0 to 1 and has to be complete at 1: there it stays when Android shows no animations. */
-private class Lesson(val title: String, val text: String, val picture: Stage.(Float) -> Unit)
+/** One thing to learn. [picture] draws it at a time from 0 to 1 and has to be complete at 1: there it stays when Android shows no animations. null = the ruler for the screen. */
+private class Lesson(val title: String, val text: String, val picture: (Stage.(Float) -> Unit)?)
 
 /** What the user has to know, for the pen, the hand and the menu that the settings say */
 private fun lessons(settings: Settings): List<Lesson> {
@@ -82,7 +82,8 @@ private fun lessons(settings: Settings): List<Lesson> {
             else "Tap Commands ${if (treeStyle) "in the bar over the part" else "at the bottom"}. Your favourite commands appear in the middle.") + " A sketch has a menu of its own. Choose what is in them in Settings, Input.") { commands(it, button, left, menu) },
         Lesson("Sketch", "Tap ${Command.Sketch.title}, then a plane. Draw with ${if (pen) "the pen" else "one finger"}, and give exact sizes with ${Command.Dimension.title}. ${Command.Finish.title} brings you back.") { sketch(it, pen, left) },
         Lesson("Make it solid", "Tap the area between the lines, then ${Command.Extrude.title}. Pull the arrow or enter the distance, and tap OK.") { extrude(it, pen, left) },
-        Lesson("Change it later", "Every step stands in the ${if (treeStyle) "tree at the left" else "timeline at the bottom"}. Tap one and choose Edit: everything after it follows.") { change(it, pen, left) })
+        Lesson("Change it later", "Every step stands in the ${if (treeStyle) "tree at the left" else "timeline at the bottom"}. Tap one and choose Edit: everything after it follows.") { change(it, pen, left) },
+        Lesson("Calibrate the screen", "$CALIBRATE You find this again in Settings, General.", null))
 }
 
 /** The instructions at the first start. Every way out of them counts as seen. */
@@ -98,7 +99,7 @@ fun TutorialWindow(settings: Settings, onClose: () -> Unit) {
                 Label("How TabCAD works", Modifier.weight(1f), 17, bold = true)
                 if (at < all.lastIndex) DialogButton("Skip", onClose)
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) { LessonView(all[at], at) }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) { LessonView(all[at], at, settings) }
             Steps(at, all.size, { at = it }) { if (at == all.lastIndex) DialogButton("Start", onClose, primary = true) else DialogButton("Next", { ++at }, primary = true) }
             Label("You find this again in Settings, Tutorial.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), 12, c.dim)
         }
@@ -112,7 +113,7 @@ internal fun TutorialPage(settings: Settings) {
     val all = lessons(settings)
     var at by rememberSaveable { mutableIntStateOf(0) }
     Spacer(Modifier.height(10.dp))
-    LessonView(all[at], at)
+    LessonView(all[at], at, settings)
     Steps(at, all.size, { at = it }) { DialogButton("Next", { ++at }, primary = true, enabled = at < all.lastIndex) }
     all.forEachIndexed { i, lesson ->
         Pressable({ at = i }, Modifier.fillMaxWidth().height(40.dp), lit = i == at, hint = "Tutorial ${lesson.title}") {
@@ -135,21 +136,23 @@ private fun Steps(at: Int, count: Int, go: (Int) -> Unit, next: @Composable () -
 }
 
 @Composable
-private fun LessonView(lesson: Lesson, at: Int) {
+private fun LessonView(lesson: Lesson, at: Int, settings: Settings) {
     val c = LocalPalette.current
     LaunchedEffect(at, lesson.text) { trace("tutorial ${at + 1} ${lesson.title}: ${lesson.text}") }
-    key(at) { // each one begins at its start
+    val picture = lesson.picture
+    if (picture == null) Box(Modifier.padding(top = 10.dp)) { Calibration(settings) }
+    else key(at) { // each one begins at its start
         val time = rememberInfiniteTransition(label = "tutorial").animateFloat(0f, 1f, infiniteRepeatable(tween(PERIOD, easing = LinearEasing), RepeatMode.Restart), label = "time")
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER } }
         Box(Modifier.fillMaxWidth().aspectRatio(WIDTH / HEIGHT).background(c.bar, Rounded).border(1.dp, c.line, Rounded).clipToBounds().drawBehind { // the time is read only here, so that nothing else is done for every frame
-            withTransform({ scale(size.width / WIDTH, size.width / WIDTH, Offset.Zero) }) { lesson.picture(Stage(this, c, paint), time.value) }
+            withTransform({ scale(size.width / WIDTH, size.width / WIDTH, Offset.Zero) }) { picture(Stage(this, c, paint), time.value) }
         })
     }
     Label(lesson.title, Modifier.padding(top = 12.dp), 16, bold = true)
     Label(lesson.text, Modifier.padding(top = 4.dp).heightIn(min = 60.dp), 14, lines = 7)
 }
 
-private const val PERIOD = 5000 // ms
+private const val PERIOD = 2800 // ms
 private const val WIDTH = 320f
 private const val HEIGHT = 180f
 

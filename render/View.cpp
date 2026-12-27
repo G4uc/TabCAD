@@ -143,6 +143,12 @@ unsigned View::fit() {
 }
 
 unsigned View::zoomBy(float factor) { Lock l(m_mutex); m_camera.zoomAt(factor, m_size * 0.5f, m_size); return Redraw | Drawing; }
+unsigned View::realSize(float mmPerDp, bool centre) {
+    Lock l(m_mutex);
+    if (const auto mesh = m_scene ? m_scene->content().mesh : nullptr; centre && mesh) m_camera.target = Vec3{mesh->min[0] + mesh->max[0], mesh->min[1] + mesh->max[1], mesh->min[2] + mesh->max[2]} * 0.5f;
+    m_camera.halfHeight = mmPerDp * m_size.y / 2;
+    return Redraw | Drawing;
+}
 unsigned View::orbitBy(Vec2 d) { Lock l(m_mutex); m_camera.orbit(d); return Redraw | Drawing; }
 unsigned View::setAngles(float yaw, float pitch) {
     Lock l(m_mutex);

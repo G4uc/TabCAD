@@ -103,6 +103,11 @@ class Scene3D {
     private var contrast = false
     private var colors = IntArray(6) { -1 }
 
+    /** The part is as large on the glass as it really is, until somebody zooms. */
+    var real by mutableStateOf(false); private set
+    private var realHalf = 0f
+    private var pxPerMm = 1f
+
     private val state = FloatArray(8)
     private val handler = Handler(Looper.getMainLooper())
     private val later = Runnable { perform(Native.viewLater(handle, SystemClock.uptimeMillis())) }
@@ -141,6 +146,7 @@ class Scene3D {
         if (change and (Native.REDRAW or Native.MENU) == 0) return
         Native.viewState(handle, state)
         yaw = state[0]
+        if (real && state[2] != realHalf) { real = false; trace("real size off") }
         pitch = state[1]
         if (change and Native.MENU != 0) menuAt = Offset(state[6], state[7])
         if (change and Native.REDRAW != 0) { surface?.requestRender(); if (watched) ++frame }
@@ -155,6 +161,26 @@ class Scene3D {
     fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
     fun zoom(factor: Float) = perform(Native.viewZoom(handle, factor))
+    fun showReal(pxPerMm: Float, centre: Boolean = true) {
+        val v = surface ?: return
+        turn?.cancel()
+        real = false
+        this.pxPerMm = pxPerMm
+        perform(Native.viewRealSize(handle, v.resources.scaledDensity() / pxPerMm, centre))
+        realHalf = state[2]
+        real = true
+        trace("real size ${v.height / (2 * realHalf)} px per mm")
+    }
+    /** What the part takes from here and what the view has room for, in mm: width, height, width, height */
+    fun room(pxPerMm: Float): List<Float> {
+        val e = towardsEye()
+        val y = Math.toRadians(yaw.toDouble())
+        val rx = -sin(y).toFloat()
+        val ry = cos(y).toFloat()
+        val across = reach(rx, ry, 0f)
+        val up = reach(-e[2] * ry, e[2] * rx, e[0] * ry - e[1] * rx)
+        return listOf(across.endInclusive - across.start, up.endInclusive - up.start, (surface?.width ?: 0) / pxPerMm, (surface?.height ?: 0) / pxPerMm)
+    }
     fun orbit(dx: Float, dy: Float) { turn?.cancel(); perform(Native.viewOrbit(handle, dx, dy)) }
     fun clearSelection() = perform(Native.viewClearSelection(handle))
     fun select(ids: List<Int>, others: List<Int> = emptyList()) = perform(Native.viewSelect(handle, ids.toIntArray(), others.toIntArray()))
@@ -167,6 +193,7 @@ class Scene3D {
     /** The view has another size, as when the tablet is turned: what is drawn over it finds its new place. */
     fun resized() {
         if (!sized) { sized = true; fit() }
+        if (real) showReal(pxPerMm, false)
         ++drawing
         redraw()
     }

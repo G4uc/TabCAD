@@ -513,6 +513,7 @@ FN(void, viewExtent)(JNIEnv* env, jobject, jlong h, jfloat x, jfloat y, jfloat z
 }
 FN(jint, viewFit)(JNIEnv*, jobject, jlong h) { return jint(view(h).fit()); }
 FN(jint, viewZoom)(JNIEnv*, jobject, jlong h, jfloat factor) { return jint(view(h).zoomBy(factor)); }
+FN(jint, viewRealSize)(JNIEnv*, jobject, jlong h, jfloat mmPerDp, jboolean centre) { return jint(view(h).realSize(mmPerDp, centre)); }
 FN(jint, viewOrbit)(JNIEnv*, jobject, jlong h, jfloat dx, jfloat dy) { return jint(view(h).orbitBy({dx, dy})); }
 FN(jint, viewAngles)(JNIEnv*, jobject, jlong h, jfloat yaw, jfloat pitch) { return jint(view(h).setAngles(yaw, pitch)); }
 FN(jint, viewClearSelection)(JNIEnv*, jobject, jlong h) { return jint(view(h).clearSelection()); }

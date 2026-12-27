@@ -154,6 +154,7 @@ object Native {
     external fun viewExtent(view: Long, x: Float, y: Float, z: Float, out: FloatArray)
     external fun viewFit(view: Long): Int
     external fun viewZoom(view: Long, factor: Float): Int
+    external fun viewRealSize(view: Long, mmPerDp: Float, centre: Boolean): Int
     external fun viewOrbit(view: Long, dx: Float, dy: Float): Int
     external fun viewAngles(view: Long, yaw: Float, pitch: Float): Int
     external fun viewClearSelection(view: Long): Int

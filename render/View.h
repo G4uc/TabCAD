@@ -40,6 +40,7 @@ public:
     std::pair<float, float> extent(Vec3 way) const;
     unsigned fit();
     unsigned zoomBy(float factor);
+    unsigned realSize(float mmPerDp, bool centre); // a millimetre of the part is one on the glass
     unsigned orbitBy(Vec2 d);
     unsigned setAngles(float yaw, float pitch);
     unsigned clearSelection();

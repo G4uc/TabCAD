@@ -148,6 +148,10 @@ private fun General(settings: Settings, work: Workspace) {
     Title("FILES")
     Switcher("Autosave after", Settings.AUTOSAVE_MINUTES.map { it to if (it == 0) "Off" else "$it min" }, settings.autosave) { settings.autosave = it; work.autosaveChanged() }
     Label("Saves changes to the part's file. Parts that have no file yet are kept by the automatic backup.", Modifier.padding(top = 4.dp), 12, c.dim, lines = 3)
+    Title("SCREEN")
+    Label("Calibration", size = 14)
+    Label(CALIBRATE, Modifier.padding(top = 2.dp, bottom = 8.dp), 12, c.dim, lines = 5)
+    Calibration(settings)
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     Title("ABOUT")

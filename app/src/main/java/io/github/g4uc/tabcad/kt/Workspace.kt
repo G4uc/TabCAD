@@ -635,6 +635,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
         }
     }
     /** Keeps light, shadow or background in the file, see Document::render() in C++. */
+    /** The part as large as it is, when the screen has room for it */
+    fun toggleRealSize(pxPerMm: Float) {
+        if (scene.real) { scene.fit(); return }
+        val (w, h, roomW, roomH) = scene.room(pxPerMm)
+        if (w > roomW || h > roomH) problem = "The part does not fit on this screen in its real size. From here it is ${Math.round(w)} x ${Math.round(h)} mm, and there is room for ${roomW.toInt()} x ${roomH.toInt()} mm."
+        else scene.showReal(pxPerMm)
+    }
     fun studioChanged(command: String) {
         val s = studio ?: return
         showStudio()

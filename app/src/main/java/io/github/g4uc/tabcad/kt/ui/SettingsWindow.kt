@@ -64,7 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page(val title: String) { General("General"), Theme("Theme"), Input("Input"), Toolbar("Toolbar") }
+private enum class Page(val title: String) { General("General"), Theme("Theme"), Input("Input"), Toolbar("Toolbar"), Tutorial("Tutorial") }
 
 /** What was changed on the pages Theme, Input and Toolbar counts only after its button is pressed. */
 @Composable
@@ -104,6 +104,7 @@ fun SettingsWindow(settings: Settings, work: Workspace, onClose: () -> Unit) {
                         Page.Theme -> ThemePage(look, dark) { look = it }
                         Page.Input -> InputPage(settings, input) { input = it }
                         Page.Toolbar -> ToolbarPage(tools, scroll) { tools = it }
+                        Page.Tutorial -> TutorialPage(settings)
                     }
                 }
             }
@@ -111,7 +112,7 @@ fun SettingsWindow(settings: Settings, work: Workspace, onClose: () -> Unit) {
                 DialogButton("Discard", onClose)
                 DialogButton("Save", { if (look != settings.look) settings.look = look; settings.input = input; settings.tools = tools; onClose() }, primary = true, enabled = problem == null)
             } else when (page) {
-                Page.General -> Unit
+                Page.General, Page.Tutorial -> Unit
                 // The first press gives up what is not applied yet, the next one also what this window has applied: a size that is too large can be taken back
                 Page.Theme -> Bar(problem ?: "", problem != null) {
                     DialogButton("Revert", { if (look != settings.look) look = settings.look else settings.look = before }, enabled = look != settings.look || settings.look != before)

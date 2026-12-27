@@ -39,6 +39,8 @@ class Settings(context: Context) {
     init { interfaceScale = look.scale }
     /** Minutes from the first unsaved change until the part is saved to its file, 0 = never. */
     var autosave by saved(store.getInt("autosave", 0)) { putInt("autosave", it) }
+    /** Whether the instructions of the first start were seen or skipped */
+    var introduced by saved(store.getBoolean("introduced", false)) { putBoolean("introduced", it) }
     /** Off: there is no pen, so its button must not be needed for anything. */
     var penMode by saved(store.getBoolean("penMode", hasPen())) { putBoolean("penMode", it) }
     /** The pen that was used last, null = none yet */

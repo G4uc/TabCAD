@@ -130,6 +130,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
         ExportWindow(work, actions)
         FilesWindow(work, actions)
         Questions(work, actions)
+        if (!actions.settings.introduced && work.reopen == null) TutorialWindow(actions.settings) { actions.settings.introduced = true }
     }
 }
 

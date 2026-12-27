@@ -45,7 +45,7 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 /** One step of the timeline. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val error: String, val label: String) {
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val error: String, val label: String) {
     val isSketch get() = kind == Kind.Sketch.id
     val isConstruction get() = Kind.of(kind)?.constructs == true
     val isJoint get() = kind == Kind.Joint.id || kind == Kind.AsBuilt.id
@@ -275,7 +275,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 5).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3], it[4]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 6).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4], it[5]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 7).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
@@ -964,6 +964,16 @@ class Workspace(private val context: Context, private val settings: Settings) {
         f.active = role
         scene.pickable((role?.kinds ?: 0) or if (f.kind == Kind.Sketch || f.kind == Kind.Svg) Native.ORIGIN else 0, role?.adds == true)
         scene.select(Form.ids(f.picks[role?.key]), f.kind.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+    }
+    /** A plane of the tree: for the open command if it takes one, else for a new sketch */
+    fun usePlane(name: String) {
+        val f = form
+        val role = f?.kind?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
+        if (role != null) { pickFixed(role, name); return }
+        if (f != null || sketch != null) return
+        scene.clearSelection()
+        start(Kind.Sketch)
+        form?.takeIf { it.kind == Kind.Sketch }?.let { pickFixed(it.kind.roles[0], name) }
     }
     fun pickFixed(role: Role, name: String) {
         val f = form ?: return

@@ -56,7 +56,8 @@ import kotlin.math.floor
 
 /** The bodies, sketches, folders and components of the part as a tree. */
 @Composable
-fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp) {
+fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Boolean = false) {
+    val tabs = treeStyle && !docked
     val c = LocalPalette.current
     val scene = work.scene
     val part = work.current
@@ -72,10 +73,10 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp) {
             Pressable({ expanded = !expanded }, Modifier.weight(1f).height(36.dp), hint = null) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(if (expanded) "down" else "right", c.dim, c.dim, 18.dp)
-                    if (!treeStyle) Label("BROWSER", Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
+                    if (!tabs) Label(if (docked) "SOLID BODIES" else "BROWSER", Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
                 }
             }
-            if (treeStyle) for ((name, on) in listOf("FEATURES" to false, "BODIES" to true)) Pressable({ bodies = on; expanded = true }, Modifier.height(36.dp), hint = "$name list") {
+            if (tabs) for ((name, on) in listOf("FEATURES" to false, "BODIES" to true)) Pressable({ bodies = on; expanded = true }, Modifier.height(36.dp), hint = "$name list") {
                 Label(name, Modifier.padding(horizontal = 9.dp), 11, if (bodies == on) c.accent else c.dim, bold = true)
                 if (bodies == on) Spacer(Modifier.align(Alignment.BottomCenter).size(40.dp, 2.dp).background(c.accent))
             }
@@ -89,7 +90,7 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp) {
         }
         if (!expanded) return@Panel
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-        if (treeStyle && !bodies) { FeatureTree(work, most); return@Panel }
+        if (tabs && !bodies) { FeatureTree(work, most); return@Panel }
         Entry(0, "file", part?.name ?: "")
         Entry(1, "grid", "Grid", scene.gridVisible, scene::toggleGrid)
         if (part?.isMesh == true) Entry(1, "block", "Mesh1", scene.bodyVisible, scene::toggleBody)

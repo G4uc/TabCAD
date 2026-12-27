@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.StepInfo
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeNames
 import io.github.g4uc.tabcad.kt.treeStyle
 
 /** Every step of the part. The one with the coloured frame is the marker: what comes after it is not built. */
@@ -46,8 +48,13 @@ fun Timeline(work: Workspace) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         if (treeStyle) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { // the steps are in the tree
             Label(part?.message ?: "", Modifier.weight(1f), 12, c.dim)
-            Label(work.scene.selection, size = 12)
-            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, size = 12, color = c.dim)
+            val end = Modifier.widthIn(max = 260.dp)
+            Label(work.scene.selection, end, 12)
+            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, end, 12, c.dim)
+            Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
+            Label(if (work.sheet != null) "Editing Drawing" else if (work.sketch != null) "Editing Sketch" else "Editing Part", size = 12)
+            Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
+            Label("MMGS", size = 12)
         } else Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row {
                 IconButton("first", "Go to the start", { work.goTo(0) }, enabled = free && now > 0, size = 34.dp)
@@ -129,23 +136,24 @@ fun FeatureTree(work: Workspace, most: Dp) {
     val free = part.canEdit && work.sketch == null && work.studio == null
     val hidden = if (part.steps.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
     val list = rememberLazyListState()
-    LaunchedEffect(now, part) { list.animateScrollToItem(maxOf(0, now - hidden)) }
+    LaunchedEffect(now, part) { if (now > hidden) list.animateScrollToItem(now - hidden + PLANES.size) }
     Row(Modifier.fillMaxWidth().height(34.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph("file", c.dim, c.accent, 17.dp)
         Label(part.name, Modifier.weight(1f).padding(horizontal = 6.dp), bold = true)
     }
-    if (part.steps.size <= hidden) Label("Every step of your part will stand here.", Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), 12, c.dim, lines = 2)
+    val names = remember(part.steps) { treeNames(part.steps) }
     LazyColumn(Modifier.heightIn(max = most), list) {
+        items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
         itemsIndexed(part.steps.drop(hidden)) { k, step ->
             val i = k + hidden
             var open by remember { mutableStateOf(false) }
             val wrong = step.error.isNotEmpty()
             val edited = work.form?.step == i || work.sketch?.step == i
             Column {
-                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, step.label + if (wrong) ", has a problem" else "") {
+                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, names[i] + if (wrong) ", has a problem" else "") {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Glyph(Kind.of(step.kind)?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 20.dp)
-                        Label(step.label, Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
+                        Label(names[i], Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
                         if (step.suppressed) Glyph("close", c.warning, c.warning, 18.dp, Modifier.padding(end = 8.dp))
                         if (wrong) Glyph("warning", c.warning, c.warning, 17.dp, Modifier.padding(end = 8.dp))
                     }
@@ -154,5 +162,20 @@ fun FeatureTree(work: Workspace, most: Dp) {
                 if (i == now) Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
             }
         }
+    }
+}
+
+private val PLANES = listOf("p:XZ" to "Front Plane", "p:XY" to "Top Plane", "p:YZ" to "Right Plane")
+
+@Composable
+private fun PlaneRow(work: Workspace, id: String, name: String, free: Boolean) {
+    val c = LocalPalette.current
+    var open by remember { mutableStateOf(false) }
+    Pressable({ if (work.form != null) work.usePlane(id) else open = true }, Modifier.fillMaxWidth().height(30.dp), free, hint = name) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph("offsetplane", c.dim, c.accent, 18.dp)
+            Label(name, Modifier.weight(1f).padding(horizontal = 6.dp))
+        }
+        MenuPopup(open, { open = false }) { PictureItem("Sketch", free, "sketch") { open = false; work.usePlane(id) } }
     }
 }

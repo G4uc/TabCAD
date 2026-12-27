@@ -61,6 +61,7 @@ import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.treeStyle
+import io.github.g4uc.tabcad.kt.treeWord
 
 private val LABEL = 76.dp
 
@@ -140,7 +141,7 @@ fun Heading(title: String, ok: (() -> Unit)? = null, ready: Boolean = true, canc
         Label(title, Modifier.padding(start = 12.dp), 12, bold = true)
         if (place?.moved == true) IconButton("dock", "Put the window back", { place.settle(Offset.Zero) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
         else if (place != null) Glyph("grip", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-7).dp, 0.dp)))
-        if (ok != null) Row(Modifier.align(Alignment.CenterEnd).padding(end = 32.dp)) {
+        if (ok != null) Row(Modifier.align(Alignment.CenterEnd).padding(end = if (place != null) 32.dp else 0.dp)) {
             IconButton("check", "OK", ok, enabled = ready)
             IconButton("close", "Cancel", cancel)
         }
@@ -173,14 +174,14 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
     val c = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(field.label, Modifier.width(LABEL))
+        Label(treeWord(field.label), Modifier.width(LABEL))
         Box(Modifier.weight(1f)) {
-            val title = options.firstOrNull { it.first == now }?.second ?: if (field.key == "pitch") "$now mm" else now
+            val title = options.firstOrNull { it.first == now }?.second?.let(::treeWord) ?: if (field.key == "pitch") "$now mm" else now
             Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = c.line, hint = "${field.label}: $title") {
                 Label(title, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-6).dp, 0.dp)))
             }
-            MenuPopup(open, { open = false }) { for ((value, name) in options) MenuItem(name) { open = false; onChange(value) } }
+            MenuPopup(open, { open = false }) { for ((value, name) in options) MenuItem(treeWord(name)) { open = false; onChange(value) } }
         }
     }
 }
@@ -271,7 +272,7 @@ fun MarkingMenu(work: Workspace, actions: Actions, width: Float, height: Float) 
             if (command == Command.None) continue
             val enabled = command.enabled(work)
             Pressable({ close(); command.run(work, actions) }, Modifier.at((x + place.first - 48).dp, (y + place.second - 20).dp).size(96.dp, 40.dp), enabled, idle = c.panel, border = c.line) {
-                Label(command.title, color = if (enabled) c.text else c.off)
+                Label(if (treeStyle) command.brief else command.title, color = if (enabled) c.text else c.off)
             }
         }
     }

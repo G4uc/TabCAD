@@ -110,7 +110,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Cut("Extruded Cut", "cut", kind = Kind.Extrude);
 
     val title get() = if (treeStyle) TREE_COMMANDS[this] ?: usual else usual
-    val brief get() = if (treeStyle) TREE_BRIEF[this] ?: short else short
+    val brief get() = if (treeStyle) TREE_BRIEF[this] ?: title else short
 
     fun fits(sketching: Boolean) = place == Where.Both || place == if (sketching) Where.Sketch else Where.Model
 

@@ -342,7 +342,7 @@ private fun Stage.changeInTree(t: Float, pen: Boolean, left: Boolean) {
         val at = Offset(62f, 42f + 34 * i)
         if (i == 1 && t > 0.25f) plate(at, 98f, 28f, c.hover, c.accent)
         icon(name, at - Offset(32f, 0f), 20f)
-        words(listOf("Sketch1", "Extrude1", "Fillet1")[i], at + Offset(12f, 0f))
+        words(listOf("Sketch1", "Boss-Ext…1", "Fillet1")[i], at + Offset(12f, 0f))
     }
     if (t < 0.5f) touch(pen, left, Offset(75f, 76f) + Offset(20f, 20f) * (1 - ramp(t, 0f, 0.2f)), tap(t, 0.25f))
 }

@@ -82,7 +82,7 @@ class AppActivity : ComponentActivity(), Actions {
                 LaunchedEffect(settings.leftHanded) { work.scene.setLeftHanded(settings.leftHanded) }
                 val icon = HomeIcon.of(look.icon)
                 LaunchedEffect(icon) { showIcon(icon) }
-                LaunchedEffect(look.scale) { view.requestApplyInsets() } // the bars have another height
+                LaunchedEffect(look.scale, look.tree) { view.requestApplyInsets() } // the bars have another height
                 LaunchedEffect(now, look) {
                     work.scene.setStyle(now, look)
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !now; isAppearanceLightNavigationBars = !now }
@@ -98,10 +98,11 @@ class AppActivity : ComponentActivity(), Actions {
             val i = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val dp = resources.scaledDensity()
             val p = view.layoutParams as FrameLayout.LayoutParams
+            val left = i.left + Math.round(paneWidth(resources) * dp)
             val top = i.top + Math.round(TOP_HEIGHT * dp)
             val bottom = i.bottom + Math.round(BOTTOM_HEIGHT * dp)
-            if (p.leftMargin != i.left || p.topMargin != top || p.rightMargin != i.right || p.bottomMargin != bottom) {
-                p.setMargins(i.left, top, i.right, bottom)
+            if (p.leftMargin != left || p.topMargin != top || p.rightMargin != i.right || p.bottomMargin != bottom) {
+                p.setMargins(left, top, i.right, bottom)
                 view.layoutParams = p
             }
             insets

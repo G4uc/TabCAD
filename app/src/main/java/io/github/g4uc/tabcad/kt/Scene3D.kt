@@ -114,8 +114,8 @@ class Scene3D {
             s.selected > 0 -> if (s.selected == 1) "1 item" else "${s.selected} items"
             s.text != 0 -> "Text"
             s.items == 0 -> "Empty sketch"
-            s.freedoms == 0 -> "Fully constrained"
-            else -> "Under-constrained: ${s.freedoms}"
+            s.freedoms == 0 -> if (treeStyle) "Fully Defined" else "Fully constrained"
+            else -> if (treeStyle) "Under Defined" else "Under-constrained: ${s.freedoms}"
         }
     } ?: describe(selected)
 

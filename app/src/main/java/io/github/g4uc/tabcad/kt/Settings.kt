@@ -36,7 +36,6 @@ class Settings(context: Context) {
     var look: Look
         get() = storedLook
         set(value) {
-            if (value.tree != storedLook.tree) { windowX = 0f; windowY = 0f } // its place is on the other side
             storedLook = value
             interfaceScale = value.scale
             treeStyle = value.tree

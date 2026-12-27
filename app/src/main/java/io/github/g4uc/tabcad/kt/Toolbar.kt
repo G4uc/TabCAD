@@ -4,7 +4,7 @@ package io.github.g4uc.tabcad.kt
 enum class ToolTab(val title: String) { Solid("Solid"), Assemble("Assemble"), Sketch("Sketch") }
 
 /** A section of the toolbar: what it holds, and the [shown] ones of it, as long as the user has not changed that. */
-enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: List<Command>, val shown: Set<Command>) {
+enum class ToolGroup(val title: String, val tab: ToolTab, val commands: List<Command>, val shown: Set<Command>) {
     Create("CREATE", ToolTab.Solid,
         listOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft, Command.Thread, Command.RectangularPattern, Command.CircularPattern, Command.MirrorBody, Command.Box, Command.ImportSvg),
         setOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Thread, Command.RectangularPattern)),
@@ -28,7 +28,6 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     SketchModify("MODIFY", ToolTab.Sketch, listOf(Command.Trim, Command.Corner, Command.Offset, Command.Mirror, Command.Delete), setOf(Command.Trim, Command.Corner, Command.Offset, Command.Mirror, Command.Delete)),
     SketchConstraints("CONSTRAINTS", ToolTab.Sketch, Command.entries.filter { it.rule >= 0 }, Command.entries.filter { it.rule >= 0 }.toSet());
 
-    val title get() = if (treeStyle) TREE_GROUPS[this] ?: usual else usual
     /** Constraints are small icons in two rows. */
     val small get() = this == SketchConstraints
     val first get() = Tools(commands.filter { it in shown }, commands.filter { it !in shown }.byName())

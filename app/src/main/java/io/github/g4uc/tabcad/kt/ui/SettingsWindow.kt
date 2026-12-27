@@ -201,7 +201,7 @@ private fun ThemePage(look: Look, dark: Boolean, onChange: (Look) -> Unit) {
 
     Title("LAYOUT")
     Switcher("Steps of the part", listOf(false to "Timeline", true to "Feature tree"), look.tree) { onChange(look.copy(tree = it)) }
-    Label(if (look.tree) "The steps and the window of a command are at the left, and commands are called Extruded Boss, Extruded Cut or Smart Dimension. Your parts stay the same."
+    Label(if (look.tree) "The steps and the window of a command are at the left, and commands are called Extruded Boss/Base, Extruded Cut or Smart Dimension. Your parts stay the same."
         else "The steps are in a row at the bottom, the window of a command is at the right.", size = 12, color = c.dim, lines = 3)
 
     Title("SIZE")
@@ -312,6 +312,7 @@ private fun InputPage(settings: Settings, input: InputChoice, onChange: (InputCh
 @Composable
 private fun ToolbarPage(tools: Map<ToolGroup, Tools>, scroll: ScrollState, onChange: (Map<ToolGroup, Tools>) -> Unit) {
     var tab by remember { mutableStateOf(ToolTab.Solid) }
+    if (treeStyle) Label("The layout with the feature tree has a toolbar of its own. What you change here is for the layout with the timeline.", Modifier.padding(top = 10.dp), 12, LocalPalette.current.dim, lines = 3)
     Switcher("Toolbar for", ToolTab.entries.map { it to it.title }, tab) { tab = it }
     key(tab) { ToolbarEditor(tools, tab, scroll, onChange) }
     val usual = ToolGroup.entries.filter { it.tab == tab }.associateWith { it.first }

@@ -1,5 +1,7 @@
 #include "Triangles.h"
 #include <BRepMesh_Context.hxx>
+#include <BRepMesh_DataStructureOfDelaun.hxx> // before the templates that need them
+#include <BRepMesh_Delaun.hxx>
 #include <BRepMesh_CustomDelaunayBaseMeshAlgo.hxx>
 #include <BRepMesh_DefaultRangeSplitter.hxx>
 #include <BRepMesh_DelaunayBaseMeshAlgo.hxx>

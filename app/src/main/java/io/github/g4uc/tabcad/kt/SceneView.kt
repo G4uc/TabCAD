@@ -37,7 +37,7 @@ class SceneView(context: Context, private val scene: Scene3D, private val settin
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) = Native.glCreated(scene.handle)
             override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
                 Native.glResize(scene.handle, width, height, density)
-                post(scene::firstSize)
+                post(scene::resized)
             }
             override fun onDrawFrame(gl: GL10?) {
                 val more = Native.glDraw(scene.handle)

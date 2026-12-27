@@ -643,7 +643,11 @@ void SceneRenderer::drawMarks(const Frame& f, float density, const Marks& marks,
         if (id & (kCurveBit | kPlaneBit)) line(whole(f), edge, width * density, bias, m_frameBuffer, range(m_frameRanges, id), own);
         if (id & kEdgeBit) line(f, edge, width * density, bias, m_lineBuffer, range(m_edgeRanges, id), own);
         else if (id & kCurveBit) line(whole(f), edge, width * density, bias, m_curveBuffer, range(m_curveRanges, id), own);
-        else if (id & kAreaBit) drawAreas(f, fill, range(m_areaRanges, id), 0.45f);
+        else if (id & kAreaBit) {
+            if (m_preview) glDisable(GL_DEPTH_TEST); // what is extruded stays in sight inside the new body
+            drawAreas(f, fill, range(m_areaRanges, id), 0.45f);
+            glEnable(GL_DEPTH_TEST);
+        }
         else if (id & kPointBit) { if (const int i = int(id & 0xFFFFF); i >= 1 && i <= m_pointBuffer.count) line(f, edge, 9 * density, bias + 0.001f, m_pointBuffer, {i - 1, 1}, own); }
         else if (isPlaneId(id)) drawFlat(f, fill, m_planeBuffer, range(m_planeRanges, id), 0.35f);
         else if (id && !m_preview) drawFaces(f, face, m_faceBuffer, range(m_faceRanges, id)); // the previewed body has other faces

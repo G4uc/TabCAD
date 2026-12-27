@@ -164,7 +164,12 @@ class Scene3D {
     fun setPenMode(on: Boolean) = Native.viewPenMode(handle, on)
     fun setLeftHanded(left: Boolean) = Native.viewHand(handle, left)
     fun touched() { turn?.cancel() }
-    fun firstSize() { if (!sized) { sized = true; fit() } }
+    /** The view has another size, as when the tablet is turned: what is drawn over it finds its new place. */
+    fun resized() {
+        if (!sized) { sized = true; fit() }
+        ++drawing
+        redraw()
+    }
 
     fun turnTo(toYaw: Float, toPitch: Float) {
         turn?.cancel()

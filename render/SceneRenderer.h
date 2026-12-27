@@ -86,7 +86,7 @@ private:
     void useCanvases(std::vector<CanvasMark>& own, const std::vector<CanvasMark>& now);
     void drawCanvases(const Frame& f, const std::vector<CanvasMark>& all);
     void placeOrigin(const Camera& cam, Vec2 px, float density);
-    void drawUp(const Camera& cam, const Frame& f, float density, bool origin);
+    void drawUp(const Camera& cam, const Frame& f, float density);
     void drawAxes(const Camera& cam, const Frame& f, float density);
     void drawEndlessGrid(const Camera& cam, const Frame& f, float density, Vec3 color, const GridPlane& plane);
     static void begin(const Frame& f);
@@ -94,7 +94,7 @@ private:
     Program m_faces, m_lines, m_grid, m_cutFaces, m_cutLines, m_fill; // the last three are made when they are needed
     Buffer m_faceBuffer, m_lineBuffer, m_gridBuffer, m_previewFaces, m_previewLines, m_areaBuffer, m_curveBuffer, m_pointBuffer, m_planeBuffer, m_frameBuffer, m_previewPlanes, m_previewFrames, m_originPlanes, m_originFrames, m_upBuffer, m_axesBuffer;
     float m_originSide = 0; // 0: they are not shown
-    float m_upLong = 0;     // of the piece of the Z axis in m_upBuffer
+    float m_upLong = 0;     // how far the Z axis in m_upBuffer goes, up and down
     float m_axesLong = 0;   // of the axes in m_axesBuffer
     Vec3 m_originWay;       // to which side of the origin they lie
     GLuint m_emptyVao = 0;

@@ -50,7 +50,7 @@ fun TreeRibbon(work: Workspace, actions: Actions) {
     var tab by rememberSaveable { mutableStateOf(TreeTab.Features) }
     LaunchedEffect(sketching) { if (sketching) tab = TreeTab.Sketch else if (tab == TreeTab.Sketch) tab = TreeTab.Features }
     @Composable fun big(command: Command) = BigTool(command, work, actions)
-    @Composable fun stack(vararg commands: Command) = Stack(commands.toList(), work, actions, if (tab == TreeTab.Sketch) 112.dp else 128.dp)
+    @Composable fun stack(vararg commands: Command) = Stack(commands.toList(), work, actions, if (tab == TreeTab.Sketch) 112.dp else if (Command.Move in commands) 148.dp else 128.dp)
     Column(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         key(tab) {
             Row(Modifier.fillMaxWidth().height(83.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {

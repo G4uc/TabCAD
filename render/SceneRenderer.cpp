@@ -663,12 +663,10 @@ void SceneRenderer::drawMarks(const Frame& f, float density, const Marks& marks,
     glEnable(GL_DEPTH_TEST);
 }
 
-// A piece of the Z axis while a command is open: always as long on the screen, but longer than the part and the planes through the origin
-void SceneRenderer::drawUp(const Camera& cam, const Frame& f, float density, bool origin) {
-    const float dp = 2 * cam.halfHeight * density / std::max(1.f, f.px.y);
-    const float part = m_faceBuffer.count ? 1.25f * m_max.z : 0.f, planes = origin ? 1.2f * m_originSide : 0.f;
-    const float s = std::min(std::max({150 * dp, part, planes}), cam.depth() * 0.5f);
-    if (s != m_upLong) { m_upLong = s; uploadLines(m_upBuffer, {{{0, 0, 0}, {0, 0, s}, 0}}); }
+// The Z axis while a command is open: as endless as the two of the grid, up and down
+void SceneRenderer::drawUp(const Camera& cam, const Frame& f, float density) {
+    const float reach = length(cam.target) + cam.halfHeight * (1 + f.px.x / std::max(1.f, f.px.y)) + cam.depth(); // nothing in the view is farther from the origin
+    if (reach > m_upLong || reach < m_upLong / 8) { m_upLong = 2 * reach; uploadLines(m_upBuffer, {{{0, 0, -m_upLong}, {0, 0, m_upLong}, 0}}); }
     drawLines(whole(f), kAxis[2], 1.6f * density, 0.0013f, m_upBuffer, {0, m_upBuffer.count});
 }
 
@@ -758,7 +756,7 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
         glDisable(GL_BLEND);
         drawLines(whole(f), color, l.width * 1.4f * density, 0.0006f, m_originFrames, {0, m_originFrames.count});
     }
-    if (style.grid && !plane.sketch && (origin || m_preview)) drawUp(cam, f, density, origin);
+    if (style.grid && !plane.sketch && (origin || m_preview)) drawUp(cam, f, density);
     if (style.body) drawMarks(f, density, marks, style);
     else if (origin && isOriginId(marks.hover)) { Marks only; only.hover = marks.hover; drawMarks(f, density, only, style); }
     if (plane.sketch || (style.grid && style.endless)) drawEndlessGrid(cam, f, density, l.grid, plane);

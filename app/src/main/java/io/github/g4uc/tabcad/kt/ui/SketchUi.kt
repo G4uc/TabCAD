@@ -281,7 +281,7 @@ private fun TextOptions(work: Workspace, actions: Actions, id: Int) {
             }
             MenuPopup(choosing, { choosing = false }) {
                 for ((font, title) in Letters.fonts) key(font) {
-                    Pressable({ choosing = false; change(words.copy(font = font)) }, Modifier.fillMaxWidth().height(44.dp), lit = font == words.font, hint = "Font $title") {
+                    MenuRow({ choosing = false; change(words.copy(font = font)) }, picked = font == words.font, hint = "Font $title") {
                         Label(title, Modifier.align(Alignment.CenterStart).padding(start = 14.dp, end = if (Letters.isOwn(font)) 48.dp else 14.dp), 18, font = previewOf(font))
                         if (Letters.isOwn(font)) Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { IconButton("close", "Remove the font $title", { Letters.remove(font) }, size = 34.dp) }
                     }
@@ -352,9 +352,9 @@ fun BoxScope.AskSize(work: Workspace) {
                 Box {
                     IconButton("fx", "Expression", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 34.dp)
                     MenuPopup(choosing, { choosing = false }) {
-                        for (p in parameters) MenuItem("${p.name} = ${p.value}") { choosing = false; text = if (Form.number(text) != null) p.name else text + p.name }
+                        for (p in parameters) PictureItem("${p.name} = ${p.value}", true, "fx") { choosing = false; text = if (Form.number(text) != null) p.name else text + p.name }
                         MenuLine()
-                        MenuItem("Use the keyboard") { choosing = false; letters = true }
+                        PictureItem("Use the keyboard", true, "text") { choosing = false; letters = true }
                     }
                 }
                 DialogButton("OK", ::done, primary = true)

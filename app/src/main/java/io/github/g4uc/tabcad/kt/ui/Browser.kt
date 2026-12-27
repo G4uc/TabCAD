@@ -83,8 +83,8 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
             Box {
                 IconButton("newfolder", "New folder or component", { adding = true }, enabled = free, size = 36.dp)
                 MenuPopup(adding, { adding = false }) {
-                    MenuItem("New Component") { adding = false; expanded = true; work.arrange("new component", "Component added") }
-                    MenuItem("New Folder") { adding = false; expanded = true; work.arrange("new folder", "Folder added") }
+                    PictureItem("New Component", true, "newcomponent") { adding = false; expanded = true; work.arrange("new component", "Component added") }
+                    PictureItem("New Folder", true, "newfolder") { adding = false; expanded = true; work.arrange("new folder", "Folder added") }
                 }
             }
         }
@@ -218,19 +218,19 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
         MenuPopup(open, { open = false }) {
             fun act(command: String, done: String) { open = false; work.arrange(command, done) }
             if (moving) {
-                MenuItem("Top of the browser") { act("in ${item.id} -", "Moved") }
-                for (g in all) if (g.id != item.id && (g.kind == "component" || g.kind == "folder" && item.kind != "folder")) MenuItem(g.name) { act("in ${item.id} ${g.id}", "Moved to ${g.name}") }
+                PictureItem("Top of the browser", true, "up") { act("in ${item.id} -", "Moved") }
+                for (g in all) if (g.id != item.id && (g.kind == "component" || g.kind == "folder" && item.kind != "folder")) PictureItem(g.name, true, g.kind) { act("in ${item.id} ${g.id}", "Moved to ${g.name}") }
                 return@MenuPopup
             }
-            MenuItem("Rename…") { open = false; onRename() }
-            if (item.kind != "component") MenuItem("Move to…", all.any { it.id != item.id && (it.kind == "component" || it.kind == "folder" && item.kind != "folder") }) { moving = true }
-            if (item.kind == "plane" || item.kind == "axis" || item.kind == "canvas") MenuItem("Edit…", work.studio == null) { open = false; work.editStep(item.step) }
+            PictureItem("Rename…", true, "edit") { open = false; onRename() }
+            if (item.kind != "component") PictureItem("Move to…", all.any { it.id != item.id && (it.kind == "component" || it.kind == "folder" && item.kind != "folder") }, "folder") { moving = true }
+            if (item.kind == "plane" || item.kind == "axis" || item.kind == "canvas") PictureItem("Edit…", work.studio == null, "properties") { open = false; work.editStep(item.step) }
             if (item.kind == "svg") {
-                MenuItem("Edit SVG…", work.studio == null) { open = false; work.editStep(item.step) }
-                MenuItem("Turn into Sketch", work.studio == null) { open = false; work.loosen(item.step) }
+                PictureItem("Edit SVG…", work.studio == null, "importsvg") { open = false; work.editStep(item.step) }
+                PictureItem("Turn into Sketch", work.studio == null, "sketch") { open = false; work.loosen(item.step) }
             }
-            if (item.kind == "sketch") MenuItem("Edit Sketch", work.studio == null) { open = false; work.editSketch(item.step) }
-            if (item.kind == "folder" || item.kind == "component") MenuItem("Remove, Keep What Is Inside") { act("delete ${item.id}", "${item.name} removed") }
+            if (item.kind == "sketch") PictureItem("Edit Sketch", work.studio == null, "sketch") { open = false; work.editSketch(item.step) }
+            if (item.kind == "folder" || item.kind == "component") PictureItem("Remove, Keep What Is Inside", true, "close") { act("delete ${item.id}", "${item.name} removed") }
         }
     }
 }

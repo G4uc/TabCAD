@@ -107,22 +107,23 @@ private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, l
             if (wrong) Label(step.error, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), 12, c.warning, lines = 4)
             MenuLine()
             if (step.isSketch) {
-                MenuItem("Edit Sketch", !step.suppressed && !wrong, item { work.editSketch(i) })
-                MenuItem("Change Plane…", onClick = item { work.editStep(i) })
-                MenuItem(if (step.visible) "Hide Sketch" else "Show Sketch", !step.suppressed && !later, item { work.showSketch(i, !step.visible) })
+                PictureItem("Edit Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.editSketch(i) })
+                PictureItem("Change Plane…", true, "offsetplane", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) "Hide Sketch" else "Show Sketch", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
             } else if (kind == Kind.Svg) {
-                MenuItem("Edit SVG…", !step.suppressed, item { work.editStep(i) })
-                MenuItem("Turn into Sketch", !step.suppressed && !wrong, item { work.loosen(i) })
-                MenuItem(if (step.visible) "Hide SVG" else "Show SVG", !step.suppressed && !later, item { work.showSketch(i, !step.visible) })
+                PictureItem("Edit SVG…", !step.suppressed, "importsvg", onClick = item { work.editStep(i) })
+                PictureItem("Turn into Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.loosen(i) })
+                PictureItem(if (step.visible) "Hide SVG" else "Show SVG", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
             } else if (step.isConstruction) {
-                MenuItem("Edit ${kind?.title}…", onClick = item { work.editStep(i) })
-                MenuItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, item { work.showSketch(i, !step.visible) })
-            } else if (kind != null) MenuItem(if (treeStyle) "Edit Feature…" else "Edit ${kind.title}…", onClick = item { work.editStep(i) })
-            if (kind == Kind.Insert) MenuItem("Replace Part…", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
-            if (!marker) MenuItem("Move Marker Here", onClick = item { work.goTo(i) })
+                PictureItem("Edit ${kind?.title}…", true, "edit", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+            } else if (kind != null) PictureItem(if (treeStyle) "Edit Feature…" else "Edit ${kind.title}…", true, "edit", onClick = item { work.editStep(i) })
+            if (kind == Kind.Insert) PictureItem("Replace Part…", true, "insert", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
+            if (!marker) PictureItem("Move Marker Here", true, "last", onClick = item { work.goTo(i) })
             if (i > 0) {
-                MenuItem(if (step.suppressed) "Unsuppress" else "Suppress", onClick = item { work.suppress(i, !step.suppressed) })
-                MenuItem("Delete", onClick = item { work.delete(i) })
+                PictureItem(if (step.suppressed) "Unsuppress" else "Suppress", true, if (step.suppressed) "check" else "eyeoff", onClick = item { work.suppress(i, !step.suppressed) })
+                MenuLine()
+                PictureItem("Delete", true, "delete", danger = true, onClick = item { work.delete(i) })
             }
         }
     }

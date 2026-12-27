@@ -179,11 +179,11 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
         Label(treeWord(field.label), Modifier.width(LABEL))
         Box(Modifier.weight(1f)) {
             val title = options.firstOrNull { it.first == now }?.second?.let(::treeWord) ?: if (field.key == "pitch") "$now mm" else now
-            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = c.line, hint = "${field.label}: $title") {
+            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${field.label}: $title") {
                 Label(title, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-6).dp, 0.dp)))
             }
-            MenuPopup(open, { open = false }) { for ((value, name) in options) MenuItem(treeWord(name)) { open = false; onChange(value) } }
+            MenuPopup(open, { open = false }) { for ((value, name) in options) PictureItem(treeWord(name), true, null, value == now) { open = false; onChange(value) } }
         }
     }
 }
@@ -247,9 +247,9 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
         Box {
             IconButton("fx", "Expression for ${label.lowercase()}", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 32.dp)
             MenuPopup(choosing, { choosing = false }) {
-                for (p in parameters) MenuItem(p) { choosing = false; onText(if (number != null || text.isBlank()) p else "$text$p") }
+                for (p in parameters) PictureItem(p, true, "fx") { choosing = false; onText(if (number != null || text.isBlank()) p else "$text$p") }
                 MenuLine()
-                MenuItem("Use the keyboard") { choosing = false; letters = true }
+                PictureItem("Use the keyboard", true, "text") { choosing = false; letters = true }
             }
         }
     }

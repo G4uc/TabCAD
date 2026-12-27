@@ -62,7 +62,7 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
                     Label(own?.name ?: "Choose…", Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                     Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
                 }
-                MenuPopup(choosing, { choosing = false }) { for (p in planes) PictureItem(p.name, true, "plane") { choosing = false; work.cutAlong(p) } }
+                MenuPopup(choosing, { choosing = false }) { for (p in planes) PictureItem(p.name, true, "plane", p.name == own?.name) { choosing = false; work.cutAlong(p) } }
             }
         }
         if (section != null) key(section.plane, section.x, section.y, section.z, section.low, section.high) {

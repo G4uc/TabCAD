@@ -153,15 +153,15 @@ private fun TopBar(work: Workspace, actions: Actions) {
             IconButton("menu", "File", { fileMenu = true })
             MenuPopup(fileMenu, { fileMenu = false }) {
                 fun item(action: () -> Unit) = { fileMenu = false; action() }
-                MenuItem("New File", onClick = item(work::newFile))
-                MenuItem("Open…", onClick = item(actions::open))
+                PictureItem("New File", true, "file", onClick = item(work::newFile))
+                PictureItem("Open…", true, "folder", onClick = item(actions::open))
                 MenuLine()
-                MenuItem("Save", part?.canEdit == true, item { part?.let(actions::save) })
-                MenuItem("Save As…", part?.canEdit == true, item { part?.let(actions::saveAs) })
-                MenuItem("Close", part != null, item { part?.let(actions::close) })
+                PictureItem("Save", part?.canEdit == true, "save", onClick = item { part?.let(actions::save) })
+                PictureItem("Save As…", part?.canEdit == true, "save", onClick = item { part?.let(actions::saveAs) })
+                PictureItem("Close", part != null, "close", onClick = item { part?.let(actions::close) })
                 MenuLine()
-                MenuItem("Parameters…", Command.Parameters.enabled(work), item { work.parametersOpen = true })
-                MenuItem("Settings…", onClick = item { settingsOpen = true })
+                PictureItem("Parameters…", Command.Parameters.enabled(work), "fx", onClick = item { work.parametersOpen = true })
+                PictureItem("Settings…", true, "wheel", onClick = item { settingsOpen = true })
             }
         }
         IconButton("save", "Save", { part?.let(actions::save) }, enabled = part?.canEdit == true)
@@ -178,10 +178,10 @@ private fun TopBar(work: Workspace, actions: Actions) {
                 IconButton("plus", "New or open", { newMenu = true })
                 MenuPopup(newMenu, { newMenu = false }) {
                     fun item(action: () -> Unit) = { newMenu = false; action() }
-                    MenuItem("New File", onClick = item(work::newFile))
-                    MenuItem("Open…", onClick = item(actions::open))
+                    PictureItem("New File", true, "file", onClick = item(work::newFile))
+                    PictureItem("Open…", true, "folder", onClick = item(actions::open))
                     if (work.recent.isNotEmpty()) MenuLine()
-                    for (r in work.recent) MenuItem(r.name, onClick = item { work.open(r.uri) })
+                    for (r in work.recent) PictureItem(r.name, true, "block", onClick = item { work.open(r.uri) })
                 }
             }
         }
@@ -204,7 +204,7 @@ private fun Tab(part: Part, active: Boolean, onSelect: () -> Unit, onClose: () -
 private val IntrinsicTab = 170.dp
 
 private const val NARROW = 56 // so that all of the ribbon fits on a screen of 1333 dp
-private val OUTPUT = listOf(Command.Render, Command.Drawing, Command.Picture, Command.Print)
+private val OUTPUT = listOf(Command.Picture, Command.Drawing, Command.Render, Command.Print)
 
 @Composable
 private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
@@ -237,11 +237,11 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
                 Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) "ASSEMBLE" else "DESIGN", size = if (work.assembling) 13 else 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
                 }
-                MenuPopup(open, { open = false }) {
-                    MenuItem("Design") { open = false; work.assembling = false }
-                    MenuItem("Assemble") { open = false; work.assembling = true }
+                MenuPopup(open, { open = false }, 64.dp) {
+                    PictureItem("Design", true, "extrude", !work.assembling, "Sketches and solids") { open = false; work.assembling = false }
+                    PictureItem("Assemble", true, "joint", work.assembling, "Parts and joints") { open = false; work.assembling = true }
                     MenuLine()
-                    for (t in OUTPUT) MenuItem(t.title, t.enabled(work)) { open = false; t.run(work, actions) }
+                    for (t in OUTPUT) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) }
                 }
             }
             Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
@@ -269,7 +269,7 @@ fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions
                     Pressable({ open = true }, Modifier.size(28.dp, 60.dp), lit = lit, hint = "More of ${section.title}", border = if (lit) LocalPalette.current.accent else Color.Transparent) {
                         Glyph("down", LocalPalette.current.text, LocalPalette.current.accent, 18.dp)
                     }
-                    MenuPopup(open, { open = false }) { for (t in tools.more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
+                    MenuPopup(open, { open = false }, 62.dp) { for (t in tools.more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
                 }
             }
         }

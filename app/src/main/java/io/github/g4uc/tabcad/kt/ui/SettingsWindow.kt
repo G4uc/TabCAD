@@ -368,7 +368,7 @@ private fun MenuEditor(menu: List<Command>, options: List<Command>, onChange: (L
                     Label(command.title, color = if (command == Command.None) c.off else c.text)
                 }
                 MenuPopup(choosing == i, { choosing = -1 }) {
-                    for (option in options) PictureItem(option.title, true, option.glyph.ifEmpty { null }) {
+                    for (option in options) PictureItem(option.title, true, option.glyph.ifEmpty { null }, option == command) {
                         onChange(menu.toMutableList().also { it[i] = option })
                         choosing = -1
                     }

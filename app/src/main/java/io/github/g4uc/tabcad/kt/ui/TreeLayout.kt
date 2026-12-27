@@ -132,7 +132,7 @@ private fun ReferenceGeometry(work: Workspace, actions: Actions) {
     var open by remember { mutableStateOf(false) }
     Box {
         Big("offsetplane", "Reference Geometry", REFERENCE.any { it.enabled(work) }, REFERENCE.any { it.lit(work) }) { open = true }
-        MenuPopup(open, { open = false }) { for (t in REFERENCE) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
+        MenuPopup(open, { open = false }, 80.dp) { for (t in REFERENCE) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
     }
 }
 

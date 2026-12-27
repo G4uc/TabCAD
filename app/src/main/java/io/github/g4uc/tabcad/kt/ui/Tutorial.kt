@@ -57,6 +57,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.trace
+import io.github.g4uc.tabcad.kt.treeStyle
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -71,17 +72,17 @@ private fun lessons(settings: Settings): List<Lesson> {
     val menu = settings.menu
     return listOf(
         Lesson("Turn", "Drag one finger over the screen. The cube in the corner turns with your part: tap one of its sides to look from there.") { turn(it) },
-        Lesson("Move and zoom", "Drag with two fingers to move, spread or pinch them to zoom. Fit at the bottom shows everything again." +
+        Lesson("Move and zoom", "Drag with two fingers to move, spread or pinch them to zoom. Fit ${if (treeStyle) "in the bar over the part" else "at the bottom"} shows everything again." +
             if (pen) "" else " In a sketch one finger draws, and two still move the view.") { zoom(it) },
         Lesson("Select", if (pen) "The pen selects faces, edges and areas of a sketch. A finger selects only faces and areas, so it never catches a line by mistake."
             else "Tap a face, an edge or an area of a sketch.") { select(it, pen, left) },
         Lesson("Select several", if (pen) "Hold a finger on the screen to the ${if (left) "right" else "left"} of the pen, and tap with the pen. A second tap takes something away again."
             else "Hold one finger on the screen and tap with another one. A second tap takes something away again.") { several(it, pen, left) },
         Lesson("Your commands", (if (!button) "Hold the pen just above the screen and press its button. Your favourite commands appear around it."
-            else "Tap Commands at the bottom. Your favourite commands appear in the middle.") + " A sketch has a menu of its own. Choose what is in them in Settings, Input.") { commands(it, button, left, menu) },
-        Lesson("Sketch", "Tap Create Sketch, then a plane. Draw with ${if (pen) "the pen" else "one finger"}, and give exact sizes with Dimension. Finish Sketch brings you back.") { sketch(it, pen, left) },
-        Lesson("Make it solid", "Tap the area between the lines, then Extrude. Pull the arrow or enter the distance, and tap OK.") { extrude(it, pen, left) },
-        Lesson("Change it later", "Every step stands in the timeline at the bottom. Tap one and choose Edit: everything after it follows.") { change(it, pen, left) })
+            else "Tap Commands ${if (treeStyle) "in the bar over the part" else "at the bottom"}. Your favourite commands appear in the middle.") + " A sketch has a menu of its own. Choose what is in them in Settings, Input.") { commands(it, button, left, menu) },
+        Lesson("Sketch", "Tap ${Command.Sketch.title}, then a plane. Draw with ${if (pen) "the pen" else "one finger"}, and give exact sizes with ${Command.Dimension.title}. ${Command.Finish.title} brings you back.") { sketch(it, pen, left) },
+        Lesson("Make it solid", "Tap the area between the lines, then ${Command.Extrude.title}. Pull the arrow or enter the distance, and tap OK.") { extrude(it, pen, left) },
+        Lesson("Change it later", "Every step stands in the ${if (treeStyle) "tree at the left" else "timeline at the bottom"}. Tap one and choose Edit: everything after it follows.") { change(it, pen, left) })
 }
 
 /** The instructions at the first start. Every way out of them counts as seen. */
@@ -322,6 +323,7 @@ private fun Stage.extrude(t: Float, pen: Boolean, left: Boolean) {
 }
 
 private fun Stage.change(t: Float, pen: Boolean, left: Boolean) {
+    if (treeStyle) { changeInTree(t, pen, left); return }
     val y = 156f
     block(Block(Offset(160f, 78f), 40f, tall = 0.5f + 0.75f * ramp(t, 0.55f, 0.8f)))
     line(Offset(0f, y - 22), Offset(WIDTH, y - 22), c.line)
@@ -331,4 +333,16 @@ private fun Stage.change(t: Float, pen: Boolean, left: Boolean) {
         icon(name, at, 22f)
     }
     if (t < 0.5f) touch(pen, left, Offset(160f, y) + Offset(20f, -20f) * (1 - ramp(t, 0f, 0.2f)), tap(t, 0.25f))
+}
+
+private fun Stage.changeInTree(t: Float, pen: Boolean, left: Boolean) {
+    block(Block(Offset(215f, 100f), 44f, tall = 0.5f + 0.75f * ramp(t, 0.55f, 0.8f)))
+    plate(Offset(62f, 90f), 108f, 150f, c.panel, c.line)
+    listOf("sketch", "extrude", "fillet").forEachIndexed { i, name ->
+        val at = Offset(62f, 42f + 34 * i)
+        if (i == 1 && t > 0.25f) plate(at, 98f, 28f, c.hover, c.accent)
+        icon(name, at - Offset(32f, 0f), 20f)
+        words(listOf("Sketch1", "Extrude1", "Fillet1")[i], at + Offset(12f, 0f))
+    }
+    if (t < 0.5f) touch(pen, left, Offset(75f, 76f) + Offset(20f, 20f) * (1 - ramp(t, 0f, 0.2f)), tap(t, 0.25f))
 }

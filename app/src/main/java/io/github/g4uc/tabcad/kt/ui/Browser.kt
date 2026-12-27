@@ -45,20 +45,23 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.BrowserItem
 import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeStyle
 import kotlin.math.floor
 
 /** The bodies, sketches, folders and components of the part as a tree. */
 @Composable
-fun Browser(work: Workspace, modifier: Modifier) {
+fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp) {
     val c = LocalPalette.current
     val scene = work.scene
     val part = work.current
     var expanded by rememberSaveable { mutableStateOf(true) }
+    var bodies by rememberSaveable { mutableStateOf(false) } // in the layout with the tree: these instead of the steps
     var adding by remember { mutableStateOf(false) }
     var closed by remember(part) { mutableStateOf(emptySet<String>()) }
     var renaming by remember(part) { mutableStateOf<BrowserItem?>(null) }
@@ -69,8 +72,12 @@ fun Browser(work: Workspace, modifier: Modifier) {
             Pressable({ expanded = !expanded }, Modifier.weight(1f).height(36.dp), hint = null) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(if (expanded) "down" else "right", c.dim, c.dim, 18.dp)
-                    Label("BROWSER", Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
+                    if (!treeStyle) Label("BROWSER", Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
                 }
+            }
+            if (treeStyle) for ((name, on) in listOf("FEATURES" to false, "BODIES" to true)) Pressable({ bodies = on; expanded = true }, Modifier.height(36.dp), hint = "$name list") {
+                Label(name, Modifier.padding(horizontal = 9.dp), 11, if (bodies == on) c.accent else c.dim, bold = true)
+                if (bodies == on) Spacer(Modifier.align(Alignment.BottomCenter).size(40.dp, 2.dp).background(c.accent))
             }
             Box {
                 IconButton("newfolder", "New folder or component", { adding = true }, enabled = free, size = 36.dp)
@@ -82,6 +89,7 @@ fun Browser(work: Workspace, modifier: Modifier) {
         }
         if (!expanded) return@Panel
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        if (treeStyle && !bodies) { FeatureTree(work, most); return@Panel }
         Entry(0, "file", part?.name ?: "")
         Entry(1, "grid", "Grid", scene.gridVisible, scene::toggleGrid)
         if (part?.isMesh == true) Entry(1, "block", "Mesh1", scene.bodyVisible, scene::toggleBody)

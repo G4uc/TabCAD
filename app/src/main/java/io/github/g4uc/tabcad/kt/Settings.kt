@@ -29,14 +29,19 @@ class Settings(context: Context) {
     }
 
     private var storedLook by saved(Look(store.getString("theme", "") ?: "", readAccent("accent"), readColor("ownAccent"), readColor("iconColor") ?: Accent.Blue.view,
-        store.getBoolean("contrast", false), Strong.read(store.getString("strongLight", null)), Strong.read(store.getString("strongDark", null)), store.getBoolean("endlessGrid", true), store.getFloat("scale", 0f))) {
+        store.getBoolean("contrast", false), Strong.read(store.getString("strongLight", null)), Strong.read(store.getString("strongDark", null)), store.getBoolean("endlessGrid", true), store.getFloat("scale", 0f), store.getBoolean("tree", false))) {
         putString("theme", it.theme); putString("accent", it.accent.name); putString("ownAccent", it.ownAccent?.let { c -> "%06X".format(c) }); putString("iconColor", "%06X".format(it.icon)); putBoolean("contrast", it.contrast); putString("strongLight", it.strongLight.text()); putString("strongDark", it.strongDark.text())
-        putBoolean("endlessGrid", it.endlessGrid); putFloat("scale", it.scale)
+        putBoolean("endlessGrid", it.endlessGrid); putFloat("scale", it.scale); putBoolean("tree", it.tree)
     }
     var look: Look
         get() = storedLook
-        set(value) { storedLook = value; interfaceScale = value.scale }
-    init { interfaceScale = look.scale }
+        set(value) {
+            if (value.tree != storedLook.tree) { windowX = 0f; windowY = 0f } // its place is on the other side
+            storedLook = value
+            interfaceScale = value.scale
+            treeStyle = value.tree
+        }
+    init { interfaceScale = look.scale; treeStyle = look.tree }
     /** Minutes from the first unsaved change until the part is saved to its file, 0 = never. */
     var autosave by saved(store.getInt("autosave", 0)) { putInt("autosave", it) }
     /** Whether the instructions of the first start were seen or skipped */

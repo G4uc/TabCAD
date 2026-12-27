@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.StepInfo
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeStyle
 
 /** Every step of the part. The one with the coloured frame is the marker: what comes after it is not built. */
 @Composable
@@ -40,7 +44,11 @@ fun Timeline(work: Workspace) {
     val free = part?.canEdit == true && work.sketch == null && work.sheet == null && work.studio == null && work.picture == null
     Column(Modifier.fillMaxWidth().height(BOTTOM_HEIGHT.dp).background(c.panel)) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (treeStyle) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { // the steps are in the tree
+            Label(part?.message ?: "", Modifier.weight(1f), 12, c.dim)
+            Label(work.scene.selection, size = 12)
+            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, size = 12, color = c.dim)
+        } else Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row {
                 IconButton("first", "Go to the start", { work.goTo(0) }, enabled = free && now > 0, size = 34.dp)
                 IconButton("back", "One step back", { work.goTo(now - 1) }, enabled = free && now > 0, size = 34.dp)
@@ -74,8 +82,19 @@ private fun StepButton(work: Workspace, i: Int, step: StepInfo, marker: Boolean,
             if (step.suppressed) Glyph("close", c.warning, c.warning, 34.dp)
             if (wrong) Glyph("warning", c.warning, c.warning, 15.dp, Modifier.align(Alignment.TopEnd))
         }
-        MenuPopup(open, { open = false }) {
-            fun item(action: () -> Unit) = { open = false; action() }
+        StepMenu(work, i, step, marker, later, open) { open = false }
+    }
+}
+
+/** What can be done with a step */
+@Composable
+private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, later: Boolean, open: Boolean, onClose: () -> Unit) {
+    val c = LocalPalette.current
+    val wrong = step.error.isNotEmpty()
+    val kind = Kind.of(step.kind)
+    Box {
+        MenuPopup(open, onClose) {
+            fun item(action: () -> Unit) = { onClose(); action() }
             Label(step.label, Modifier.padding(14.dp, 8.dp), 13, bold = true)
             if (wrong) Label(step.error, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), 12, c.warning, lines = 4)
             MenuLine()
@@ -96,6 +115,43 @@ private fun StepButton(work: Workspace, i: Int, step: StepInfo, marker: Boolean,
             if (i > 0) {
                 MenuItem(if (step.suppressed) "Unsuppress" else "Suppress", onClick = item { work.suppress(i, !step.suppressed) })
                 MenuItem("Delete", onClick = item { work.delete(i) })
+            }
+        }
+    }
+}
+
+/** The steps of the part from top to bottom, for the layout with the tree. The bar below the last one that is built is the marker. */
+@Composable
+fun FeatureTree(work: Workspace, most: Dp) {
+    val c = LocalPalette.current
+    val part = work.current ?: return
+    val now = part.step
+    val free = part.canEdit && work.sketch == null && work.studio == null
+    val hidden = if (part.steps.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
+    val list = rememberLazyListState()
+    LaunchedEffect(now, part) { list.animateScrollToItem(maxOf(0, now - hidden)) }
+    Row(Modifier.fillMaxWidth().height(34.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph("file", c.dim, c.accent, 17.dp)
+        Label(part.name, Modifier.weight(1f).padding(horizontal = 6.dp), bold = true)
+    }
+    if (part.steps.size <= hidden) Label("Every step of your part will stand here.", Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), 12, c.dim, lines = 2)
+    LazyColumn(Modifier.heightIn(max = most), list) {
+        itemsIndexed(part.steps.drop(hidden)) { k, step ->
+            val i = k + hidden
+            var open by remember { mutableStateOf(false) }
+            val wrong = step.error.isNotEmpty()
+            val edited = work.form?.step == i || work.sketch?.step == i
+            Column {
+                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, step.label + if (wrong) ", has a problem" else "") {
+                    Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(Kind.of(step.kind)?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 20.dp)
+                        Label(step.label, Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
+                        if (step.suppressed) Glyph("close", c.warning, c.warning, 18.dp, Modifier.padding(end = 8.dp))
+                        if (wrong) Glyph("warning", c.warning, c.warning, 17.dp, Modifier.padding(end = 8.dp))
+                    }
+                    StepMenu(work, i, step, i == now, i > now, open) { open = false }
+                }
+                if (i == now) Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
             }
         }
     }

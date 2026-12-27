@@ -60,6 +60,7 @@ import io.github.g4uc.tabcad.kt.Role
 import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeStyle
 
 private val LABEL = 76.dp
 
@@ -80,7 +81,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
         LaunchedEffect(preview.failed) { if (preview.failed) snapshotFlow { scroll.maxValue }.collect { if (it != Int.MAX_VALUE) scroll.animateScrollTo(it) } }
         BackHandler(onBack = cancel)
         Panel(modifier.width(286.dp)) {
-            Heading((if (form.step >= 0) "EDIT " else "") + if (form.kind == Kind.Sketch && form.step < 0) "CREATE SKETCH" else form.kind.title.uppercase())
+            Heading((if (form.step >= 0) "EDIT " else "") + if (form.kind == Kind.Sketch && form.step < 0) "CREATE SKETCH" else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
             Column(Modifier.weight(1f, false).verticalScroll(scroll)) {
                 for (role in form.kind.roles) PickRow(work, form, role)
                 for (field in form.kind.fields) {
@@ -122,7 +123,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                 if (preview.failed && preview.searching) Label("Looking for the largest value…", note, 11, c.dim)
                 if (preview.failed && largest != null) DialogButton("Use the largest: ${Limit.shown(largest)} ${if (form.kind == Kind.Extrude) "°" else "mm"}", { form.kind.limit?.let { form.values[it] = Limit.text(largest) } }, note.fillMaxWidth())
             }
-            Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            if (treeStyle) Spacer(Modifier.height(12.dp)) else Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
                 DialogButton(if (work.current?.busy == true) "Working…" else "OK", ok, primary = true, enabled = form.ready && !preview.failed && work.current?.canEdit == true)
                 DialogButton("Cancel", cancel)
             }
@@ -130,14 +131,19 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
     }
 }
 
+/** With [ok] the two buttons that end the command are up here, too. */
 @Composable
-fun Heading(title: String) {
+fun Heading(title: String, ok: (() -> Unit)? = null, ready: Boolean = true, cancel: () -> Unit = {}) {
     val c = LocalPalette.current
     val place = LocalWindowPlace.current
-    Box(Modifier.fillMaxWidth().height(32.dp).background(c.bar, Rounded).movesWindow(place), Alignment.CenterStart) {
+    Box(Modifier.fillMaxWidth().height(if (ok != null) 40.dp else 32.dp).background(c.bar, Rounded).movesWindow(place), Alignment.CenterStart) {
         Label(title, Modifier.padding(start = 12.dp), 12, bold = true)
         if (place?.moved == true) IconButton("dock", "Put the window back", { place.settle(Offset.Zero) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
         else if (place != null) Glyph("grip", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-7).dp, 0.dp)))
+        if (ok != null) Row(Modifier.align(Alignment.CenterEnd).padding(end = 32.dp)) {
+            IconButton("check", "OK", ok, enabled = ready)
+            IconButton("close", "Cancel", cancel)
+        }
     }
 }
 

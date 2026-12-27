@@ -56,7 +56,7 @@ private val MOTION = listOf(
 private val OPERATION = Choice("operation", "Operation", JOINING)
 
 /** The steps of the timeline that have a window. Keys and values are those of Document::apply() in C++. */
-enum class Kind(val id: String, val title: String, val glyph: String, val roles: List<Role>, val fields: List<Field>, val limit: String? = null) {
+enum class Kind(val id: String, private val usual: String, val glyph: String, val roles: List<Role>, val fields: List<Field>, val limit: String? = null) {
     Sketch("sketch", "Sketch", "sketch",
         listOf(flat("plane", "Plane", "Select a plane or flat face")),
         listOf(Size("offset", "Offset", "0", 1.0, flips = true))),
@@ -176,6 +176,7 @@ enum class Kind(val id: String, val title: String, val glyph: String, val roles:
         Size("angle", "Angle", "0", 15.0, "°", flips = true),
         Choice("flip", "Side", listOf("0" to "Outwards", "1" to "Inwards"))));
 
+    val title get() = if (treeStyle) TREE_KINDS[this] ?: usual else usual
     /** Has arrows in the view that change its sizes */
     val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align || this == Joint || this == Canvas || this == Svg
     /** Makes a plane or an axis, or lays a picture there; no body. */
@@ -193,6 +194,7 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     /** What the expressions gave, for those that are more than a number. */
     var results by mutableStateOf(emptyMap<String, Double>())
 
+    val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") "Cut-Extrude" else kind.title
     val ready get() = kind.roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
 
     fun spec(with: Pair<String, String>? = null, only: Pair<String, String>? = null) = buildString {

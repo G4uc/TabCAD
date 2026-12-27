@@ -61,16 +61,16 @@ fun Modifier.movesWindow(place: WindowPlace?): Modifier = if (place == null) thi
     }
     .pointerInput(place) { detectTapGestures(onDoubleTap = { place.settle(Offset.Zero) }) }
 
-/** Puts a window to the right, [top] below the upper edge, or where it was moved to. It never leaves the view. On a phone it begins at the bottom, so that the middle stays free. */
+/** Puts a window to the right, [top] below the upper edge, or where it was moved to. It never leaves the view. With [left] its place is on that side. On a phone it begins at the bottom, so that the middle stays free. */
 @Composable
-fun SideWindow(place: WindowPlace, top: Dp, window: @Composable () -> Unit) {
+fun SideWindow(place: WindowPlace, top: Dp, left: Boolean = false, window: @Composable () -> Unit) {
     Layout({ CompositionLocalProvider(LocalWindowPlace provides place, content = window) }, Modifier.fillMaxSize()) { items, space ->
         val edge = 8.dp.roundToPx()
         val above = top.roundToPx()
         val all = items.map { it.measure(Constraints(maxWidth = space.maxWidth, maxHeight = (space.maxHeight - above - edge).coerceAtLeast(0))) }
         layout(space.maxWidth, space.maxHeight) {
             for (it in all) {
-                val home = space.maxWidth - it.width - edge
+                val home = if (left) edge else space.maxWidth - it.width - edge
                 val start = if (space.maxWidth < 600.dp.roundToPx()) (space.maxHeight - it.height - 60.dp.roundToPx()).coerceAtLeast(above) else above
                 val right = (space.maxWidth - it.width).coerceAtLeast(0)
                 val low = (space.maxHeight - 48.dp.roundToPx()).coerceAtLeast(0)

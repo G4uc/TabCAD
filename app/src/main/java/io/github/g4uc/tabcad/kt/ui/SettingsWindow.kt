@@ -58,6 +58,7 @@ import io.github.g4uc.tabcad.kt.Updates
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.byName
 import io.github.g4uc.tabcad.kt.trace
+import io.github.g4uc.tabcad.kt.treeStyle
 import java.net.ConnectException
 import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +199,11 @@ private fun ThemePage(look: Look, dark: Boolean, onChange: (Look) -> Unit) {
     Sample(paletteFor(dark, look))
     Switch("Infinite grid", "The grid has no border and follows the zoom", look.endlessGrid) { onChange(look.copy(endlessGrid = it)) }
 
+    Title("LAYOUT")
+    Switcher("Steps of the part", listOf(false to "Timeline", true to "Feature tree"), look.tree) { onChange(look.copy(tree = it)) }
+    Label(if (look.tree) "The steps and the window of a command are at the left, and commands are called Extruded Boss, Extruded Cut or Smart Dimension. Your parts stay the same."
+        else "The steps are in a row at the bottom, the window of a command is at the right.", size = 12, color = c.dim, lines = 3)
+
     Title("SIZE")
     val screen = LocalConfiguration.current
     val usual = Math.round(Look.usualScale(screen) * 20) * 5
@@ -299,7 +305,7 @@ private fun InputPage(settings: Settings, input: InputChoice, onChange: (InputCh
     val menu = if (sketch) input.sketchMenu else input.menu
     val first = if (sketch) Settings.DEFAULT_SKETCH_MENU else Settings.DEFAULT_MENU
     fun change(to: List<Command>) = onChange(if (sketch) input.copy(sketchMenu = to) else input.copy(menu = to))
-    key(sketch) { MenuEditor(menu, Command.entries.filter { it.fits(sketch) && it != Command.Centerline }.byName(), ::change) }
+    key(sketch) { MenuEditor(menu, Command.entries.filter { it.fits(sketch) && it != Command.Centerline && (it != Command.Cut || treeStyle) }.byName(), ::change) }
     Box(Modifier.fillMaxWidth()) { DialogButton("Reset menu", { change(first) }, Modifier.align(Alignment.CenterEnd), enabled = menu != first) }
 }
 

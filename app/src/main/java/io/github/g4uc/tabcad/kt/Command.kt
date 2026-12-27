@@ -9,7 +9,7 @@ enum class Where { Model, Sketch, Both }
  * Everything the marking menus and the toolbars can hold. The names are stored in the settings, so they must not
  * change. [tool] and [rule] are the numbers of SketchTool and Rule in C++.
  */
-enum class Command(val title: String, val glyph: String, val place: Where = Where.Model, val kind: Kind? = null, val tool: Int = -1, val rule: Int = -1, val brief: String = title) {
+enum class Command(private val usual: String, val glyph: String, val place: Where = Where.Model, val kind: Kind? = null, val tool: Int = -1, val rule: Int = -1, private val short: String = usual) {
     None("Empty", "", Where.Both),
     Sketch("Create Sketch", "sketch", kind = Kind.Sketch),
     Extrude("Extrude", "extrude", kind = Kind.Extrude),
@@ -105,14 +105,19 @@ enum class Command(val title: String, val glyph: String, val place: Where = Wher
     Body("Body", "eye", Where.Both),
     Save("Save", "save", Where.Both),
     NewFile("New File", "file"),
-    Open("Open", "folder");
+    Open("Open", "folder"),
+    /** An Extrude that begins as a cut; only the layout with the tree shows it. */
+    Cut("Extruded Cut", "cut", kind = Kind.Extrude);
+
+    val title get() = if (treeStyle) TREE_COMMANDS[this] ?: usual else usual
+    val brief get() = if (treeStyle) TREE_BRIEF[this] ?: short else short
 
     fun fits(sketching: Boolean) = place == Where.Both || place == if (sketching) Where.Sketch else Where.Model
 
     fun enabled(work: Workspace): Boolean {
         val part = work.current ?: return this == NewFile || this == Open
         val sketch = work.scene.sketch
-        if (sketch != null && (this == Extrude || this == Revolve || this == Sweep || this == Loft)) return !part.busy && sketch.pickedAreas > 0 // it finishes the sketch
+        if (sketch != null && (this == Extrude || this == Cut && part.hasBody || this == Revolve || this == Sweep || this == Loft)) return !part.busy && sketch.pickedAreas > 0 // it finishes the sketch
         if (!fits(sketch != null) || (work.sheet != null || work.picture != null) && this !in ON_PAPER || work.studio != null && this !in IN_STUDIO) return false
         return when (this) {
             None -> false
@@ -126,6 +131,7 @@ enum class Command(val title: String, val glyph: String, val place: Where = Wher
             PartsList -> !part.busy && !part.isMesh && part.hasBody
             NewComponent -> part.canEdit
             OffsetPlane, AnglePlane, Midplane, CrossAxis, NormalAxis, AxisAlong, InsertPart -> part.canEdit
+            Cut -> part.canEdit && part.hasBody
             Extrude, Revolve, Sweep, Loft -> part.canEdit && (part.hasBody || part.areas > 0)
             Sketch, Parameters, Save, ImportSvg, Picture -> part.canEdit
             Drawing -> part.canEdit && part.hasBody
@@ -144,7 +150,7 @@ enum class Command(val title: String, val glyph: String, val place: Where = Wher
 
     /** Highlighted in the toolbar */
     fun lit(work: Workspace): Boolean {
-        val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind
+        val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
         return when {
             work.scene.projecting -> this == Project
             tool >= 0 -> s.tool == tool || this == Line && s.tool == Centerline.tool
@@ -187,6 +193,8 @@ enum class Command(val title: String, val glyph: String, val place: Where = Wher
             Finish -> work.finishSketch()
             ImportSvg -> actions.pickSvg()
             else -> when {
+                this == Cut -> work.start(Kind.Extrude, mapOf("operation" to "cut", "distance" to "-10")) // from the face into the part
+                this == Extrude && treeStyle -> work.start(Kind.Extrude, mapOf("operation" to "auto", "distance" to "10"))
                 kind != null -> work.start(kind)
                 rule >= 0 -> scene.constrain(rule)?.let { work.current?.say(it) }
                 tool >= 0 -> scene.useTool(tool)

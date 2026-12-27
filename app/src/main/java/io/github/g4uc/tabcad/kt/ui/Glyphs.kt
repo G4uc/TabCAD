@@ -72,6 +72,7 @@ private class Icon {
                 solid.points(floatArrayOf(19f, 5f, 22f, 8f, 12.5f, 17.5f, 8.5f, 18.5f, 9.5f, 14.5f), true); shape(19f, 5f, 22f, 8f, 12.5f, 17.5f, 8.5f, 18.5f, 9.5f, 14.5f); line(17f, 7f, 20f, 10f)
             }
             "extrude" -> { shape(4f, 15f, 12f, 12f, 20f, 15f, 12f, 19f, filled = true); line(12f, 12f, 12f, 3f); line(9f, 6f, 12f, 3f, 15f, 6f) }
+            "cut" -> { shape(3f, 9f, 8f, 9f, 8f, 15f, 16f, 15f, 16f, 9f, 21f, 9f, 21f, 20f, 3f, 20f, filled = true); line(12f, 2f, 12f, 12f); line(9f, 9f, 12f, 12f, 15f, 9f) }
             "revolve" -> { // a profile beside its axis, and the way round
                 for (y in listOf(2f, 8f, 14f, 20f)) line(6f, y, 6f, y + 2.5f)
                 shape(10f, 5f, 19f, 5f, 19f, 9f, 14f, 9f, 14f, 13f, 10f, 13f, filled = true)

@@ -888,17 +888,19 @@ class Workspace(private val context: Context, private val settings: Settings) {
 
     // ---- windows of commands ---------------------------------------------------------
 
-    fun start(kind: Kind) {
+    /** [first] are values that the window begins with. */
+    fun start(kind: Kind, first: Map<String, String> = emptyMap()) {
         val part = current ?: return
-        if (sketch != null) { startFromSketch(part, kind); return }
+        if (sketch != null) { startFromSketch(part, kind, first); return }
+        if (part.canEdit && form?.kind == kind && form?.step == -1) first["operation"]?.let { if (it != form?.values?.get("operation")) form?.values?.putAll(first) }
         if (!part.canEdit || form?.kind == kind && form?.step == -1) return
         val editing = (form?.step ?: -1) >= 0
         val picked = if (editing) emptyList() else scene.selected // ids of the edited step mean something else
         val closing = closeForm()
-        if (editing) launch { closing?.join(); start(part, kind, picked) } else start(part, kind, picked)
+        if (editing) launch { closing?.join(); start(part, kind, picked, first) } else start(part, kind, picked, first)
     }
     /** Finishes the sketch and goes on with the areas that are selected in it. */
-    private fun startFromSketch(part: Part, kind: Kind) {
+    private fun startFromSketch(part: Part, kind: Kind, first: Map<String, String>) {
         val areas = Native.sketchAreas(scene.handle)
         val edited = sketch?.step ?: return
         if (areas.isEmpty()) return
@@ -910,12 +912,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
             refresh(part, after)
             scene.contentChanged()
             trace("areas of the sketch ${ids.size}")
-            start(part, kind, ids.toList())
+            start(part, kind, ids.toList(), first)
         }
     }
-    private fun start(part: Part, kind: Kind, picked: List<Int>) {
+    private fun start(part: Part, kind: Kind, picked: List<Int>, first: Map<String, String>) {
         if (part !== current || form != null) return
         val next = Form(kind)
+        next.values.putAll(first)
         kind.roles.firstOrNull()?.let { role ->
             var fitting = picked.filter { role.kinds and kindOf(it) != 0 }
             if (fitting.isEmpty() && role.kinds and Native.AREAS != 0 && part.areas == 1) fitting = listOf(Native.AREA_BIT or 1) // there is no other
@@ -1191,7 +1194,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             scene.contentChanged()
             scene.openSketch(opened, !settings.penMode)
             sketch?.version = scene.sketch?.version ?: 0
-            part.say(if (step < 0) "Draw with the tools above, then Finish Sketch" else "Editing ${part.steps[step].label}")
+            part.say(if (step < 0) "Draw with the tools above, then ${Command.Finish.title}" else "Editing ${part.steps[step].label}")
         }
     }
     private fun sketched(changed: Boolean, message: String?) {

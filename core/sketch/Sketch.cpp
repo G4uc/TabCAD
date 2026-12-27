@@ -83,9 +83,6 @@ std::string sizesOf(SketchText& t, const Parameters* parameters) {
 constexpr size_t kMostPieces = 5000; // their ids have to fit between two texts
 } // namespace
 
-double dot(Dot a, Dot b) { return a.x * b.x + a.y * b.y; }
-double cross(Dot a, Dot b) { return a.x * b.y - a.y * b.x; }
-double size(Dot a) { return std::sqrt(a.x * a.x + a.y * a.y); } // millimetres are far from where this could overflow
 
 Sketch::Sketch() { points.push_back({kOrigin, {0, 0}, true, true}); }
 int Sketch::pointIndex(int id) const { return findIndex(points, id); }

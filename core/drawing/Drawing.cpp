@@ -88,6 +88,9 @@ Layout layout(const Drawing& d, const Projector& p) {
         }
     };
     double w[4] = {}, h[3] = {};
+    std::vector<Side> sides;
+    for (const auto& v : d.views) sides.push_back(v.side);
+    p.prepare(sides);
     for (const auto& v : d.views) {
         const auto [c, r] = cell(v.side);
         const Dot half = p.side(v.side).half;

@@ -8,6 +8,7 @@
 
 namespace tabcad {
 namespace {
+void drawPart(const MeshBody& b) { glDrawElements(GL_TRIANGLES, b.count, GL_UNSIGNED_INT, reinterpret_cast<const void*>(size_t(b.first) * sizeof(std::uint32_t))); }
 
 constexpr int kTile = 1024; // pixels of one shadow map; four of them lie in one texture
 constexpr float kQuickWeight = 3;
@@ -421,7 +422,7 @@ void Studio::step(const View& v, Target& into, int index) {
         if (quick && k) continue;
         glViewport(k % 2 * kTile, k / 2 * kTile, kTile, kTile);
         glUniformMatrix4fv(cut ? m_depthCutMvp : m_depthMvp, 1, GL_FALSE, m.m);
-        for (const auto& b : *v.bodies) if (b.count && !(glass(b) && index % 3)) glDrawArrays(GL_TRIANGLES, b.first, b.count);
+        for (const auto& b : *v.bodies) if (b.count && !(glass(b) && index % 3)) drawPart(b);
     }
     glDisable(GL_POLYGON_OFFSET_FILL);
 
@@ -477,7 +478,7 @@ void Studio::step(const View& v, Target& into, int index) {
         glUniform3f(shape.base, linear(b.paint.color[0]), linear(b.paint.color[1]), linear(b.paint.color[2]));
         glUniform3f(shape.matter, s.metal, s.rough, b.paint.material == Material::Wood ? 1.f : glass(b) ? 2.f : 0.f);
     };
-    const auto body = [&](const MeshBody& b) { matter(b); glDrawArrays(GL_TRIANGLES, b.first, b.count); };
+    const auto body = [&](const MeshBody& b) { matter(b); drawPart(b); };
     bool clear = false;
     if (fill) { // whoever sees the inside of a wall looks into its body through the cut
         glEnable(GL_STENCIL_TEST);

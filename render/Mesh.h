@@ -41,6 +41,7 @@ struct Mesh {
     std::vector<TriVertex> planes; // construction planes,
     std::vector<Segment> frames;   // their borders, and the axes
     bool through = false;          // both are seen through the body
+    bool ofModel = false;          // a preview that leaves the body as it is: its triangles and segments are left out
     std::vector<PointMark> points;
     std::vector<CanvasMark> canvases;
     std::vector<MeshBody> bodies; // in the order of the solids

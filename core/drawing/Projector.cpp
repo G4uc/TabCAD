@@ -1,7 +1,9 @@
 #include "Drawing.h"
+#include "render/Triangles.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_Copy.hxx>
 #include <BRepLib.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
@@ -11,10 +13,10 @@
 #include <HLRBRep_HLRToShape.hxx>
 #include <HLRBRep_PolyAlgo.hxx>
 #include <HLRBRep_PolyHLRToShape.hxx>
-#include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepTools.hxx>
 #include <Geom_BSplineSurface.hxx>
 #include <Geom_RectangularTrimmedSurface.hxx>
+#include <OSD_Parallel.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
@@ -22,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <mutex>
 
 namespace tabcad {
 namespace {
@@ -190,12 +193,34 @@ std::vector<PlotLine> drawnOnce(const std::vector<PlotLine>& lines) {
 }
 } // namespace
 
+void Projector::cut() const { // bodies with threads are shown from their triangles
+    if (!m_known) m_winding = winding(m_body.shape);
+    m_known = true;
+    if (!m_winding || m_meshed) return;
+    m_meshed = true;
+    try { triangulate(m_body.shape, 0.05, 0.25); } catch (const Standard_Failure&) {}
+}
 const Projector::Result& Projector::side(Side s) const {
     auto& known = m_sides[size_t(s)];
-    if (known) return *known;
-    known = std::make_unique<Result>();
+    if (!known) { if (!empty()) cut(); known = look(s, m_body.shape); }
+    return *known;
+}
+void Projector::prepare(const std::vector<Side>& sides) const {
+    std::vector<Side> todo;
+    for (Side s : sides) if (!m_sides[size_t(s)] && std::find(todo.begin(), todo.end(), s) == todo.end()) todo.push_back(s);
+    if (empty() || todo.size() < 2) return;
+    cut();
+    std::vector<TopoDS_Shape> own; // the kernel keeps notes in a shape while it works
+    for (size_t i = 0; i < todo.size(); ++i) own.push_back(BRepBuilderAPI_Copy(m_body.shape, Standard_True, Standard_True).Shape());
+    OSD_Parallel::For(0, int(todo.size()), [&](int i) {
+        try { m_sides[size_t(todo[size_t(i)])] = look(todo[size_t(i)], own[size_t(i)]); }
+        catch (const Standard_Failure&) {} catch (const std::exception&) {} // side() will try again
+    });
+}
+std::unique_ptr<Projector::Result> Projector::look(Side s, const TopoDS_Shape& shape) const {
+    auto known = std::make_unique<Result>();
     Result& r = *known;
-    if (empty()) { r.half = {10, 10}; return r; }
+    if (empty()) { r.half = {10, 10}; return known; }
     const Axes x = axes(s);
     const auto flat = [&](const gp_Pnt& p) { const gp_Vec v(m_centre, p); return Dot{v.Dot(x.right), v.Dot(x.up)}; };
     const auto turn = [&](const gp_Dir& d) { return Dot{d.Dot(x.right), d.Dot(x.up)}; };
@@ -253,10 +278,8 @@ const Projector::Result& Projector::side(Side s) const {
             r.lines.push_back(std::move(l));
         }
     };
-    if (winding(m_body.shape)) try { // from the triangles: a little less exact, but at once
-        if (!m_meshed) BRepMesh_IncrementalMesh(m_body.shape, 0.05, Standard_False, 0.25, Standard_True);
-        m_meshed = true;
-        Handle(HLRBRep_PolyAlgo) quick = new HLRBRep_PolyAlgo(m_body.shape);
+    if (m_winding) try { // from the triangles: a little less exact, but at once
+        Handle(HLRBRep_PolyAlgo) quick = new HLRBRep_PolyAlgo(shape);
         quick->Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(), x.out, x.right))); // this one takes no other origin
         quick->Update();
         shift = flat(gp_Pnt());
@@ -270,9 +293,13 @@ const Projector::Result& Projector::side(Side s) const {
     } catch (const Standard_Failure&) { r.lines.clear(); }
     else try {
         Handle(HLRBRep_Algo) hidden = new HLRBRep_Algo;
-        hidden->Add(m_body.shape);
+        hidden->Add(shape);
         hidden->Projector(HLRAlgo_Projector(gp_Ax2(m_centre, x.out, x.right)));
-        hidden->Update();
+        {
+            static std::mutex one; // outlines are found with global variables of the kernel (Contap_HContTool)
+            const std::lock_guard<std::mutex> lock(one);
+            hidden->Update();
+        }
         hidden->Hide();
         HLRBRep_HLRToShape found(hidden);
         add(found.HCompound(), Pen::Hidden);
@@ -341,7 +368,7 @@ const Projector::Result& Projector::side(Side s) const {
 
     // The middle of the box is the middle of every view, so that views stay in line.
     r.half = low.x > high.x ? Dot{10, 10} : Dot{std::max({std::abs(low.x), std::abs(high.x), 0.01}), std::max({std::abs(low.y), std::abs(high.y), 0.01})};
-    return r;
+    return known;
 }
 
 } // namespace tabcad

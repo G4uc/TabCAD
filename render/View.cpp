@@ -129,10 +129,10 @@ std::pair<float, float> View::extent(Vec3 way) const {
 unsigned View::fit() {
     Lock l(m_mutex);
     const auto c = m_scene ? m_scene->content() : Scene::Content{};
-    const auto mesh = c.preview && !c.preview->triangles.empty() ? c.preview : c.mesh; // what can be seen: a preview is drawn in place of the part
+    const auto mesh = c.preview && (!c.preview->triangles.empty() || (c.preview->ofModel && c.mesh && !c.mesh->triangles.empty())) ? c.preview : c.mesh; // what can be seen: a preview is drawn in place of the part
     if (!mesh) return 0;
     const Vec3 lo{mesh->min[0], mesh->min[1], mesh->min[2]}, hi{mesh->max[0], mesh->max[1], mesh->max[2]};
-    const bool empty = mesh->triangles.empty() && mesh->curves.empty() && mesh->canvases.empty();
+    const bool empty = mesh->triangles.empty() && !mesh->ofModel && mesh->curves.empty() && mesh->canvases.empty();
     m_camera = Camera();
     m_camera.target = (lo + hi) * 0.5f;
     m_camera.sceneRadius = empty ? 50.f : std::max(1.f, length(hi - lo) / 2);

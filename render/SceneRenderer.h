@@ -64,7 +64,7 @@ private:
         GLint origin = -1, dx = -1, dy = -1, depth = -1, base = -1, pixel = -1, step = -1, minor = -1; // endless grid
         GLint cut = -1, hatch = -1;                    // section
     };
-    struct Buffer { GLuint vao = 0, vbo = 0; int count = 0; };
+    struct Buffer { GLuint vao = 0, vbo = 0, ebo = 0; int count = 0; }; // corners of triangles through `ebo`: each is worked out once
     struct Range { int first = 0, count = 0; };
     using Ranges = std::unordered_map<std::uint32_t, Range>; // where each face or edge is in its buffer
     struct Frame { Mat4 mvp; Vec2 px; Vec3 eye, up; bool ids = false; Section section; float depth = 1, density = 1, aspect = 1; Vec2 scale{1, 1}, shift{}; }; // the last two: a part of the screen
@@ -97,7 +97,7 @@ private:
     std::vector<CanvasMark> m_canvases, m_previewCanvases;
     std::map<std::shared_ptr<const Picture>, GLuint> m_textures;
     Ranges m_faceRanges, m_edgeRanges, m_areaRanges, m_curveRanges, m_planeRanges, m_frameRanges;
-    bool m_preview = false;
+    bool m_preview = false, m_previewOfModel = false;
     std::vector<MeshBody> m_bodies, m_previewBodies;
     bool m_previewThrough = false;
     Vec3 m_min, m_max;

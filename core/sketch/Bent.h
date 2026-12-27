@@ -77,15 +77,25 @@ template <class F> std::vector<double> splineThrough(const F& at, std::vector<do
     std::sort(first.begin(), first.end());
     first.erase(std::unique(first.begin(), first.end(), [](double a, double b) { return b - a < 1e-9; }), first.end());
     if (closed && first.size() < 4) first = {0, 1. / 3, 2. / 3, 1};
-    const auto missed = [&](const std::vector<double>& places) { // the middles of the pieces that are too far away
+    const auto missed = [&](const std::vector<double>& places, bool all) { // the middles of the pieces that are too far away; or only one of them
         std::vector<Dot> p;
         for (double f : places) p.push_back(at(f));
         if (closed) p.back() = p.front();
         const Bent b(p, closed);
         std::vector<double> more;
-        for (size_t i = 0; i + 1 < places.size(); ++i) for (double k : {.5, .25, .75, .125, .375, .625, .875}) { // the pieces do not run equally fast, so ask how far it is to the curve
-            const Dot q = at(places[i] + (places[i + 1] - places[i]) * k);
-            if (size(b.at(b.nearest(q)) - q) > tolerance) { more.push_back((places[i] + places[i + 1]) / 2); break; }
+        for (size_t i = 0; i + 1 < places.size(); ++i) {
+            for (double k : {.5, .25, .75, .125, .375, .625, .875}) { // the pieces do not run equally fast, so ask how far it is to the curve
+                const Dot q = at(places[i] + (places[i + 1] - places[i]) * k);
+                double t = (double(i) + k) * Bent::kSpan; // mostly it is close enough to this place, or to one beside it, and the whole curve need not be searched
+                bool close = false;
+                for (int step = 0; step < 3 && !close; ++step) {
+                    const Dot off = b.at(t) - q, w = b.way(t);
+                    close = size(off) <= tolerance;
+                    if (const double l = dot(w, w); l > 0) t = std::clamp(t - dot(off, w) / l, 0., b.end());
+                }
+                if (!close && size(b.at(b.nearest(q)) - q) > tolerance) { more.push_back((places[i] + places[i + 1]) / 2); break; }
+            }
+            if (!all && !more.empty()) break;
         }
         return more;
     };
@@ -104,10 +114,10 @@ template <class F> std::vector<double> splineThrough(const F& at, std::vector<do
             const int parts = std::max(1, int(std::ceil(length[i] * n / all - 1e-9)));
             for (int k = 1; k <= parts; ++k) places.push_back(k == parts ? first[i + 1] : first[i] + (first[i + 1] - first[i]) * k / parts);
         }
-        if (places.size() <= most && missed(places).empty()) return places;
+        if (places.size() <= most && missed(places, false).empty()) return places;
     }
     for (int round = 0; round < 20; ++round) { // more of them only where they are needed
-        const auto more = missed(first);
+        const auto more = missed(first, true);
         if (more.empty()) return first;
         first.insert(first.end(), more.begin(), more.end());
         std::sort(first.begin(), first.end());

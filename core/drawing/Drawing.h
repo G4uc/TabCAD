@@ -112,16 +112,19 @@ public:
     ~Projector();
     Projector(const Projector&) = delete;
     const Result& side(Side s) const;
+    void prepare(const std::vector<Side>& sides) const; // works out several at once, on all cores
     bool of(const Body& body) const { return m_body.shape.IsSame(body.shape); }
     int find(const Item& edge) const;  // index of the edge, or -1
     Item item(int edge) const;
     bool empty() const { return m_body.empty(); }
 
 private:
+    std::unique_ptr<Result> look(Side s, const TopoDS_Shape& shape) const; // the shape of the body, or a copy of it
+    void cut() const;
     Body m_body;
     gp_Pnt m_centre;
     TopTools_IndexedMapOfShape m_edges;
-    mutable bool m_meshed = false;
+    mutable bool m_meshed = false, m_winding = false, m_known = false;
     mutable std::array<std::unique_ptr<Result>, size_t(Side::Count)> m_sides;
 };
 

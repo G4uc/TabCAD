@@ -81,7 +81,21 @@ gp_Pnt centreOf(const TopoDS_Shape& s) {
     BRepGProp::VolumeProperties(s, p);
     return p.CentreOfMass();
 }
-bool sound(const TopoDS_Shape& s) { return !s.IsNull() && BRepCheck_Analyzer(s).IsValid() && volumeOf(s) > 1e-9; }
+bool valid(const TopoDS_Shape& s) { return BRepCheck_Analyzer(s, Standard_True, Standard_True).IsValid(); } // on all cores
+// `volume` is what was found out about it on the way
+bool sound(const TopoDS_Shape& s, double* volume = nullptr) {
+    if (s.IsNull() || !valid(s)) return false;
+    const double v = volumeOf(s);
+    if (volume) *volume = v;
+    return v > 1e-9;
+}
+
+// Small ones are quicker on one core, and then the others have time for the screen.
+bool large(const TopTools_ListOfShape& shapes) {
+    int faces = 0;
+    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) if (++faces > 60) return true;
+    return false;
+}
 
 template <class Op> void follow(Op& op, const Body& from, FaceNames& to) {
     TopTools_IndexedMapOfShape faces;
@@ -94,7 +108,7 @@ template <class Op> void follow(Op& op, const Body& from, FaceNames& to) {
 }
 // Joins faces that continue each other, but keeps every edge that was in the body before.
 // Edges of `loose` may go too.
-TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& names, const TopoDS_Shape& loose = {}) {
+TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& names, const TopoDS_Shape& loose = {}, double volume = 0) { // `volume` of the shape, if it is known
     try {
         ShapeUpgrade_UnifySameDomain unify(shape, Standard_True, Standard_True, Standard_False);
         TopTools_IndexedMapOfShape edges, old, may;
@@ -107,7 +121,9 @@ TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& na
             for (TopExp_Explorer e(f.Current(), TopAbs_EDGE); e.More(); e.Next()) unify.KeepShape(e.Current());
         unify.Build();
         const TopoDS_Shape result = unify.Shape();
-        if (result.IsNull() || !BRepCheck_Analyzer(result).IsValid() || std::abs(volumeOf(result) - volumeOf(shape)) > 1e-6 * std::abs(volumeOf(shape))) return shape;
+        if (result.IsNull() || result.IsSame(shape)) return shape; // there was nothing to join
+        if (volume == 0) volume = volumeOf(shape);
+        if (!valid(result) || std::abs(volumeOf(result) - volume) > 1e-6 * std::abs(volume)) return shape;
         TopTools_IndexedMapOfShape faces;
         TopExp::MapShapes(shape, TopAbs_FACE, faces);
         std::vector<std::pair<std::string, TopoDS_Shape>> to; // of joined faces the first name in order stays
@@ -140,11 +156,15 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
     FaceNames names;
     TopTools_ListOfShape tools;
     Body tool; // all of them, for their names
+    double sum = 0, most = 0;
     for (auto& m : made) {
         m.shape = onlySolids(m.shape);
         if (m.shape.IsNull()) return failed("The profile makes no solid.");
-        if (volumeOf(m.shape) < 0) m.shape.Reverse();
-        if (!sound(m.shape)) return failed("The result would touch or cross itself.");
+        double v = volumeOf(m.shape);
+        if (v < 0) { m.shape.Reverse(); v = -v; }
+        if (!(v > 1e-9) || !valid(m.shape)) return failed("The result would touch or cross itself.");
+        sum += v;
+        most = std::max(most, v);
         tools.Append(m.shape);
     }
     if (in.empty() && (how == Combine::Cut || how == Combine::Intersect)) return failed("There is no body yet. Use Join or New Body.");
@@ -165,14 +185,14 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         for (const auto& t : tools) (first.IsEmpty() ? first : rest).Append(t);
         fuse.SetArguments(first);
         fuse.SetTools(rest);
+        fuse.SetRunParallel(large(tools));
         fuse.Build();
-        if (!fuse.IsDone() || !sound(fuse.Shape())) return failed("The profiles cannot be joined.");
+        double joined = 0;
+        if (!fuse.IsDone() || !sound(fuse.Shape(), &joined)) return failed("The profiles cannot be joined.");
         FaceNames all;
         for (const auto& m : made) follow(fuse, nameBody(m.shape, m.names, {}, step), all);
-        const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all));
-        double sum = 0, most = 0;
-        for (const auto& m : made) { const double v = volumeOf(m.shape); sum += v; most = std::max(most, v); }
-        if (const double v = volumeOf(one); !sound(one) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return failed("The profiles cannot be joined.");
+        const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all, {}, joined));
+        if (double v = 0; !sound(one, &v) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return failed("The profiles cannot be joined.");
         tool = nameBody(one, all, {}, step);
     } else tool = nameBody(made[0].shape, made[0].names, {}, step);
     if (in.empty()) return {tool, {}};
@@ -193,9 +213,15 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
     TopExp::MapShapes(in.shape, TopAbs_SOLID, bodies);
     std::vector<TopoDS_Shape> parts;
     std::vector<bool> touched;
+    Bnd_Box around;
+    BRepBndLib::Add(tool.shape, around, Standard_False);
+    around.Enlarge(1e-5);
     for (int i = 1; i <= bodies.Extent(); ++i) {
         parts.push_back(bodies(i));
         if (bodies.Extent() == 1) { touched.push_back(true); break; }
+        Bnd_Box box; // most bodies are far away, which is quickly seen
+        BRepBndLib::Add(bodies(i), box, Standard_False);
+        if (box.IsOut(around)) { touched.push_back(false); continue; }
         const BRepExtrema_DistShapeShape gap(bodies(i), tool.shape);
         touched.push_back(gap.IsDone() && gap.Value() < 1e-6);
     }
@@ -207,14 +233,16 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         BRepAlgoAPI_BooleanOperation& op = how == Combine::Join ? static_cast<BRepAlgoAPI_BooleanOperation&>(fuse) : how == Combine::Cut ? static_cast<BRepAlgoAPI_BooleanOperation&>(cut) : common;
         op.SetArguments(on);
         op.SetTools(cutters);
+        op.SetRunParallel(large(on) || large(cutters));
         op.Build();
         if (!op.IsDone() || op.HasErrors()) return "The shapes cannot be combined.";
         result = onlySolids(op.Shape());
         if (result.IsNull()) return {};
-        if (!sound(result)) return "The shapes cannot be combined.";
+        double volume = 0;
+        if (!sound(result, &volume)) return "The shapes cannot be combined.";
         follow(op, in, names);
         follow(op, tool, names);
-        result = onlySolids(merged(result, in, names, loose));
+        result = onlySolids(merged(result, in, names, loose, volume));
         return {};
     };
     if (how == Combine::Join) {
@@ -745,7 +773,7 @@ Body threaded(const Body& notch, const ThreadSides& sides, const gp_Ax2& place, 
         ShapeFix_Face right(TopoDS::Face(made));
         right.FixOrientation();
         made = right.Face().Oriented(flat.Orientation());
-        if (!found || !BRepCheck_Analyzer(made).IsValid()) return {};
+        if (!found || !valid(made)) return {};
         changed.push_back({flat, made});
     }
     if (circles != 2 || changed[0].first.IsSame(changed[1].first)) return {};

@@ -45,7 +45,7 @@ bool tryFillet(const TopoDS_Shape& body, const std::vector<TopoDS_Edge>& edges, 
         for (const auto& e : edges) mk.Add(r, e);
         mk.Build();
         if (!mk.IsDone() || mk.Shape().IsNull()) return false;
-        if (!BRepCheck_Analyzer(mk.Shape()).IsValid() || volumeOf(mk.Shape()) <= 0.0) return false;
+        if (!BRepCheck_Analyzer(mk.Shape(), Standard_True, Standard_True).IsValid() || volumeOf(mk.Shape()) <= 0.0) return false;
         out = mk.Shape();
         return true;
     } catch (const Standard_Failure&) {
@@ -134,7 +134,7 @@ OpResult filletEdges(const TopoDS_Shape& body, const std::vector<TopoDS_Edge>& e
             ShapeUpgrade_UnifySameDomain unify(reseamed, Standard_True, Standard_False, Standard_False);
             unify.Build();
             const TopoDS_Shape fixed = unify.Shape();
-            if (!BRepCheck_Analyzer(fixed).IsValid() ||
+            if (!BRepCheck_Analyzer(fixed, Standard_True, Standard_True).IsValid() ||
                 std::abs(volumeOf(fixed) - volume) > 1e-5 * std::abs(volume)) continue;
 
             TopTools_IndexedMapOfShape after;

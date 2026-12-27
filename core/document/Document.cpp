@@ -376,9 +376,11 @@ std::shared_ptr<const Mesh> Document::mesh(const Body& body) {
     for (size_t i = 0; i < m_points.size(); ++i) places.insert({place1(m_points[i]), i});
     std::map<int, std::shared_ptr<const Drawn>> drawn;
     std::vector<TriVertex> used;
+    std::map<std::string, size_t> users; // the last step that uses each item
+    for (size_t k = 0; k < base(); ++k) if (const auto& f = *steps()[k]->feature; !f.suppressed) for (const auto& i : f.items) users[i.name] = k;
     const auto isUsed = [&](size_t from, const std::string& name) {
-        for (size_t k = from; k < base(); ++k) if (const auto& f = *steps()[k]->feature; !f.suppressed) for (const auto& i : f.items) if (i.name == name) return true;
-        return false;
+        const auto last = users.find(name);
+        return last != users.end() && last->second >= from;
     };
     for (size_t i = 0; i < base(); ++i) {
         const Step& s = *steps()[i];
@@ -883,8 +885,7 @@ std::string Document::pulled(int step, const std::string& spec, int revision) {
     const auto fresh = [&] {
         auto mesh = std::make_shared<Mesh>();
         mesh->through = true; // a cut goes into the body
-        mesh->triangles = on->triangles;
-        mesh->segments = on->segments;
+        mesh->ofModel = true;
         mesh->bodies = on->bodies;
         std::copy(on->min, on->min + 3, mesh->min);
         std::copy(on->max, on->max + 3, mesh->max);

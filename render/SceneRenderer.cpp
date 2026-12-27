@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 #ifdef __ANDROID__
@@ -340,6 +341,7 @@ void SceneRenderer::init() {
     for (Buffer* b : {&m_faceBuffer, &m_lineBuffer, &m_gridBuffer, &m_previewFaces, &m_previewLines, &m_areaBuffer, &m_curveBuffer, &m_pointBuffer, &m_planeBuffer, &m_frameBuffer, &m_previewPlanes, &m_previewFrames, &m_originPlanes, &m_originFrames}) {
         glGenVertexArrays(1, &b->vao);
         glGenBuffers(1, &b->vbo);
+        glGenBuffers(1, &b->ebo);
     }
     glGenVertexArrays(1, &m_emptyVao);
 }
@@ -362,10 +364,11 @@ void SceneRenderer::setMesh(const Mesh& mesh) {
     uploadLines(m_pointBuffer, dots);
     const auto index = [](const auto& items, Ranges& ranges) { // items with the same id follow each other
         ranges.clear();
-        for (size_t i = 0; i < items.size(); ++i) {
+        for (size_t i = 0, k = 0; i < items.size(); i = k) {
+            for (k = i + 1; k < items.size() && items[k].id == items[i].id;) ++k;
             Range& r = ranges[items[i].id];
             if (!r.count) r.first = int(i);
-            ++r.count;
+            r.count += int(k - i);
         }
     };
     index(mesh.triangles, m_faceRanges);
@@ -396,6 +399,7 @@ void SceneRenderer::setBodies(const std::vector<MeshBody>& bodies) {
 
 void SceneRenderer::setPreview(const Mesh* mesh) {
     m_preview = mesh;
+    m_previewOfModel = mesh && mesh->ofModel;
     m_previewThrough = mesh && mesh->through;
     m_previewBodies = mesh ? mesh->bodies : std::vector<MeshBody>();
     uploadFaces(m_previewFaces, mesh ? mesh->triangles : std::vector<TriVertex>());
@@ -454,9 +458,29 @@ void SceneRenderer::drawCanvases(const Frame& f, const std::vector<CanvasMark>& 
 }
 
 void SceneRenderer::uploadFaces(Buffer& b, const std::vector<TriVertex>& triangles) {
+    // Triangles side by side have most corners in common
+    std::vector<TriVertex> corners;
+    std::vector<std::uint32_t> order;
+    order.reserve(triangles.size());
+    size_t room = 64;
+    while (room < triangles.size() + triangles.size() / 2) room *= 2;
+    std::vector<std::uint32_t> known(triangles.empty() ? 0 : room, 0); // places in `corners`, from 1
+    for (const TriVertex& v : triangles) {
+        std::uint32_t w[7];
+        static_assert(sizeof w == sizeof v);
+        std::memcpy(w, &v, sizeof w);
+        std::uint32_t h = 2166136261u;
+        for (std::uint32_t x : w) { h = (h ^ x) * 16777619u; h ^= h >> 15; }
+        size_t k = h & (room - 1);
+        while (known[k] && std::memcmp(&corners[known[k] - 1], &v, sizeof v) != 0) k = (k + 1) & (room - 1);
+        if (!known[k]) { corners.push_back(v); known[k] = std::uint32_t(corners.size()); }
+        order.push_back(known[k] - 1);
+    }
     glBindVertexArray(b.vao);
     glBindBuffer(GL_ARRAY_BUFFER, b.vbo);
-    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(triangles.size() * sizeof(TriVertex)), triangles.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(corners.size() * sizeof(TriVertex)), corners.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b.ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(order.size() * sizeof(std::uint32_t)), order.data(), GL_STATIC_DRAW);
     b.count = int(triangles.size());
     for (GLuint i = 0; i < 3; ++i) glEnableVertexAttribArray(i);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(TriVertex), at(offsetof(TriVertex, p)));
@@ -496,7 +520,7 @@ void SceneRenderer::drawFaces(const Frame& f, Vec3 color, const Buffer& b, Range
     glUniform3f(p.eye, f.eye.x, f.eye.y, f.eye.z);
     glUniform3f(p.up, f.up.x, f.up.y, f.up.z);
     glBindVertexArray(b.vao);
-    glDrawArrays(GL_TRIANGLES, r.first, r.count);
+    glDrawElements(GL_TRIANGLES, r.count, GL_UNSIGNED_INT, at(size_t(r.first) * sizeof(std::uint32_t)));
     glBindVertexArray(0);
 }
 
@@ -661,7 +685,8 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
     glClearColor(l.back.x, l.back.y, l.back.z, 1.f);
     begin(f);
     if (style.body) {
-        drawBody(cam, f, l.face, l.edge, l.width * density, m_preview ? m_previewFaces : m_faceBuffer, m_preview ? m_previewLines : m_lineBuffer, m_preview ? m_previewBodies : m_bodies);
+        const bool other = m_preview && !m_previewOfModel;
+        drawBody(cam, f, l.face, l.edge, l.width * density, other ? m_previewFaces : m_faceBuffer, other ? m_previewLines : m_lineBuffer, m_preview ? m_previewBodies : m_bodies);
     }
     drawCanvases(f, m_canvases);
     drawCanvases(f, m_previewCanvases);
@@ -780,20 +805,24 @@ std::uint32_t SceneRenderer::pick(const Camera& cam, Vec2 px, Vec2 at, int radiu
     begin(f);
     if (style.body) drawWalls(cam, f, {}, m_faceBuffer, m_bodies); // always: they hide what is behind them
     if (kinds & (PickAreas | PickFaces | PickPlanes | PickOrigin)) {
-        if (kinds & PickAreas) drawAreas(f, {}, {0, kinds & PickUsed ? m_areaBuffer.count : m_freeAreas}, 1);
+        const int areas = kinds & PickAreas ? (kinds & PickUsed ? m_areaBuffer.count : m_freeAreas) : 0;
+        bool over = areas > 0; // something was drawn over the walls
+        drawAreas(f, {}, {0, areas}, 1);
         const auto middle = [&] { unsigned char p[4]; glReadPixels(radius, radius, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p); return idAt(p); };
         face = middle();
         if (!(face & kAreaBit) && !(kinds & PickFaces)) face = 0;
         if (kinds & PickPlanes && !(face && facesFirst)) {
             drawFlat(f, {}, m_planeBuffer, {0, m_planeBuffer.count}, 1);
+            over = over || m_planeBuffer.count;
             if (const auto id = middle(); isPlaneId(id)) face = id;
         }
         if (kinds & PickOrigin && !face) {
             placeOrigin(cam, px, density);
             drawFlat(f, {}, m_originPlanes, {0, m_originPlanes.count}, 1);
+            over = true;
             if (const auto id = middle(); isOriginId(id)) face = id;
         }
-        if (kinds & (PickAreas | PickPlanes | PickOrigin)) { begin(f); if (style.body) drawWalls(cam, f, {}, m_faceBuffer, m_bodies); }
+        if (over) { begin(f); if (style.body) drawWalls(cam, f, {}, m_faceBuffer, m_bodies); }
     }
     if (kinds & PickEdges) drawLines(f, {}, 2.f * density, 0.0008f, m_lineBuffer, {0, m_lineBuffer.count});
     if (kinds & PickCurves) drawLines(whole(f), {}, 2.f * density, 0.001f, m_curveBuffer, {0, m_curveBuffer.count});

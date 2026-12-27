@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include "core/params/Expression.h"
 #include "core/sketch/Solver.h"
 #include <algorithm>
@@ -13,9 +14,9 @@ struct Dot { double x = 0, y = 0; }; // on the sketch plane, mm
 inline Dot operator+(Dot a, Dot b) { return {a.x + b.x, a.y + b.y}; }
 inline Dot operator-(Dot a, Dot b) { return {a.x - b.x, a.y - b.y}; }
 inline Dot operator*(Dot a, double s) { return {a.x * s, a.y * s}; }
-double dot(Dot a, Dot b);
-double cross(Dot a, Dot b);
-double size(Dot a);
+inline double dot(Dot a, Dot b) { return a.x * b.x + a.y * b.y; }
+inline double cross(Dot a, Dot b) { return a.x * b.y - a.y * b.x; }
+inline double size(Dot a) { return std::sqrt(a.x * a.x + a.y * a.y); } // millimetres are far from where this could overflow
 
 enum class CurveKind { Line, Circle, Arc, Ellipse, Spline }; // stored in files as well
 // The numbers are stored in files, so new ones only go to the end.

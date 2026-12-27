@@ -296,7 +296,7 @@ private fun InputPage(settings: Settings, input: InputChoice, onChange: (InputCh
     Title("PEN")
     Switch("Pen mode", "On: the pen draws and its button opens the menu, fingers move the view and select only faces. Off: one finger draws in sketches, two move the view, and the menu has its own button at the bottom.", input.penMode) { onChange(input.copy(penMode = it)) }
     Label("Pen in use: ${settings.pen?.about ?: "none yet"}", Modifier.padding(bottom = 4.dp), 12, c.dim, lines = 2)
-    Switcher("Pen hand", listOf(false to "Right", true to "Left"), input.leftHanded) { onChange(input.copy(leftHanded = it)) }
+    Switcher("Pen hand", listOf(true to "Left", false to "Right"), input.leftHanded) { onChange(input.copy(leftHanded = it)) }
     Label("To select several with the pen, hold a finger on the screen to the ${if (input.leftHanded) "right" else "left"} of it.", Modifier.padding(top = 4.dp), 12, c.dim, lines = 2)
     Title("MENU")
     var sketch by remember { mutableStateOf(false) }

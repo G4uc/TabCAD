@@ -237,7 +237,7 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
     val low = if (field.flips) -Double.MAX_VALUE else if (field.zero) 0.0 else field.step.coerceAtMost(number ?: field.step)
     fun change(d: Double) { if (number != null) onText(Format.number((number + d).coerceAtLeast(low))) }
     Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (field.flips) Pressable({ onText(if (text.startsWith("-")) text.drop(1).removeSurrounding("(", ")") else if (number != null) "-$text" else "-($text)") }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = "Flip ${label.lowercase()}") {
+        if (field.flips) Pressable({ onText(Form.flipped(text)) }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = "Flip ${label.lowercase()}") {
             Label(label, Modifier.align(Alignment.CenterStart).padding(end = if (label.length < 9) 20.dp else 0.dp))
             if (label.length < 9) Glyph("flip", c.dim, c.accent, 18.dp, Modifier.align(Alignment.CenterEnd))
         } else Label(label, Modifier.width(LABEL - 4.dp))

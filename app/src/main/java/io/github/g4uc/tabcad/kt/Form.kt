@@ -194,6 +194,9 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     /** What the expressions gave, for those that are more than a number. */
     var results by mutableStateOf(emptyMap<String, Double>())
 
+    /** A new cut that has not found out yet on which side of its sketch the body is */
+    var searches = false
+
     val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") "Cut-Extrude" else kind.title
     val ready get() = kind.roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
 
@@ -221,5 +224,7 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
         fun ids(picks: List<String>?): List<Int> = picks.orEmpty().mapNotNull { it.toIntOrNull() }
         /** "12,5" is a number too; a comma between arguments of a function is not. */
         fun number(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+        /** The same size to the other side */
+        fun flipped(text: String) = if (text.startsWith("-")) text.drop(1).removeSurrounding("(", ")") else if (number(text) != null) "-$text" else "-($text)"
     }
 }

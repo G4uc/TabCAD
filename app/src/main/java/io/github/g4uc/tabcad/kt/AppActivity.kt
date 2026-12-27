@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
@@ -82,7 +83,8 @@ class AppActivity : ComponentActivity(), Actions {
                 LaunchedEffect(settings.leftHanded) { work.scene.setLeftHanded(settings.leftHanded) }
                 val icon = HomeIcon.of(look.icon)
                 LaunchedEffect(icon) { showIcon(icon) }
-                LaunchedEffect(look.scale, look.tree) { view.requestApplyInsets() } // the bars have another height
+                val size = LocalConfiguration.current
+                LaunchedEffect(look.scale, look.tree, size.screenWidthDp, size.screenHeightDp, size.densityDpi) { view.requestApplyInsets() } // the bars have another height, or the pane comes or goes
                 LaunchedEffect(now, look) {
                     work.scene.setStyle(now, look)
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !now; isAppearanceLightNavigationBars = !now }

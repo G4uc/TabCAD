@@ -44,8 +44,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val error: String, val label: String) {
+/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, val error: String, val label: String) {
     val isSketch get() = kind == Kind.Sketch.id
     val isConstruction get() = Kind.of(kind)?.constructs == true
     val isJoint get() = kind == Kind.Joint.id || kind == Kind.AsBuilt.id
@@ -275,7 +275,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 7).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5], it[6]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 8).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6], it[7]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 7).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
@@ -892,7 +892,12 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun start(kind: Kind, first: Map<String, String> = emptyMap()) {
         val part = current ?: return
         if (sketch != null) { startFromSketch(part, kind, first); return }
-        if (part.canEdit && form?.kind == kind && form?.step == -1) first["operation"]?.let { if (it != form?.values?.get("operation")) form?.values?.putAll(first) }
+        val f = form
+        if (part.canEdit && f?.kind == kind && f.step == -1 && first["operation"] != null && (first["operation"] == "cut") != (f.values["operation"] == "cut")) { // the same window goes on, and its size counts the other way
+            f.values["operation"] = first.getValue("operation")
+            f.values["distance"]?.let { if (it.trim().startsWith("-") != (first["operation"] == "cut")) f.values["distance"] = Form.flipped(it) }
+            f.searches = first["operation"] == "cut"
+        }
         if (!part.canEdit || form?.kind == kind && form?.step == -1) return
         val editing = (form?.step ?: -1) >= 0
         val picked = if (editing) emptyList() else scene.selected // ids of the edited step mean something else
@@ -919,6 +924,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (part !== current || form != null) return
         val next = Form(kind)
         next.values.putAll(first)
+        next.searches = first["operation"] == "cut"
         kind.roles.firstOrNull()?.let { role ->
             var fitting = picked.filter { role.kinds and kindOf(it) != 0 }
             if (fitting.isEmpty() && role.kinds and Native.AREAS != 0 && part.areas == 1) fitting = listOf(Native.AREA_BIT or 1) // there is no other
@@ -1087,18 +1093,25 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val spec = f.spec()
         val revision = Native.viewRevision(scene.handle)
         val sketch = f.kind == Kind.Sketch
+        val other = if (f.searches && f.ready) Form.flipped(f.values["distance"].orEmpty()) else null
+        if (f.ready) f.searches = false
+        var turned = false
         val (error, results, arrow) = onKernel(part, null) { doc ->
             val error = when {
                 f.ready && !sketch -> {
                     val soon = pulling && longest > 60 && (f.kind == Kind.Extrude || f.kind == Kind.Svg) && Native.pulled(doc, f.step, spec, revision) == null
                     val from = SystemClock.uptimeMillis()
-                    if (soon) null else Native.apply(doc, f.step, spec, revision, true).also { longest = maxOf(longest, SystemClock.uptimeMillis() - from) }
+                    if (soon) null else Native.apply(doc, f.step, spec, revision, true).also { longest = maxOf(longest, SystemClock.uptimeMillis() - from) }?.let { wrong -> // the body can be on the other side of the sketch
+                        turned = other != null && Native.apply(doc, f.step, f.spec("distance" to other), revision, true) == null
+                        if (turned) null else wrong
+                    }
                 }
                 else -> { Native.endPreview(doc); null }
             }
             Triple(error, expressions.mapValues { Native.evaluate(doc, it.value) }, if (f.ready && f.kind.pulls) Native.pull(doc) else null)
         } ?: return
         f.results = results
+        if (turned && f.spec() == spec) f.values["distance"] = other.orEmpty() // not when something else was entered meanwhile
         pull = arrow ?: pull.takeIf { pulling } // else the arrow would be gone from under the finger
         trace("preview ${error ?: "shown"}")
         if (error == null) { preview = Preview(); scene.previewChanged(emptyList()); return }

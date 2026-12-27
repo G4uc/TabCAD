@@ -265,12 +265,12 @@ FN(jstring, history)(JNIEnv* env, jobject, jlong h, jint what, jint step) {
         }
     }));
 }
-// kind, suppressed, visible, whether it cuts, the first step made of this sketch or -1, error, label of every step, separated by tabs
+// kind, suppressed, visible, whether it cuts, the first step made of this sketch or -1, whether the label is a name that somebody gave, error, label of every step, separated by tabs
 FN(jobjectArray, steps)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
     if (!doc(h).meshOnly()) for (size_t i = 0; i < doc(h).steps().size(); ++i) {
         const Step& s = *doc(h).steps()[i];
-        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + (s.feature->value("operation") == "cut" ? "1\t" : "0\t") + std::to_string(doc(h).userOf(i)) + "\t" + s.error + "\t" + doc(h).title(int(i)));
+        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + (s.feature->value("operation") == "cut" ? "1\t" : "0\t") + std::to_string(doc(h).userOf(i)) + (s.feature->kind == "insert" || s.feature->kind == "svg" || doc(h).title(int(i)) != s.label ? "\t1\t" : "\t0\t") + s.error + "\t" + doc(h).title(int(i)));
     }
     return strings(env, l);
 }

@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -142,17 +144,21 @@ fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier)
     val c = LocalPalette.current
     val busy = work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null
     var page by rememberSaveable { mutableStateOf(PanePage.Features) }
+    val focus = LocalFocusManager.current
     LaunchedEffect(busy, work.form) { page = if (busy) PanePage.Properties else if (page == PanePage.Properties) PanePage.Features else page }
     Row(modifier.fillMaxHeight().background(c.panel)) {
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth().height(36.dp).background(c.bar)) {
-                for (p in PanePage.entries) IconButton(p.glyph, p.hint, { page = p }, enabled = p != PanePage.Properties || busy, lit = p == page, size = 36.dp)
+                for (p in PanePage.entries) IconButton(p.glyph, p.hint, { focus.clearFocus(); page = p }, enabled = p != PanePage.Properties || busy, lit = p == page, size = 36.dp)
             }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             CompositionLocalProvider(LocalDocked provides true) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val most = maxHeight - 34.dp
+                val front = page == PanePage.Properties
+                // It is only not placed while a list is in front, because it makes the preview and answers the key Back
+                if (busy) Box(Modifier.layout { content, space -> content.measure(space).let { layout(it.width, it.height) { if (front) it.place(0, 0) } } }) { window(Modifier.fillMaxWidth()) }
                 when {
-                    page == PanePage.Properties && busy -> window(Modifier.fillMaxWidth())
+                    front && busy -> Unit
                     page == PanePage.Bodies -> Browser(work, Modifier.fillMaxWidth(), docked = true)
                     else -> Column(Modifier.fillMaxSize()) { FeatureTree(work, most) }
                 }

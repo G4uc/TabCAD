@@ -28,13 +28,15 @@ internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revol
 internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
     Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy")
 
-/** Boss-Extrude1, Cut-Extrude1, Sketch1: every kind is counted for itself. */
+/** Boss-Extrude1, Cut-Extrude1, Sketch1: every kind is counted for itself. What somebody named keeps its name, and parts are counted by theirs: Bolt<1>. */
 fun treeNames(steps: List<StepInfo>): List<String> {
     val count = HashMap<String, Int>()
     return steps.map { s ->
         val kind = Kind.of(s.kind) ?: return@map s.label
+        if (kind == Kind.Insert) return@map s.label + "<${count.merge("<" + s.label, 1, Int::plus)}>"
         val name = if (s.cuts && kind in Kind.Extrude..Kind.Loft) "Cut-" + kind.title.removePrefix("Boss-") else kind.title
-        name + count.merge(name, 1, Int::plus)
+        val number = count.merge(name, 1, Int::plus) // also when it is not shown, so that a new name never changes those of the others
+        if (s.named) s.label else name + number
     }
 }
 /** A line of the tree. [below] another one stands a sketch that it is made of, and [sketches] tells that there are such ones. */

@@ -28,7 +28,7 @@ class Settings(context: Context) {
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) { state = value; store.edit().apply { write(value) }.apply() }
     }
 
-    private var storedLook by saved(Look(store.getString("theme", "") ?: "", readAccent("accent"), readColor("ownAccent"), readColor("iconColor") ?: Accent.Blue.view,
+    private var storedLook by saved(Look(store.getString("theme", "") ?: "", readAccent("accent"), readColor("ownAccent"), readColor("iconColor")?.let { if (it == 0x128A34) Accent.Green.view else it } ?: Accent.Blue.view,
         store.getBoolean("contrast", false), Strong.read(store.getString("strongLight", null)), Strong.read(store.getString("strongDark", null)), store.getBoolean("endlessGrid", true), store.getFloat("scale", 0f), store.getBoolean("tree", false))) {
         putString("theme", it.theme); putString("accent", it.accent.name); putString("ownAccent", it.ownAccent?.let { c -> "%06X".format(c) }); putString("iconColor", "%06X".format(it.icon)); putBoolean("contrast", it.contrast); putString("strongLight", it.strongLight.text()); putString("strongDark", it.strongDark.text())
         putBoolean("endlessGrid", it.endlessGrid); putFloat("scale", it.scale); putBoolean("tree", it.tree)

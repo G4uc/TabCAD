@@ -384,7 +384,7 @@ private fun inks(c: Palette): List<Color> = when {
         it[AREA_INK] = c.accent.copy(alpha = 0.19f)
         it[PICKED_AREA] = c.accent.copy(alpha = 0.56f)
         it[HOVER_AREA] = c.accent.copy(alpha = 0.31f)
-        it[REMOVE] = c.warning
+        if (c.warning != LightPalette.warning) it[REMOVE] = c.warning // beside a red accent
     }
 }
 private val LINES = listOf(1, 7, 12, 13)

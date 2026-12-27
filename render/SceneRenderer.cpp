@@ -338,7 +338,7 @@ void SceneRenderer::init() {
     m_faces = build(kFaceVert, kFaceFrag);
     m_lines = build(kLineVert, kLineFrag);
     m_grid = build(kGridVert, kGridFrag);
-    for (Buffer* b : {&m_faceBuffer, &m_lineBuffer, &m_gridBuffer, &m_previewFaces, &m_previewLines, &m_areaBuffer, &m_curveBuffer, &m_pointBuffer, &m_planeBuffer, &m_frameBuffer, &m_previewPlanes, &m_previewFrames, &m_originPlanes, &m_originFrames}) {
+    for (Buffer* b : {&m_faceBuffer, &m_lineBuffer, &m_gridBuffer, &m_previewFaces, &m_previewLines, &m_areaBuffer, &m_curveBuffer, &m_pointBuffer, &m_planeBuffer, &m_frameBuffer, &m_previewPlanes, &m_previewFrames, &m_originPlanes, &m_originFrames, &m_upBuffer}) {
         glGenVertexArrays(1, &b->vao);
         glGenBuffers(1, &b->vbo);
         glGenBuffers(1, &b->ebo);
@@ -646,6 +646,15 @@ void SceneRenderer::drawMarks(const Frame& f, float density, const Marks& marks,
     glEnable(GL_DEPTH_TEST);
 }
 
+// A piece of the Z axis while a command is open: always as long on the screen, but longer than the part and the planes through the origin
+void SceneRenderer::drawUp(const Camera& cam, const Frame& f, float density, bool origin) {
+    const float dp = 2 * cam.halfHeight * density / std::max(1.f, f.px.y);
+    const float part = m_faceBuffer.count ? 1.25f * m_max.z : 0.f, planes = origin ? 1.2f * m_originSide : 0.f;
+    const float s = std::min(std::max({150 * dp, part, planes}), cam.depth() * 0.5f);
+    if (s != m_upLong) { m_upLong = s; uploadLines(m_upBuffer, {{{0, 0, 0}, {0, 0, s}, 0}}); }
+    drawLines(whole(f), {0.25f, 0.50f, 0.91f}, 1.6f * density, 0.0013f, m_upBuffer, {0, m_upBuffer.count});
+}
+
 void SceneRenderer::drawEndlessGrid(const Camera& cam, const Frame& f, float density, Vec3 color, const GridPlane& plane) {
     // Everything as seen from the plane: x and y along it, z away from it
     const Vec3 n = cross(plane.x, plane.y);
@@ -715,6 +724,7 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
         glDisable(GL_BLEND);
         drawLines(whole(f), color, l.width * 1.4f * density, 0.0006f, m_originFrames, {0, m_originFrames.count});
     }
+    if (style.grid && !plane.sketch && (origin || m_preview)) drawUp(cam, f, density, origin);
     if (style.body) drawMarks(f, density, marks, style);
     else if (origin && isOriginId(marks.hover)) { Marks only; only.hover = marks.hover; drawMarks(f, density, only, style); }
     if (plane.sketch || (style.grid && style.endless)) drawEndlessGrid(cam, f, density, l.grid, plane);

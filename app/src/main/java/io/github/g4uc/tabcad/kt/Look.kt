@@ -9,8 +9,8 @@ data class Shades(val light: Int, val dark: Int, val view: Int, val errorLight: 
         private fun mixed(a: Int, b: Int, t: Double): Int = listOf(16, 8, 0).fold(0) { rgb, s -> rgb or (Math.round((a shr s and 255) * (1 - t) + (b shr s and 255) * t).toInt() shl s) }
         /** [rgb], made darker or lighter as little as needed until it can be seen on [back] */
         private fun seen(rgb: Int, to: Int, back: Int, least: Double) = (0..50).map { mixed(rgb, to, it / 50.0) }.firstOrNull { contrast(it, back) >= least } ?: to
-        /** The first of these that nobody takes for [accent] */
-        private fun error(accent: Int, vararg of: Int) = of.firstOrNull { apart(it, accent) >= 45 } ?: of.maxBy { apart(it, accent) }
+        /** Red as always, or another one of these when [accent] is red itself */
+        private fun error(accent: Int, vararg of: Int) = of.firstOrNull { apart(it, accent) >= if (it == of[0]) 25 else 45 } ?: of.maxBy { apart(it, accent) }
 
         /** For a colour of the user: every window has to stay readable, and what is wrong has to look different from what is selected. */
         fun of(rgb: Int): Shades {
@@ -18,7 +18,7 @@ data class Shades(val light: Int, val dark: Int, val view: Int, val errorLight: 
             val dark = seen(rgb, 0xFFFFFF, 0x2B323C, 4.5)
             val view = seen(rgb, 0xFFFFFF, 0x20252D, 2.2) // an ordinary edge is nearly black
             val pale = contrast(view, 0xE8ECF0) < 2 || apart(view, 0x9AA2AC) < 40 // it would be lost on the light background, or on the part
-            return Shades(light, dark, view, error(light, 0xD64545, 0x6A2BD0, 0x8A4B00, 0xB0008E), error(dark, 0xF06060, 0xFFC21A, 0xE070FF), error(view, 0xE01A1A, 0x6A28E0, 0xB000C8),
+            return Shades(light, dark, view, error(light, 0xD64545, 0x6A2BD0, 0x8A4B00, 0xB0008E), error(dark, 0xD64545, 0xFFC21A, 0xE070FF), error(view, 0xE01A1A, 0x6A28E0, 0xB000C8),
                 if (pale) 0x20252D else -1, if (apart(view, 0xCC7A0D) < 45) 0x0A7F8C else -1)
         }
     }
@@ -26,18 +26,18 @@ data class Shades(val light: Int, val dark: Int, val view: Int, val errorLight: 
 
 /**
  * The secondary colour: what is selected, switched on or can be taken. [light] and [dark] are for the windows of these
- * styles, [view] for the lines in the 3D view. Wrong lines get another colour than red where red would be too close.
+ * styles, [view] for the lines in the 3D view. What is wrong is always the same red, only beside Red it gets another colour.
  */
-enum class Accent(val light: Int, val dark: Int, val view: Int, val errorLight: Int = 0xD64545, val errorDark: Int = 0xF06060, val errorView: Int = 0xE01A1A,
+enum class Accent(val light: Int, val dark: Int, val view: Int, val errorLight: Int = 0xD64545, val errorDark: Int = 0xD64545, val errorView: Int = 0xE01A1A,
     val outline: Int = -1, val frame: Int = -1) {
     Blue(0x0B84BF, 0x38ABDF, 0x0D6BE6), // as it always was
     Purple(0x7E45C8, 0xB48CF2, 0x8A3FE0),
-    Green(0x2B8A3E, 0x55C46B, 0x128A34),
+    Green(0x16A34A, 0x5BE37D, 0x14B84C),
     Teal(0x08857E, 0x35C2B7, 0x00A096),
     Yellow(0x8F7000, 0xF2CC3D, 0xFFD21F, outline = 0x20252D, frame = 0x0A7F8C),
-    Orange(0xC45A00, 0xFF9A3D, 0xF07000, 0xB0008E, 0xE070FF, 0xB000C8, frame = 0x0A7F8C),
+    Orange(0xC45A00, 0xFF9A3D, 0xF07000, frame = 0x0A7F8C),
     Red(0xC92A2A, 0xFF6B6B, 0xE01A1A, 0x6A2BD0, 0xFFC21A, 0x6A28E0),
-    Pink(0xC7357F, 0xFF82BC, 0xF0308F, 0x8A4B00, 0xFFC21A, 0x6A28E0),
+    Pink(0xC7357F, 0xFF82BC, 0xF0308F),
     White(0x4A5663, 0xFFFFFF, 0xFFFFFF, outline = 0x20252D);
 
     val shades get() = Shades(light, dark, view, errorLight, errorDark, errorView, outline, frame)

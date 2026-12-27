@@ -53,9 +53,10 @@ fun PullArrows(work: Workspace) {
     val handles = when {
         form.kind == Kind.Move || form.kind == Kind.Insert || form.kind == Kind.Svg || form.kind == Kind.Canvas -> {
             val by = MOVES.map { valueOf(form, it.first) ?: 0.0 }
-            MOVES.mapIndexedNotNull { i, (key, color) ->
+            val axes = axesOf(line)
+            MOVES.mapIndexedNotNull { i, (key, _) ->
                 // it starts as far along all the arrows as was entered
-                if (line.size < 6 * i + 6) null else Handle(key, 1, 1f, DoubleArray(6) { k -> line[6 * i + k] + if (k < 3) (0 until line.size / 6).sumOf { a -> by[a] * line[6 * a + 3 + k] } else 0.0 }, color)
+                if (line.size < 6 * i + 6) null else Handle(key, 1, 1f, DoubleArray(6) { k -> line[6 * i + k] + if (k < 3) (0 until line.size / 6).sumOf { a -> by[a] * line[6 * a + 3 + k] } else 0.0 }, MOVES[axes[i]].second)
             }
         }
         form.kind == Kind.Rectangular -> listOfNotNull(
@@ -131,8 +132,13 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
         }
     })
     if (held != null) Box(Modifier.at((middle.x + 34).dp, (middle.y - 14).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label("${Format.number(value)} mm", Modifier.padding(8.dp, 5.dp), 13) }
+    LaunchedEffect(handle.color) { MOVES.firstOrNull { it.second == handle.color }?.let { trace("colour of ${handle.key} is ${it.first}") } }
     LaunchedEffect(middle.x.toInt(), middle.y.toInt()) { trace("arrow ${handle.key} ${middle.x} ${middle.y} ${way.x} ${way.y} $value") }
 }
 private fun valueOf(form: Form, key: String) = Form.number(form.values[key].orEmpty()) ?: form.results[key]?.takeIf { it.isFinite() }
 private val MOVES = listOf("x" to Color(0xFFE0483E), "y" to Color(0xFF4CAF50), "z" to Color(0xFF3F7FE8))
+/** Which axis each arrow follows, for its colour: on the XZ plane the second one points along Z. On a tilted plane the nearest one that is left. */
+private fun axesOf(line: DoubleArray): List<Int> = buildList {
+    for (i in 0 until line.size / 6) add((0..2).filter { it !in this }.maxBy { abs(line[6 * i + 3 + it]) })
+}
 private val STEPS = listOf(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0)

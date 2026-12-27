@@ -80,6 +80,7 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
         val columns = (maxWidth.value / CELL).toInt().coerceAtLeast(1)
         val all = zones(tools, tab, columns)
         val density = LocalDensity.current.density
+        val width = maxWidth.value
         val now by rememberUpdatedState(all)
         val drop by rememberUpdatedState({ command: Command ->
             val zone = all.minBy { if (at.y < it.top) it.top - at.y else (at.y - it.top - it.height).coerceAtLeast(0f) }
@@ -127,7 +128,7 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
             val corner = if (held != null) Offset(at.x - CELL / 2, at.y - CELL / 2) else all.firstNotNullOfOrNull { zone ->
                 zone.tools.indexOf(named).takeIf { it >= 0 }?.let { Offset(it % columns * CELL, zone.top + it / columns * CELL) }
             }
-            if (corner != null) Name((held ?: named)!!.title, corner, if (held != null) 14f else 0f, maxWidth.value) { top + corner.y * density - scroll.value > 44 * density }
+            if (corner != null) Name((held ?: named)!!.title, corner, if (held != null) 14f else 0f, width) { top + corner.y * density - scroll.value > 44 * density }
         }
     }
 }

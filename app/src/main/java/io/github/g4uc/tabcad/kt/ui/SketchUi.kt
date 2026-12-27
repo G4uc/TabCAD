@@ -62,6 +62,7 @@ import io.github.g4uc.tabcad.kt.SketchState
 import io.github.g4uc.tabcad.kt.Words
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeStyle
 
 /** The toolbar while a sketch is open */
 @Composable
@@ -77,7 +78,7 @@ fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {
         for (row in tools.chunked(((tools.size + 1) / 2).coerceAtLeast(1))) Row {
             for (t in row) {
                 val fits = t.rule in possible
-                val on = if (t.rule < 0) t.enabled(work) else possible.isEmpty() || fits // tools of other sections can stand here, too
+                val on = if (t.rule < 0) t.enabled(work) else work.scene.sketch != null && (possible.isEmpty() || fits) // tools of other sections can stand here, too
                 Pressable({ t.run(work, actions) }, Modifier.size(38.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (fits) c.accent else Color.Transparent) {
                     Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 20.dp)
                 }
@@ -116,7 +117,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
     Panel(modifier.width(224.dp)) {
         val command = if (scene.projecting) Command.Project else if (sketch.tool == Command.CONSTRAIN) Command.entries.firstOrNull { it.rule == sketch.rule } else Command.entries.firstOrNull { it.tool == sketch.tool && it != Command.Select }
         val edits = !writing && shape == null && command != null && command != Command.Freehand // works on what is there
-        Heading(if (writing) "TEXT" else shape?.name?.uppercase() ?: command?.title?.uppercase() ?: "SKETCH PALETTE")
+        Heading(if (writing) "TEXT" else shape?.name?.uppercase() ?: command?.title?.uppercase() ?: if (treeStyle) "SKETCH" else "SKETCH PALETTE")
         Column(Modifier.verticalScroll(rememberScrollState())) {
         if (writing) TextOptions(work, actions, sketch.text)
         else if (shape != null) key(sketch.tool, work.sketch) { ShapeOptions(work, shape, sketch) }
@@ -164,7 +165,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
                 }
             }
         }
-        DialogButton("Look At", scene::lookAtSketch, Modifier.padding(10.dp).fillMaxWidth())
+        DialogButton(Command.LookAt.title, scene::lookAtSketch, Modifier.padding(10.dp).fillMaxWidth())
         }
     }
     key(work.sketch) { // a new editor starts with its own values

@@ -60,6 +60,8 @@ import io.github.g4uc.tabcad.kt.Role
 import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeLabel
+import io.github.g4uc.tabcad.kt.treePlane
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWord
 
@@ -82,7 +84,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
         LaunchedEffect(preview.failed) { if (preview.failed) snapshotFlow { scroll.maxValue }.collect { if (it != Int.MAX_VALUE) scroll.animateScrollTo(it) } }
         BackHandler(onBack = cancel)
         Panel(modifier.width(286.dp)) {
-            Heading((if (form.step >= 0) "EDIT " else "") + if (form.kind == Kind.Sketch && form.step < 0) "CREATE SKETCH" else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
+            Heading((if (form.step >= 0) "EDIT " else "") + if (form.kind == Kind.Sketch && form.step < 0) (if (treeStyle) "SKETCH" else "CREATE SKETCH") else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
             Column(Modifier.weight(1f, false).verticalScroll(scroll)) {
                 for (role in form.kind.roles) PickRow(work, form, role)
                 for (field in form.kind.fields) {
@@ -154,18 +156,18 @@ private fun PickRow(work: Workspace, form: Form, role: Role) {
     val c = LocalPalette.current
     val picks = form.picks[role.key].orEmpty()
     val active = form.active === role
-    val name = role.fixed.firstOrNull { it.first == picks.firstOrNull() }?.second
+    val name = role.fixed.firstOrNull { it.first == picks.firstOrNull() }?.let { treePlane(it.first, it.second) }
     val text = when {
         picks.isEmpty() -> if (active) role.prompt else "Select"
         name != null -> if (role.fixed.first().first.startsWith("a")) "$name axis" else "$name plane"
         else -> Form.ids(picks).let { if (it.size == picks.size) Scene3D.describe(it) else "${picks.size} selected, ${picks.size - it.size} missing" }
     }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(role.label, Modifier.width(LABEL))
+        Label(treeWord(role.label), Modifier.width(LABEL))
         Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${role.label}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12) }
     }
     if (role.fixed.isNotEmpty()) Row(Modifier.padding(start = 12.dp + LABEL, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp)) {
-        for ((id, title) in role.fixed) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${role.label}: $title axis" else "$title axis") else "$title plane") { Label(title, bold = true) }
+        for ((id, title) in role.fixed.map { it.first to treePlane(it.first, it.second) }) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${role.label}: $title axis" else "$title axis") else "$title plane") { Label(title, bold = true) }
     }
 }
 
@@ -229,20 +231,21 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
     val c = LocalPalette.current
     var letters by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    val label = treeLabel(field)
     val focus = LocalFocusManager.current
     val number = Form.number(text)
     val low = if (field.flips) -Double.MAX_VALUE else if (field.zero) 0.0 else field.step.coerceAtMost(number ?: field.step)
     fun change(d: Double) { if (number != null) onText(Format.number((number + d).coerceAtLeast(low))) }
     Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (field.flips) Pressable({ onText(if (text.startsWith("-")) text.drop(1).removeSurrounding("(", ")") else if (number != null) "-$text" else "-($text)") }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = "Flip ${field.label.lowercase()}") {
-            Label(field.label, Modifier.align(Alignment.CenterStart).padding(end = if (field.label.length < 9) 20.dp else 0.dp))
-            if (field.label.length < 9) Glyph("flip", c.dim, c.accent, 18.dp, Modifier.align(Alignment.CenterEnd))
-        } else Label(field.label, Modifier.width(LABEL - 4.dp))
-        IconButton("minus", "Smaller ${field.label.lowercase()}", { change(-field.step) }, enabled = number != null, size = 34.dp)
-        ValueField(text, onText, "${field.label} value", Modifier.weight(1f), field.unit, wrong || result?.isNaN() == true, letters, parameters = parameters, onKeypad = { focus.clearFocus() }, onDone = onDone)
-        IconButton("plus", "Larger ${field.label.lowercase()}", { change(field.step) }, enabled = number != null, size = 34.dp)
+        if (field.flips) Pressable({ onText(if (text.startsWith("-")) text.drop(1).removeSurrounding("(", ")") else if (number != null) "-$text" else "-($text)") }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = "Flip ${label.lowercase()}") {
+            Label(label, Modifier.align(Alignment.CenterStart).padding(end = if (label.length < 9) 20.dp else 0.dp))
+            if (label.length < 9) Glyph("flip", c.dim, c.accent, 18.dp, Modifier.align(Alignment.CenterEnd))
+        } else Label(label, Modifier.width(LABEL - 4.dp))
+        IconButton("minus", "Smaller ${label.lowercase()}", { change(-field.step) }, enabled = number != null, size = 34.dp)
+        ValueField(text, onText, "${label} value", Modifier.weight(1f), field.unit, wrong || result?.isNaN() == true, letters, parameters = parameters, onKeypad = { focus.clearFocus() }, onDone = onDone)
+        IconButton("plus", "Larger ${label.lowercase()}", { change(field.step) }, enabled = number != null, size = 34.dp)
         Box {
-            IconButton("fx", "Expression for ${field.label.lowercase()}", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 32.dp)
+            IconButton("fx", "Expression for ${label.lowercase()}", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 32.dp)
             MenuPopup(choosing, { choosing = false }) {
                 for (p in parameters) MenuItem(p) { choosing = false; onText(if (number != null || text.isBlank()) p else "$text$p") }
                 MenuLine()

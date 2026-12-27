@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,10 +166,14 @@ fun ScaledDialog(onClose: () -> Unit, properties: DialogProperties = DialogPrope
 }
 
 /** Floating panel over the 3D view; touches on it never reach the model. */
+/** In the pane of the layout with the tree a window has no frame of its own. */
+val LocalDocked = compositionLocalOf { false }
+
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalPalette.current
-    Column(modifier.shadow(2.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded).pointerInput(Unit) {}, content = content)
+    val frame = if (LocalDocked.current) Modifier.background(c.panel) else Modifier.shadow(2.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded)
+    Column(modifier.then(frame).pointerInput(Unit) {}, content = content)
 }
 
 @Composable

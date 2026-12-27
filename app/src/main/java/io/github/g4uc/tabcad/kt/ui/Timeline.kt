@@ -34,6 +34,7 @@ import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.StepInfo
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.treeNames
+import io.github.g4uc.tabcad.kt.treeRows
 import io.github.g4uc.tabcad.kt.treeStyle
 
 /** Every step of the part. The one with the coloured frame is the marker: what comes after it is not built. */
@@ -116,7 +117,7 @@ private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, l
             } else if (step.isConstruction) {
                 MenuItem("Edit ${kind?.title}…", onClick = item { work.editStep(i) })
                 MenuItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, item { work.showSketch(i, !step.visible) })
-            } else if (kind != null) MenuItem("Edit ${kind.title}…", onClick = item { work.editStep(i) })
+            } else if (kind != null) MenuItem(if (treeStyle) "Edit Feature…" else "Edit ${kind.title}…", onClick = item { work.editStep(i) })
             if (kind == Kind.Insert) MenuItem("Replace Part…", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
             if (!marker) MenuItem("Move Marker Here", onClick = item { work.goTo(i) })
             if (i > 0) {
@@ -136,7 +137,11 @@ fun FeatureTree(work: Workspace, most: Dp) {
     val free = part.canEdit && work.sketch == null && work.studio == null
     val hidden = if (part.steps.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
     val list = rememberLazyListState()
-    LaunchedEffect(now, part) { if (now > hidden) list.animateScrollToItem(now - hidden + PLANES.size) }
+    var opened by remember(part) { mutableStateOf(emptySet<Int>()) } // the steps that show their sketches
+    val editing = work.sketch?.step ?: work.form?.step ?: -1
+    val rows = remember(part.steps, now, opened, editing) { treeRows(part.steps, now, opened, editing) }
+    val end = rows.indexOfLast { it.step == now || it.below && part.steps[it.step].user == now } // the marker is below its sketches
+    LaunchedEffect(now, part) { if (now > hidden) list.animateScrollToItem(maxOf(0, rows.indexOfFirst { it.step == now }) + PLANES.size) }
     Row(Modifier.fillMaxWidth().height(34.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph("file", c.dim, c.accent, 17.dp)
         Label(part.name, Modifier.weight(1f).padding(horizontal = 6.dp), bold = true)
@@ -144,14 +149,16 @@ fun FeatureTree(work: Workspace, most: Dp) {
     val names = remember(part.steps) { treeNames(part.steps) }
     LazyColumn(Modifier.heightIn(max = most), list) {
         items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
-        itemsIndexed(part.steps.drop(hidden)) { k, step ->
-            val i = k + hidden
+        itemsIndexed(rows, { _, row -> row.step }) { at, row ->
+            val i = row.step
+            val step = part.steps[i]
             var open by remember { mutableStateOf(false) }
             val wrong = step.error.isNotEmpty()
             val edited = work.form?.step == i || work.sketch?.step == i
             Column {
                 Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, names[i] + if (wrong) ", has a problem" else "") {
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = if (row.below) 40.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (row.sketches) IconButton(if (i in opened) "down" else "right", "Sketches of ${names[i]}", { opened = if (i in opened) opened - i else opened + i }, size = 20.dp) else Spacer(Modifier.size(20.dp))
                         Glyph(Kind.of(step.kind)?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 20.dp)
                         Label(names[i], Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
                         if (step.suppressed) Glyph("close", c.warning, c.warning, 18.dp, Modifier.padding(end = 8.dp))
@@ -159,7 +166,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
                     }
                     StepMenu(work, i, step, i == now, i > now, open) { open = false }
                 }
-                if (i == now) Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
+                if (at == end) Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
             }
         }
     }

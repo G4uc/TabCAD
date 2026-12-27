@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.ToolGroup
@@ -46,7 +48,7 @@ fun TreeRibbon(work: Workspace, actions: Actions) {
     var tab by rememberSaveable { mutableStateOf(TreeTab.Features) }
     LaunchedEffect(sketching) { if (sketching) tab = TreeTab.Sketch else if (tab == TreeTab.Sketch) tab = TreeTab.Features }
     @Composable fun big(command: Command) = BigTool(command, work, actions)
-    @Composable fun stack(vararg commands: Command) = Stack(commands.toList(), work, actions)
+    @Composable fun stack(vararg commands: Command) = Stack(commands.toList(), work, actions, if (tab == TreeTab.Sketch) 112.dp else 128.dp)
     Column(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         key(tab) {
             Row(Modifier.fillMaxWidth().height(83.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
@@ -107,9 +109,9 @@ private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, onClick
 
 /** Three small tools below each other */
 @Composable
-private fun Stack(commands: List<Command>, work: Workspace, actions: Actions) {
+private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, width: Dp) {
     val c = LocalPalette.current
-    Column(Modifier.width(128.dp)) {
+    Column(Modifier.width(width)) {
         for (t in commands) {
             val on = t.enabled(work)
             val lit = t.lit(work)
@@ -147,14 +149,14 @@ fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier)
                 for (p in PanePage.entries) IconButton(p.glyph, p.hint, { page = p }, enabled = p != PanePage.Properties || busy, lit = p == page, size = 36.dp)
             }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            CompositionLocalProvider(LocalDocked provides true) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val most = maxHeight - 34.dp
                 when {
                     page == PanePage.Properties && busy -> window(Modifier.fillMaxWidth())
                     page == PanePage.Bodies -> Browser(work, Modifier.fillMaxWidth(), docked = true)
                     else -> Column(Modifier.fillMaxSize()) { FeatureTree(work, most) }
                 }
-            }
+            } }
         }
         Spacer(Modifier.width(1.dp).fillMaxHeight().background(c.line))
     }

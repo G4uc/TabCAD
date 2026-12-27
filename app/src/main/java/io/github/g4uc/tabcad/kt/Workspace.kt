@@ -44,8 +44,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** One step of the timeline. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val error: String, val label: String) {
+/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. */
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val error: String, val label: String) {
     val isSketch get() = kind == Kind.Sketch.id
     val isConstruction get() = Kind.of(kind)?.constructs == true
     val isJoint get() = kind == Kind.Joint.id || kind == Kind.AsBuilt.id
@@ -275,7 +275,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 6).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4], it[5]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 7).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5], it[6]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 7).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }

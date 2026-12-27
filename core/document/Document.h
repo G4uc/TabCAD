@@ -131,6 +131,7 @@ public:
     const std::string& note() const { return m_note; } // about a file of another program: its size, or why it is only shown
     int step() const { return meshOnly() ? 0 : m_history[m_now].at; }
     const std::vector<StepPtr>& steps() const { return model().steps; }
+    int userOf(size_t sketch) const { for (size_t i = sketch + 1; steps()[sketch]->isSketch() && i < steps().size(); ++i) if (model().uses(i, steps()[sketch]->feature->id)) return int(i); return -1; } // the first step made of it, or -1
     std::vector<std::string> labels() const;
     // Ids of areas of a sketch in the view; `text` has one line for each: key, x and y of a point in it.
     std::vector<std::uint32_t> areaIds(int step, const std::string& text); // shows the sketch when it was hidden, until darken()

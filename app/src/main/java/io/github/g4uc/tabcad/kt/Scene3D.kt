@@ -284,7 +284,7 @@ class Scene3D {
         if (projecting == on) return
         projecting = on
         if (on) { Native.sketchTool(handle, 0, 0); updateSketch() }
-        hint = if (on) "Tap edges of the body" else Native.sketchHint(handle)
+        hint = if (on) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
         Native.viewPicking(handle, on)
         redraw() // the bodies come and go
         pickable(if (on) Native.EDGES else Native.ANYTHING, boxes = true)
@@ -293,7 +293,7 @@ class Scene3D {
     private fun updateSketch() {
         if (!sketchOpen) return
         ++drawing
-        hint = if (projecting) "Tap edges of the body" else Native.sketchHint(handle)
+        hint = if (projecting) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
         val now = Native.sketchState(handle)
         val before = sketch
         if (before?.same(now) == true) return

@@ -37,5 +37,23 @@ fun treeNames(steps: List<StepInfo>): List<String> {
         name + count.merge(name, 1, Int::plus)
     }
 }
+/** A line of the tree. [below] another one stands a sketch that it is made of, and [sketches] tells that there are such ones. */
+class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean)
+/** A sketch is only shown below its step when that is [open], or when something is wrong with the sketch or it is [edited]. */
+fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List<TreeRow> {
+    fun over(i: Int) = steps[i].user.takeIf { it in (i + 1)..now && steps[it].user < 0 } ?: -1 // not a step that is not built yet, or that stands below another one
+    val under = steps.indices.filter { over(it) >= 0 }.groupBy { over(it) }
+    val rows = ArrayList<TreeRow>()
+    for (i in steps.indices) if (steps[i].kind != "new" && over(i) < 0) {
+        rows += TreeRow(i, false, i in under)
+        for (k in under[i].orEmpty()) if (i in open || k == edited || steps[k].error.isNotEmpty()) rows += TreeRow(k, true, false)
+    }
+    return rows
+}
+/** Extrude is on another tab there. */
+fun treeHint(text: String) = if (treeStyle) text.replace("Tap Extrude to pull", "Open Features to extrude").replace("tap Extrude to pull", "open Features to extrude") else text
+/** The names of its sizes and planes */
+fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field.label) }
+fun treePlane(id: String, name: String) = if (!treeStyle) name else when (id) { "p:XY" -> "Top"; "p:XZ" -> "Front"; "p:YZ" -> "Right"; else -> name }
 /** What the choices of a command are called there */
-fun treeWord(text: String) = if (!treeStyle) text else when (text) { "Extent" -> "End Cond."; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; else -> text }
+fun treeWord(text: String) = if (!treeStyle) text else when (text) { "Extent" -> "End Cond."; "Profile" -> "Contours"; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; else -> text }

@@ -61,11 +61,13 @@ import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.treeLabel
+import io.github.g4uc.tabcad.kt.treeNote
 import io.github.g4uc.tabcad.kt.treePlane
+import io.github.g4uc.tabcad.kt.treeRole
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWord
 
-private val LABEL = 76.dp
+private val LABEL get() = if (treeStyle) 88.dp else 76.dp
 
 /** Command window like Fusion's: selections, values, OK and Cancel. The fields come from [Kind]. */
 @Composable
@@ -100,7 +102,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                     form.kind == Kind.Sketch && form.step < 0 -> Label("Set the offset first when the sketch should lie above the plane.", note, 11, c.dim, lines = 3)
                     form.kind == Kind.Move -> Label("Pull an arrow or enter the distances. A face stands for its whole body.", note, 11, c.dim, lines = 3)
                     form.kind == Kind.Svg -> Label("Pull the arrows or enter the numbers. The browser keeps it as an SVG, so all this can be changed later.", note, 11, c.dim, lines = 4)
-                    form.kind == Kind.Insert -> Label("Pull an arrow, or press OK and use Joint or Align to put it in its place.", note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Insert -> Label(treeNote("Pull an arrow, or press OK and use Joint or Align to put it in its place."), note, 11, c.dim, lines = 3)
                     form.kind == Kind.Align -> Label("Flat faces go against each other, round faces and edges into one line. A component moves as a whole.", note, 11, c.dim, lines = 3)
                     form.kind == Kind.Rectangular && form.picks["axis2"].isNullOrEmpty() -> Label("Direction 2 is square to the first one unless you select another.", note, 11, c.dim, lines = 2)
                     form.kind == Kind.Split -> Label("A line of a sketch cuts straight through, upright on its sketch.", note, 11, c.dim, lines = 2)
@@ -117,9 +119,9 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                     form.kind == Kind.Joint -> Label("Both places meet, and the part can move there as the type allows. What is joined to it goes along.", note, 11, c.dim, lines = 3)
                     form.kind == Kind.AsBuilt -> Label("The parts stay where they are. The first place is the center of the motion.", note, 11, c.dim, lines = 3)
                     form.kind == Kind.RigidGroup -> Label("These parts keep their places to each other. When the first one moves, the others follow.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Ground -> Label("A grounded part stays where it is: no joint, Align or Move takes it away.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Contact -> Label("When a joint is driven, these parts stop where they touch.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.JointOrigin -> Label("A place for joints that is not in the middle of a face. It goes with its part.", note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Ground -> Label(treeNote("A grounded part stays where it is: no joint, Align or Move takes it away."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Contact -> Label(treeNote("When a joint is driven, these parts stop where they touch."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.JointOrigin -> Label(treeNote("A place for joints that is not in the middle of a face. It goes with its part."), note, 11, c.dim, lines = 3)
                     form.active?.adds == true -> Label("Tap the sections one after the other.", note, 11, c.dim, lines = 2)
                     form.kind.roles.isNotEmpty() -> Label("Hold a finger on the screen to select more.", note, 11, c.dim, lines = 2)
                 }
@@ -163,7 +165,7 @@ private fun PickRow(work: Workspace, form: Form, role: Role) {
         else -> Form.ids(picks).let { if (it.size == picks.size) Scene3D.describe(it) else "${picks.size} selected, ${picks.size - it.size} missing" }
     }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(treeWord(role.label), Modifier.width(LABEL))
+        Label(treeRole(form.kind, role), Modifier.width(LABEL))
         Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${role.label}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12) }
     }
     if (role.fixed.isNotEmpty()) Row(Modifier.padding(start = 12.dp + LABEL, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp)) {
@@ -176,14 +178,14 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
     val c = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(treeWord(field.label), Modifier.width(LABEL))
+        Label(treeNote(treeWord(field, field.label)), Modifier.width(LABEL))
         Box(Modifier.weight(1f)) {
-            val title = options.firstOrNull { it.first == now }?.second?.let(::treeWord) ?: if (field.key == "pitch") "$now mm" else now
+            val title = options.firstOrNull { it.first == now }?.second?.let { treeWord(field, it) } ?: if (field.key == "pitch") "$now mm" else now
             Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${field.label}: $title") {
                 Label(title, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-6).dp, 0.dp)))
             }
-            MenuPopup(open, { open = false }) { for ((value, name) in options) PictureItem(treeWord(name), true, null, value == now) { open = false; onChange(value) } }
+            MenuPopup(open, { open = false }) { for ((value, name) in options) PictureItem(treeWord(field, name), true, null, value == now) { open = false; onChange(value) } }
         }
     }
 }

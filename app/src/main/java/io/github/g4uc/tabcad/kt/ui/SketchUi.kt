@@ -63,6 +63,7 @@ import io.github.g4uc.tabcad.kt.Words
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.treeStyle
+import io.github.g4uc.tabcad.kt.treeWay
 
 /** The toolbar while a sketch is open */
 @Composable
@@ -231,7 +232,7 @@ private fun ShapeOptions(work: Workspace, shape: Shape, sketch: SketchState) {
     if (shape.ways.isNotEmpty()) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
         shape.ways.forEachIndexed { i, (name, glyph) ->
             Pressable({ focus.clearFocus(); work.ways[sketch.tool] = i }, Modifier.weight(1f).height(52.dp), lit = way == i, hint = "${shape.name} $name", border = if (way == i) c.accent else Color.Transparent) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Glyph(glyph, c.text, c.accent, 24.dp); Label(name, size = 11) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Glyph(glyph, c.text, c.accent, 24.dp); Label(treeWay(shape.name, name), size = 11) }
             }
         }
     }

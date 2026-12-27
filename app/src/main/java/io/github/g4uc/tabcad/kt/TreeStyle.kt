@@ -22,11 +22,14 @@ internal val TREE_COMMANDS = mapOf(
     Command.RectangularPattern to "Linear Pattern", Command.SplitBody to "Split", Command.OffsetPlane to "Plane", Command.AxisAlong to "Axis",
     Command.InsertPart to "Insert Components", Command.Parameters to "Equations", Command.Section to "Section View", Command.Interference to "Interference Detection", Command.PartsList to "Bill of Materials",
     Command.Dimension to "Smart Dimension", Command.Project to "Convert Entities", Command.Trim to "Trim Entities", Command.Offset to "Offset Entities", Command.Mirror to "Mirror Entities",
-    Command.Corner to "Sketch Fillet", Command.Slot to "Straight Slot", Command.Finish to "Exit Sketch", Command.LookAt to "Normal To", Command.Sketch to "Sketch", Command.Fit to "Zoom to Fit")
+    Command.Corner to "Sketch Fillet", Command.Slot to "Straight Slot", Command.Finish to "Exit Sketch", Command.LookAt to "Normal To", Command.Sketch to "Sketch", Command.Fit to "Zoom to Fit",
+    Command.Move to "Move/Copy Bodies", Command.Midplane to "Mid Plane", Command.NewComponent to "New Part", Command.Joint to "Mate", Command.AsBuiltJoint to "As-Built Mate", Command.JointOrigin to "Mate Reference",
+    Command.Ground to "Fix", Command.RigidGroup to "Lock Mate", Command.DriveJoints to "Mate Controller", Command.ContactSet to "Contact")
 /** Where there is little room */
 internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revolve to "Revolve", Command.Sweep to "Sweep", Command.Loft to "Loft", Command.Dimension to "Smart Dim.")
 internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
-    Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy")
+    Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy",
+    Kind.Joint to "Mate", Kind.AsBuilt to "As-Built Mate", Kind.JointOrigin to "Mate Reference", Kind.Ground to "Fix", Kind.RigidGroup to "Lock Mate", Kind.Contact to "Contact", Kind.Canvas to "Sketch Picture")
 
 /** Boss-Extrude1, Cut-Extrude1, Sketch1: every kind is counted for itself. What somebody named keeps its name, and parts are counted by theirs: Bolt<1>. */
 fun treeNames(steps: List<StepInfo>): List<String> {
@@ -55,7 +58,32 @@ fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List
 /** Extrude is on another tab there. */
 fun treeHint(text: String) = if (treeStyle) text.replace("Tap Extrude to pull", "Open Features to extrude").replace("tap Extrude to pull", "open Features to extrude") else text
 /** The names of its sizes and planes */
-fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field.label) }
+fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field in Kind.Rectangular.fields || field in Kind.Circular.fields -> field.label.replace("Quantity", "Instances"); field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field.label) }
 fun treePlane(id: String, name: String) = if (!treeStyle) name else when (id) { "p:XY" -> "Top"; "p:XZ" -> "Front"; "p:YZ" -> "Right"; else -> name }
 /** What the choices of a command are called there */
-fun treeWord(text: String) = if (!treeStyle) text else when (text) { "Extent" -> "End Cond."; "Profile" -> "Contours"; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; else -> text }
+fun treeWord(field: Field, text: String) = if (!treeStyle) text else when (field) {
+    in Kind.Combine.fields -> when (text) { "Join" -> "Add"; "Cut" -> "Subtract"; "Intersect" -> "Common"; else -> text }
+    in Kind.Joint.fields, in Kind.AsBuilt.fields -> when (text) { "Rigid" -> "Lock"; "Revolute" -> "Hinge"; "Cylindrical" -> "Concentric"; "Pin-Slot" -> "Slot"; "Planar" -> "Coincident"; else -> text }
+    in Kind.Extrude.fields, in Kind.Revolve.fields, in Kind.Sweep.fields, in Kind.Loft.fields -> when (text) { "Extent" -> "End Cond."; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; "Join" -> "Merge Result"; else -> text }
+    else -> text
+}
+/** What is selected for a command */
+fun treeRole(kind: Kind, role: Role) = if (!treeStyle) role.label else when (kind to role.key) {
+    Kind.Extrude to "profile", Kind.Revolve to "profile" -> "Contours"
+    Kind.Revolve to "axis" -> "Axis of Rev."
+    Kind.Loft to "profile" -> "Profiles"
+    Kind.Shell to "face" -> "Remove"
+    Kind.Mirror to "plane" -> "Mirror Plane"
+    Kind.Combine to "target" -> "Main Body"
+    Kind.Split to "plane" -> "Trim Tool"
+    Kind.OffsetPlane to "plane", Kind.Midplane to "plane", Kind.AnglePlane to "axis" -> "Reference 1"
+    Kind.Midplane to "plane2", Kind.AnglePlane to "plane" -> "Reference 2"
+    else -> role.label
+}
+/** The ways to draw a shape */
+fun treeWay(shape: String, way: String) = if (!treeStyle) way else when ("$shape $way") {
+    "Rectangle 2 Points" -> "Corner"; "Rectangle 3 Points" -> "3 Point"; "Arc Center" -> "Centerpoint"; "Arc 3 Points" -> "3 Point"
+    "Polygon To corner" -> "Circumscribed"; "Polygon To side" -> "Inscribed"; else -> way
+}
+/** Joints are mates there. Not for names that somebody gave. */
+fun treeNote(text: String) = if (!treeStyle) text else text.replace("Joint", "Mate").replace("joint", "mate").replace("grounded", "fixed")

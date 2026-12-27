@@ -27,6 +27,9 @@ import io.github.g4uc.tabcad.kt.JointInfo
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeNames
+import io.github.g4uc.tabcad.kt.treeNote
+import io.github.g4uc.tabcad.kt.treeStyle
 
 /** The windows of the Assemble tab that are not about one step of the timeline. */
 @Composable
@@ -50,14 +53,16 @@ fun BenchWindow(work: Workspace, bench: Bench, actions: Actions, modifier: Modif
 @Composable
 private fun Note(text: String) = Label(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, LocalPalette.current.dim, lines = 4)
 
-private fun choice(key: String, label: String, joints: List<JointInfo>) = Choice(key, label, joints.map { "${it.step}" to it.label })
+/** The names of the steps with joints, as the timeline or the tree shows them */
+private fun Workspace.nameOf(joint: JointInfo) = (if (treeStyle) current?.steps?.let(::treeNames)?.getOrNull(joint.step) else null) ?: joint.label
+private fun choice(work: Workspace, key: String, label: String, joints: List<JointInfo>) = Choice(key, label, joints.map { "${it.step}" to work.nameOf(it) })
 
 @Composable
 private fun Drive(work: Workspace, bench: Bench) {
     val c = LocalPalette.current
     val focus = LocalFocusManager.current
     val joint = bench.joint
-    ChoiceRow(choice("joint", "Joint", bench.joints), "${bench.first}") { focus.clearFocus(); bench.first = it.toInt(); work.driveTo(null) }
+    ChoiceRow(choice(work, "joint", "Joint", bench.joints), "${bench.first}") { focus.clearFocus(); bench.first = it.toInt(); work.driveTo(null) }
     val leader = bench.joints.firstOrNull { it.step == joint?.leader }
     if (joint != null) key(joint) {
         Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
@@ -76,7 +81,7 @@ private fun Drive(work: Workspace, bench: Bench) {
     val error = bench.error
     if (error != null) Label(error, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 12, c.warning, lines = 4)
     else if (bench.contact) Label("Stopped where parts of a contact set touch.", Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 12, c.accent, lines = 2)
-    else Note(if (leader != null) "Its first motion follows ${leader.label}. Drive that joint to move both." else "Pull a slider. OK keeps the new place, Cancel puts everything back.")
+    else Note(if (leader != null) "Its first motion follows ${work.nameOf(leader)}. Drive that ${treeNote("joint")} to move both." else "Pull a slider. OK keeps the new place, Cancel puts everything back.")
     Buttons {
         DialogButton("OK", { focus.clearFocus(); work.keepDrive() }, primary = true, enabled = joint != null && bench.error == null && bench.values.values.all { Form.number(it) != null })
         DialogButton("Cancel", { work.closeBench() })
@@ -88,14 +93,14 @@ private fun Link(work: Workspace, bench: Bench) {
     val focus = LocalFocusManager.current
     val first = bench.joint
     val second = bench.joints.firstOrNull { it.step == bench.second }
-    ChoiceRow(choice("first", "Joint 1", bench.joints), "${bench.first}") { bench.first = it.toInt(); bench.readLink() }
+    ChoiceRow(choice(work, "first", "Joint 1", bench.joints), "${bench.first}") { bench.first = it.toInt(); bench.readLink() }
     if (first != null) ValueRow(Size("a", if (first.moves[0].angle) "Turns by" else "Goes by", "1", 1.0, if (first.moves[0].angle) "°" else "mm", flips = true), bench.a, emptyList(), null, Form.number(bench.a).let { it == null || it == 0.0 }, { focus.clearFocus() }) { bench.a = it }
-    ChoiceRow(choice("second", "Joint 2", bench.joints), "${bench.second}") { bench.second = it.toInt(); bench.readLink() }
+    ChoiceRow(choice(work, "second", "Joint 2", bench.joints), "${bench.second}") { bench.second = it.toInt(); bench.readLink() }
     if (second != null) ValueRow(second.moves[0].angle.let { Size("b", if (it) "Turns by" else "Goes by", "1", 1.0, if (it) "°" else "mm", flips = true) }, bench.b, emptyList(), null, Form.number(bench.b).let { it == null || it == 0.0 }, { focus.clearFocus() }) { bench.b = it }
     val linked = first != null && second != null && (first.leader == second.step || second.leader == first.step)
     val error = bench.error
     if (error != null) Label(error, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 12, LocalPalette.current.warning, lines = 4)
-    else Note(if (linked) "These two are linked. OK changes how far they go." else "While one joint moves by the first number, the other one does by the second. A minus turns the direction. The later joint follows the earlier one.")
+    else Note(if (linked) "These two are linked. OK changes how far they go." else treeNote("While one joint moves by the first number, the other one does by the second. A minus turns the direction. The later joint follows the earlier one."))
     Buttons {
         DialogButton("OK", { focus.clearFocus(); work.keepLink(false) }, primary = true, enabled = first != null && second != null && first !== second && listOf(bench.a, bench.b).all { (Form.number(it) ?: 0.0) != 0.0 })
         if (linked) DialogButton("Unlink", { work.keepLink(true) })

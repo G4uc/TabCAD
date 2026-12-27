@@ -58,7 +58,7 @@ fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List
 /** Extrude is on another tab there. */
 fun treeHint(text: String) = if (treeStyle) text.replace("Tap Extrude to pull", "Open Features to extrude").replace("tap Extrude to pull", "open Features to extrude") else text
 /** The names of its sizes and planes */
-fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field in Kind.Rectangular.fields || field in Kind.Circular.fields -> field.label.replace("Quantity", "Instances"); field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field.label) }
+fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field in Kind.Rectangular.fields || field in Kind.Circular.fields -> field.label.replace("Quantity", "Instances"); field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field, field.label) }
 fun treePlane(id: String, name: String) = if (!treeStyle) name else when (id) { "p:XY" -> "Top"; "p:XZ" -> "Front"; "p:YZ" -> "Right"; else -> name }
 /** What the choices of a command are called there */
 fun treeWord(field: Field, text: String) = if (!treeStyle) text else when (field) {

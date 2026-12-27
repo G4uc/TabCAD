@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -73,8 +75,7 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
     var held by remember { mutableStateOf<Command?>(null) }
     var at by remember { mutableStateOf(Offset.Zero) } // of the pointer, in dp
     var top by remember { mutableFloatStateOf(0f) } // of the blocks in what is scrolled, in pixels
-    Label(named?.let { "${it.title}: " + if (tools.any { (s, t) -> s.tab == tab && it in t.shown }) "in the toolbar" else "in the menu" } ?: "Drag the tools to where you want them. Tap one to see its name.",
-        Modifier.padding(vertical = 6.dp), 13, if (named == null) c.dim else c.text, bold = named != null, lines = 2)
+    Label("Drag the tools to where you want them. Tap one to see its name.", Modifier.padding(vertical = 6.dp), 13, c.dim, lines = 2)
     BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned { top = it.positionInParent().y }) {
         val columns = (maxWidth.value / CELL).toInt().coerceAtLeast(1)
         val all = zones(tools, tab, columns)
@@ -102,7 +103,8 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val p = dp(down.position)
-                val command = now.firstOrNull { p.y >= it.top && p.y < it.top + it.height }?.let { it.tools.getOrNull(((p.y - it.top) / CELL).toInt() * columns + (p.x / CELL).toInt().also { x -> if (x >= columns) return@awaitEachGesture }) } ?: return@awaitEachGesture
+                val command = now.firstOrNull { p.y >= it.top && p.y < it.top + it.height }?.let { it.tools.getOrNull(((p.y - it.top) / CELL).toInt() * columns + (p.x / CELL).toInt().also { x -> if (x >= columns) return@awaitEachGesture }) }
+                if (command == null) { named = null; return@awaitEachGesture }
                 val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                 named = command
                 if (start == null) return@awaitEachGesture
@@ -122,9 +124,28 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
                 }
             }
             held?.let { Block(it, true, true, Modifier.zIndex(1f).offset((at.x - CELL / 2).dp, (at.y - CELL / 2).dp).shadow(6.dp, Rounded)) }
+            val corner = if (held != null) Offset(at.x - CELL / 2, at.y - CELL / 2) else all.firstNotNullOfOrNull { zone ->
+                zone.tools.indexOf(named).takeIf { it >= 0 }?.let { Offset(it % columns * CELL, zone.top + it / columns * CELL) }
+            }
+            if (corner != null) Name((held ?: named)!!.title, corner, if (held != null) 14f else 0f, maxWidth.value) { top + corner.y * density - scroll.value > 44 * density }
         }
     }
 }
+
+/** The name of a tool beside its block, whose [corner] is in dp: above it, or below when [above] finds no room there. */
+@Composable
+private fun Name(text: String, corner: Offset, away: Float, width: Float, above: () -> Boolean) {
+    val c = LocalPalette.current
+    Label(text, Modifier.zIndex(2f).layout { content, space ->
+        val it = content.measure(space.copy(minWidth = 0, minHeight = 0))
+        layout(0, 0) {
+            val x = ((corner.x + CELL / 2) * density - it.width / 2f).coerceAtMost(width * density - it.width).coerceAtLeast(0f)
+            val y = if (above()) (corner.y - away) * density - it.height else (corner.y + CELL + away) * density
+            it.place(x.toInt(), y.toInt())
+        }
+    }.shadow(4.dp, NameShape).background(c.accent, NameShape).padding(9.dp, 5.dp), 13, c.onAccent, bold = true)
+}
+private val NameShape = RoundedCornerShape(8.dp)
 
 @Composable
 private fun Block(command: Command, shown: Boolean, lit: Boolean, modifier: Modifier) {
@@ -134,6 +155,6 @@ private fun Block(command: Command, shown: Boolean, lit: Boolean, modifier: Modi
     Box(modifier.size(CELL.dp).padding(3.dp).background(if (lit) c.hover else c.panel, Rounded).border(1.dp, if (lit) c.accent else c.line, Rounded).hoverable(source)
         .semantics { contentDescription = "${command.title} in the ${if (shown) "toolbar" else "menu"}" }, Alignment.Center) {
         Glyph(command.glyph, if (shown) c.text else c.dim, if (shown) c.accent else c.dim, 26.dp)
-        Hint(command.title, hovered)
+        Hint(command.title, hovered && !lit) // a tapped one already shows its name
     }
 }

@@ -93,6 +93,7 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
         if (tabs && !bodies) { FeatureTree(work, most); return@Panel }
         Entry(0, "file", part?.name ?: "")
         Entry(1, "grid", "Grid", scene.gridVisible, scene::toggleGrid)
+        Entry(1, "origin", "Origin", scene.originVisible, scene::toggleOrigin)
         if (part?.isMesh == true) Entry(1, "block", "Mesh1", scene.bodyVisible, scene::toggleBody)
         val items = part?.browser.orEmpty()
         val shown = ArrayList<BrowserItem>()

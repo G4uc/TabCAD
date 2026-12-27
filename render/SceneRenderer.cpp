@@ -168,6 +168,7 @@ uniform float uStep;
 uniform float uMinor;
 uniform float uWidth;
 uniform vec3 uColor;
+uniform vec3 uAlongX, uAlongY; // the colours of its two axes
 out vec4 color;
 float lines(float step) {
     vec2 mm = abs(fract(vAt / step - 0.5) - 0.5) * step;
@@ -178,8 +179,8 @@ void main() {
     float a = max(lines(uStep) * uMinor, lines(uStep * 10.0));
     vec3 rgb = uColor;
     vec2 axis = clamp(uWidth * 0.8 + 0.5 - abs(vAt + uBase) / uPixel, 0.0, 1.0);
-    if (axis.y > 0.0) { rgb = vec3(0.80, 0.27, 0.25); a = axis.y; }
-    else if (axis.x > 0.0) { rgb = vec3(0.30, 0.62, 0.28); a = axis.x; }
+    if (axis.y > 0.0) { rgb = uAlongX; a = axis.y; }
+    else if (axis.x > 0.0) { rgb = uAlongY; a = axis.x; }
     if (a < 0.01) discard;
     color = vec4(rgb, a);
     gl_FragDepth = clamp(vDepth * 0.5 + 0.5 + 0.0002, 0.0, 1.0); // never cut off, and just behind a face lying on the ground
@@ -295,6 +296,8 @@ SceneRenderer::Program SceneRenderer::build(const char* vertex, const char* frag
     p.minor = glGetUniformLocation(id, "uMinor");
     p.cut = glGetUniformLocation(id, "uCut");
     p.hatch = glGetUniformLocation(id, "uHatch");
+    p.alongX = glGetUniformLocation(id, "uAlongX");
+    p.alongY = glGetUniformLocation(id, "uAlongY");
     return p;
 }
 
@@ -338,7 +341,7 @@ void SceneRenderer::init() {
     m_faces = build(kFaceVert, kFaceFrag);
     m_lines = build(kLineVert, kLineFrag);
     m_grid = build(kGridVert, kGridFrag);
-    for (Buffer* b : {&m_faceBuffer, &m_lineBuffer, &m_gridBuffer, &m_previewFaces, &m_previewLines, &m_areaBuffer, &m_curveBuffer, &m_pointBuffer, &m_planeBuffer, &m_frameBuffer, &m_previewPlanes, &m_previewFrames, &m_originPlanes, &m_originFrames, &m_upBuffer}) {
+    for (Buffer* b : {&m_faceBuffer, &m_lineBuffer, &m_gridBuffer, &m_previewFaces, &m_previewLines, &m_areaBuffer, &m_curveBuffer, &m_pointBuffer, &m_planeBuffer, &m_frameBuffer, &m_previewPlanes, &m_previewFrames, &m_originPlanes, &m_originFrames, &m_upBuffer, &m_axesBuffer}) {
         glGenVertexArrays(1, &b->vao);
         glGenBuffers(1, &b->vbo);
         glGenBuffers(1, &b->ebo);
@@ -585,6 +588,16 @@ void SceneRenderer::drawBody(const Camera& cam, const Frame& f, Vec3 face, Vec3 
     drawLines(f, edge, lineWidth, 0.0008f, lines, {0, lines.count});
 }
 
+// X red, Y green, Z blue, wherever an axis is shown
+static const Vec3 kAxis[3] = {{0.80f, 0.27f, 0.25f}, {0.30f, 0.62f, 0.28f}, {0.25f, 0.50f, 0.91f}};
+// The axis that a direction follows most closely, but not `other`
+static int axisOf(Vec3 v, int other = -1) {
+    const float a[3] = {std::abs(v.x), std::abs(v.y), std::abs(v.z)};
+    int best = other == 0 ? 1 : 0;
+    for (int i = 0; i < 3; ++i) if (i != other && a[i] > a[best] + 1e-4f) best = i;
+    return best;
+}
+
 // The planes through the origin are squares, always as large on the screen, or larger where the part would hide them.
 // They lie on the side of the viewer, where none hides another, and stay there while the view turns.
 void SceneRenderer::placeOrigin(const Camera& cam, Vec2 px, float density) {
@@ -652,7 +665,20 @@ void SceneRenderer::drawUp(const Camera& cam, const Frame& f, float density, boo
     const float part = m_faceBuffer.count ? 1.25f * m_max.z : 0.f, planes = origin ? 1.2f * m_originSide : 0.f;
     const float s = std::min(std::max({150 * dp, part, planes}), cam.depth() * 0.5f);
     if (s != m_upLong) { m_upLong = s; uploadLines(m_upBuffer, {{{0, 0, 0}, {0, 0, s}, 0}}); }
-    drawLines(whole(f), {0.25f, 0.50f, 0.91f}, 1.6f * density, 0.0013f, m_upBuffer, {0, m_upBuffer.count});
+    drawLines(whole(f), kAxis[2], 1.6f * density, 0.0013f, m_upBuffer, {0, m_upBuffer.count});
+}
+
+// The origin: short thick pieces of the three axes, always as long on the screen, and seen through the part
+void SceneRenderer::drawAxes(const Camera& cam, const Frame& f, float density) {
+    const float s = 44 * 2 * cam.halfHeight * density / std::max(1.f, f.px.y);
+    if (s != m_axesLong) { m_axesLong = s; uploadLines(m_axesBuffer, {{{0, 0, 0}, {s, 0, 0}, 0}, {{0, 0, 0}, {0, s, 0}, 0}, {{0, 0, 0}, {0, 0, s}, 0}}); }
+    const Vec3 d = cam.direction();
+    const float toward[3] = {d.x, d.y, d.z};
+    int order[3] = {0, 1, 2};
+    std::sort(order, order + 3, [&](int a, int b) { return toward[a] < toward[b]; }); // the one that points to the viewer comes last
+    glDisable(GL_DEPTH_TEST);
+    for (int i : order) drawLines(whole(f), kAxis[i], 4 * density, 0, m_axesBuffer, {i, 1});
+    glEnable(GL_DEPTH_TEST);
 }
 
 void SceneRenderer::drawEndlessGrid(const Camera& cam, const Frame& f, float density, Vec3 color, const GridPlane& plane) {
@@ -678,6 +704,10 @@ void SceneRenderer::drawEndlessGrid(const Camera& cam, const Frame& f, float den
     glUniform1f(m_grid.minor, std::clamp(std::log10(step / closest), 0.f, 1.f)); // fades in, so zooming never jumps
     glUniform1f(m_grid.width, density);
     glUniform3f(m_grid.color, color.x, color.y, color.z);
+    const int first = axisOf(plane.x);
+    const Vec3 ax = kAxis[first], ay = kAxis[axisOf(plane.y, first)];
+    glUniform3f(m_grid.alongX, ax.x, ax.y, ax.z);
+    glUniform3f(m_grid.alongY, ay.x, ay.y, ay.z);
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
     glDepthMask(GL_FALSE);
@@ -729,6 +759,7 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
     else if (origin && isOriginId(marks.hover)) { Marks only; only.hover = marks.hover; drawMarks(f, density, only, style); }
     if (plane.sketch || (style.grid && style.endless)) drawEndlessGrid(cam, f, density, l.grid, plane);
     else if (style.grid) drawLines(whole(f), l.grid, 0.7f * density, -0.0004f, m_gridBuffer, {0, m_gridBuffer.count});
+    if (style.axes) drawAxes(cam, f, density);
 }
 
 Studio::View SceneRenderer::studioView(const Camera& cam, Vec2 px, const StudioLook& look, const Section& section) const {

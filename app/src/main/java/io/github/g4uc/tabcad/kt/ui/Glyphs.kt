@@ -190,6 +190,7 @@ private class Icon {
             "close" -> { line(7f, 7f, 17f, 17f); line(17f, 7f, 7f, 17f) }
             "fit" -> { line(4f, 9f, 4f, 4f, 9f, 4f); line(15f, 4f, 20f, 4f, 20f, 9f); line(20f, 15f, 20f, 20f, 15f, 20f); line(9f, 20f, 4f, 20f, 4f, 15f); shape(9f, 9f, 15f, 9f, 15f, 15f, 9f, 15f, filled = true) }
             "home" -> { shape(4f, 11f, 12f, 4f, 20f, 11f, 20f, 20f, 4f, 20f); shape(10f, 14f, 14f, 14f, 14f, 20f, 10f, 20f, filled = true) }
+            "origin" -> { line(9f, 15f, 9f, 4f); line(9f, 15f, 20f, 15f); line(9f, 15f, 3f, 21f); circle(9f, 15f, 2f, solid) }
             "grid" -> for (i in listOf(4f, 12f, 20f)) { line(i, 4f, i, 20f); line(4f, i, 20f, i) }
             "eye" -> { eye(); circle(12f, 12f, 3f, solid) }
             "eyeoff" -> { eye(); line(4f, 20f, 20f, 4f) }

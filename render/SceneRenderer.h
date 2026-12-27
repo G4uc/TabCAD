@@ -22,6 +22,7 @@ struct SceneStyle {
     Section section = {};
     StudioLook studio = {};
     OwnColors own = {};
+    bool axes = false;     // the origin with a short piece of each axis
 };
 struct GridPlane { Vec3 origin, x{1, 0, 0}, y{0, 1, 0}; bool sketch = false; }; // the ground, or an open sketch
 // What a tap may find
@@ -61,7 +62,7 @@ private:
     struct Program {
         GLuint id = 0;
         GLint mvp = -1, ids = -1, alpha = -1, eye = -1, up = -1, viewport = -1, width = -1, color = -1, bias = -1;
-        GLint origin = -1, dx = -1, dy = -1, depth = -1, base = -1, pixel = -1, step = -1, minor = -1; // endless grid
+        GLint origin = -1, dx = -1, dy = -1, depth = -1, base = -1, pixel = -1, step = -1, minor = -1, alongX = -1, alongY = -1; // endless grid
         GLint cut = -1, hatch = -1;                    // section
     };
     struct Buffer { GLuint vao = 0, vbo = 0, ebo = 0; int count = 0; }; // corners of triangles through `ebo`: each is worked out once
@@ -86,13 +87,15 @@ private:
     void drawCanvases(const Frame& f, const std::vector<CanvasMark>& all);
     void placeOrigin(const Camera& cam, Vec2 px, float density);
     void drawUp(const Camera& cam, const Frame& f, float density, bool origin);
+    void drawAxes(const Camera& cam, const Frame& f, float density);
     void drawEndlessGrid(const Camera& cam, const Frame& f, float density, Vec3 color, const GridPlane& plane);
     static void begin(const Frame& f);
     static Frame whole(Frame f);
     Program m_faces, m_lines, m_grid, m_cutFaces, m_cutLines, m_fill; // the last three are made when they are needed
-    Buffer m_faceBuffer, m_lineBuffer, m_gridBuffer, m_previewFaces, m_previewLines, m_areaBuffer, m_curveBuffer, m_pointBuffer, m_planeBuffer, m_frameBuffer, m_previewPlanes, m_previewFrames, m_originPlanes, m_originFrames, m_upBuffer;
+    Buffer m_faceBuffer, m_lineBuffer, m_gridBuffer, m_previewFaces, m_previewLines, m_areaBuffer, m_curveBuffer, m_pointBuffer, m_planeBuffer, m_frameBuffer, m_previewPlanes, m_previewFrames, m_originPlanes, m_originFrames, m_upBuffer, m_axesBuffer;
     float m_originSide = 0; // 0: they are not shown
     float m_upLong = 0;     // of the piece of the Z axis in m_upBuffer
+    float m_axesLong = 0;   // of the axes in m_axesBuffer
     Vec3 m_originWay;       // to which side of the origin they lie
     GLuint m_emptyVao = 0;
     GLuint m_canvas = 0; // the program; made when there is a picture

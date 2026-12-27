@@ -158,10 +158,6 @@ private fun TopBar(work: Workspace, actions: Actions) {
                 MenuLine()
                 MenuItem("Save", part?.canEdit == true, item { part?.let(actions::save) })
                 MenuItem("Save As…", part?.canEdit == true, item { part?.let(actions::saveAs) })
-                MenuItem("Export for 3D Print…", part?.busy == false && part.hasBody && work.sketch == null, item { work.exportOpen = true })
-                MenuItem("Render…", Command.Render.enabled(work), item(work::openRender))
-                MenuItem("Drawing…", Command.Drawing.enabled(work), item(work::openDrawing))
-                MenuItem("Picture…", Command.Picture.enabled(work), item(work::openPicture))
                 MenuItem("Close", part != null, item { part?.let(actions::close) })
                 MenuLine()
                 MenuItem("Parameters…", Command.Parameters.enabled(work), item { work.parametersOpen = true })
@@ -219,14 +215,8 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val picture = work.picture
     val special = sketching || sheet != null || studio != null || picture != null
     Box(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
-        if (!special) Row(Modifier.at(122.dp, 0.dp)) {
-            for ((name, on) in listOf("SOLID" to false, "ASSEMBLE" to true)) Pressable({ work.assembling = on }, Modifier.height(28.dp), hint = "$name tab") {
-                val here = work.assembling == on
-                Label(name, Modifier.align(Alignment.Center).padding(horizontal = 12.dp), 12, if (here) c.accent else c.dim, bold = true)
-                if (here) Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
-            }
-        } else Box(Modifier.at(12.dp, 0.dp).height(28.dp)) {
-            Label(if (sheet != null) "DRAWING" else if (picture != null) "PICTURE" else if (studio != null) "RENDER" else "SKETCH", Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
+        Box(Modifier.at(if (special) 12.dp else 130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
+            Label(if (sheet != null) "DRAWING" else if (picture != null) "PICTURE" else if (studio != null) "RENDER" else if (sketching) "SKETCH" else if (work.assembling) "ASSEMBLE" else "SOLID", Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
         if (sheet != null) {

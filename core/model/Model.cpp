@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "core/sketch/Svg.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
@@ -27,7 +28,8 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kMaxSize = 100000; // mm
 constexpr int kMostCopies = 200; // bodies in one pattern, so that a tablet can still hold them
-const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2"};
+const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2", "rise", "turns", "groovewidth", "opacity",
+    "turn", "slide", "slide2", "way", "turnlow", "turnhigh", "slidelow", "slidehigh", "slide2low", "slide2high", "tilt", "linka", "linkb"};
 bool replaceWord(std::string& t, const std::string& from, const std::string& to) { // true when it was there
     const auto part = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
     bool any = false;
@@ -103,12 +105,12 @@ bool lay(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
 std::vector<int> chainOf(const Sketch& s, int first) {
     std::vector<int> chain;
     const auto* start = s.curve(first);
-    if (!start || start->kind == CurveKind::Circle) return chain;
+    if (!start || isClosed(*start)) return chain;
     for (int from : {start->b, start->a}) {
         for (int now = first;;) {
             const SketchCurve* next = nullptr;
             int ways = 0;
-            for (const auto& c : s.curves) if (c.id != now && !c.construction && c.kind != CurveKind::Circle && (size(s.at(c.a) - s.at(from)) < 1e-6 || size(s.at(c.b) - s.at(from)) < 1e-6)) { next = &c; ++ways; }
+            for (const auto& c : s.curves) if (c.id != now && !c.construction && !isClosed(c) && (size(s.at(c.a) - s.at(from)) < 1e-6 || size(s.at(c.b) - s.at(from)) < 1e-6)) { next = &c; ++ways; }
             if (ways != 1 || next->id == first || std::find(chain.begin(), chain.end(), next->id) != chain.end()) break;
             chain.push_back(now = next->id);
             from = size(s.at(next->a) - s.at(from)) < 1e-6 ? next->b : next->a;
@@ -157,6 +159,27 @@ std::string Model::locate(const Feature& f, const Body& body, size_t count, Step
     if (!offset.ok()) return offset.error;
     plane.SetLocation(plane.Location().Translated(gp_Vec(plane.Direction()) * offset.number));
     out.plane = plane;
+    return {};
+}
+
+std::string Model::placeSvg(const Feature& f, const Body& body, size_t count, Step& out) const {
+    if (const auto e = locate(f, body, count, out); !e.empty()) return e;
+    std::string problem;
+    const auto number = [&](const char* key, const char* name, double low, double high, const char* first) {
+        const Value v = parameters.value(f.value(key, first));
+        if (!problem.empty()) return v.number;
+        if (!v.ok()) problem = v.error;
+        else if (v.number < low || v.number > high) problem = format("The %s can be from %g to %g.", name, low, high);
+        return v.number;
+    };
+    const double size = std::strtod(f.value("size").c_str(), nullptr), wide = number("width", "width", 0.01, kMaxSize, "0"), x = number("x", "X distance", -kMaxSize, kMaxSize, "0"), y = number("y", "Y distance", -kMaxSize, kMaxSize, "0"), angle = number("angle", "angle", -360, 360, "0");
+    if (!problem.empty()) return problem;
+    if (!(size > 0) || f.sketch.curves.empty()) return "The SVG is missing.";
+    Sketch s;
+    const std::string flip = f.value("flip", "0");
+    addSvg(s, f.sketch, {{x, y}, wide / size, angle, flip == "1" || flip == "3", flip == "2" || flip == "3"});
+    out.pulls = {gp_Ax1(out.plane.Location(), out.plane.XDirection()), gp_Ax1(out.plane.Location(), out.plane.YDirection())};
+    out.sketch = std::make_shared<const Sketch>(std::move(s));
     return {};
 }
 
@@ -249,13 +272,22 @@ std::string Model::label(const Feature& f, size_t count, const std::map<std::str
     if (f.kind == "box") return format("Box %g x %g x %g mm", number("length"), number("width"), number("height"));
     if (f.kind == "sketch") {
         int k = 1;
-        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += steps[i]->isSketch();
+        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += steps[i]->feature->kind == "sketch";
         return "Sketch " + std::to_string(k);
     }
     if (f.kind == "extrude") return f.value("extent") == "all" ? "Extrude through all" : format("Extrude %g mm", number("distance"));
     if (f.kind == "revolve") return format("Revolve %g deg", number("angle"));
     if (f.kind == "insert") return f.value("name", "Part");
+    if (f.kind == "svg") return f.value("name", "SVG");
     if (f.kind == "align") return "Align";
+    if (f.kind == "joint" || f.kind == "asbuilt") {
+        int k = 1;
+        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += steps[i]->isJoint() && steps[i]->feature->value("type") == f.value("type");
+        return jointName(jointKind(f.value("type", "rigid"))) + std::string(" ") + std::to_string(k);
+    }
+    if (f.kind == "rigidgroup") return "Rigid Group";
+    if (f.kind == "ground") return "Ground";
+    if (f.kind == "contact") return "Contact Set";
     if (f.kind == "sweep") return "Sweep";
     if (f.kind == "move") return f.value("copy") == "1" ? "Copy" : "Move";
     if (f.kind == "thread") return "Thread";
@@ -267,8 +299,8 @@ std::string Model::label(const Feature& f, size_t count, const std::map<std::str
     if (f.kind == "loft") return "Loft";
     if (Step s; s.feature = std::make_shared<const Feature>(f), s.isConstruction()) {
         int k = 1;
-        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += s.isPlane() ? steps[i]->isPlane() : steps[i]->isAxis();
-        return (s.isPlane() ? "Plane " : "Axis ") + std::to_string(k);
+        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += s.isPlane() ? steps[i]->isPlane() : s.isOrigin() ? steps[i]->isOrigin() : s.isAxis() ? steps[i]->isAxis() && !steps[i]->isOrigin() : steps[i]->isCanvas();
+        return (s.isPlane() ? "Plane " : s.isOrigin() ? "Joint Origin " : s.isAxis() ? "Axis " : "Canvas ") + std::to_string(k);
     }
     if (f.kind == "shell") return format("Shell %g mm", number("thickness"));
     if (f.kind == "fillet") return format("Fillet %g mm", number("radius"));
@@ -298,6 +330,21 @@ std::string Model::construct(const Feature& f, const Body& before, size_t count,
         out.pulls = {gp_Ax1(start, plane.Direction())};
         plane.SetLocation(plane.Location().Translated(gp_Vec(plane.Direction()) * d));
         out.plane = plane;
+        return {};
+    }
+    if (f.kind == "canvas") {
+        gp_Ax3 plane;
+        if (const auto why = planeAt("plane", plane); !why.empty()) return why;
+        if (!f.picture) return "The picture is missing.";
+        const double wide = number("width", 0.01, kMaxSize), x = number("x", -kMaxSize, kMaxSize), y = number("y", -kMaxSize, kMaxSize), a = number("angle", -360, 360), alpha = number("opacity", 1, 100);
+        if (!problem.empty()) return problem;
+        out.pulls = {gp_Ax1(plane.Location(), plane.XDirection()), gp_Ax1(plane.Location(), plane.YDirection())};
+        plane.SetLocation(plane.Location().Translated(gp_Vec(plane.XDirection()) * x + gp_Vec(plane.YDirection()) * y));
+        plane.Rotate(gp_Ax1(plane.Location(), plane.Direction()), a * kPi / 180);
+        out.plane = plane;
+        out.wide = wide;
+        out.high = wide * f.picture->height / f.picture->width;
+        out.alpha = alpha / 100;
         return {};
     }
     if (f.kind == "angleplane") {
@@ -378,6 +425,13 @@ std::string Model::construct(const Feature& f, const Body& before, size_t count,
         return {};
     }
     if (f.kind == "axis") return axisOf("axis", out.axis);
+    if (f.kind == "jointorigin") {
+        Mount m;
+        if (const auto why = originOf(f, before, m); !why.empty()) return why;
+        out.plane = m.frame;
+        out.axis = m.frame.Axis();
+        return {};
+    }
     return "This step was made by a newer version.";
 }
 
@@ -403,7 +457,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         if (!problem.empty()) return v.number;
         if (!v.ok()) problem = v.error;
         else if (v.number < low || v.number > high) {
-            static const std::map<std::string, std::string> names = {{"x", "X distance"}, {"y", "Y distance"}, {"z", "Z distance"}, {"turnx", "X angle"}, {"turny", "Y angle"}, {"turnz", "Z angle"}, {"gap", "clearance"}, {"count", "quantity"}, {"count2", "second quantity"}, {"taper", "taper angle"}};
+            static const std::map<std::string, std::string> names = {{"x", "X distance"}, {"y", "Y distance"}, {"z", "Z distance"}, {"turnx", "X angle"}, {"turny", "Y angle"}, {"turnz", "Z angle"}, {"gap", "clearance"}, {"count", "quantity"}, {"count2", "second quantity"}, {"taper", "taper angle"}, {"rise", "pitch"}, {"turns", "number of turns"}, {"groovewidth", "width of the groove"}};
             const auto name = names.find(key);
             problem = format("The %s can be from %g to %g.", name == names.end() ? key : name->second.c_str(), low, high);
         }
@@ -448,6 +502,11 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                 const Step* s = construction(name, count);
                 if (!s) return "The axis that this step used does not exist any more.";
                 axis = s->axis;
+                if (s->isOrigin()) { // it went with its part
+                    Mount m;
+                    if (const auto why = originOf(*s->feature, before, m); !why.empty()) return why;
+                    axis = m.frame.Axis();
+                }
             } else if (name[0] == 'f') {
                 const TopoDS_Face face = findFace(before, name.substr(2), picked[0]->near);
                 if (face.IsNull()) return "The axis of this step does not exist any more.";
@@ -475,6 +534,12 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         }
         if (out.isConstruction()) {
             if (const auto why = construct(f, before, count, axisOf, number, problem, out); !why.empty()) return stop(why);
+            return {before, {}};
+        }
+        if (out.isAssembly()) return assemble(f, before, count, step, out);
+        if (f.kind == "svg") {
+            if (const auto e = placeSvg(f, before, count, out); !e.empty()) return stop(e);
+            out.regions = std::make_shared<const std::vector<Region>>(findRegions(*out.sketch));
             return {before, {}};
         }
         if (f.kind == "sketch") {
@@ -549,6 +614,12 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             }
             return of.empty() ? "Select a face of the body." : "";
         };
+        const auto holds = [&](const std::vector<TopoDS_Face>& of) { // is one of these parts grounded?
+            const auto fixed = grounded(count);
+            for (const auto& face : of) if (!fixed.empty()) for (const auto& k : bodiesAt(before, face)) if (std::find(fixed.begin(), fixed.end(), k) != fixed.end()) return true;
+            return false;
+        };
+        const char* const kGrounded = "This part is grounded. Suppress its Ground step to move it.";
         if (f.kind == "combine") {
             std::vector<TopoDS_Face> target, tools;
             if (const auto why = facesOf("target", target); !why.empty()) return stop(f.with("target").empty() ? "Select the target body." : why);
@@ -645,6 +716,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             }
             std::vector<TopoDS_Face> moving;
             if (const auto why = facesOf("body", moving); !why.empty()) return stop(why);
+            if (holds(moving)) return stop(kGrounded);
             if (!other.IsNull()) {
                 const auto still = bodiesAt(before, other);
                 for (const auto& face : moving) for (const auto& k : bodiesAt(before, face)) if (std::find(still.begin(), still.end(), k) != still.end()) return stop("Both places are on the same part. Select a place on another one.");
@@ -665,6 +737,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                 const gp_Vec by(number("x", -kMaxSize, kMaxSize), number("y", -kMaxSize, kMaxSize), number("z", -kMaxSize, kMaxSize));
                 const gp_Vec turn(number("turnx", -360, 360), number("turny", -360, 360), number("turnz", -360, 360));
                 if (!problem.empty()) return stop(problem);
+                if (f.value("copy") != "1" && holds(of)) return stop(kGrounded);
                 const gp_Pnt at = middleOf(before, of); // the view adds the distances, so that the arrows follow at once
                 out.pulls = {gp_Ax1(at, gp::DX()), gp_Ax1(at, gp::DY()), gp_Ax1(at, gp::DZ())};
                 return move(before, of, by, turn, f.value("copy") == "1", step);
@@ -673,6 +746,9 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             t.nominal = std::atof(f.value("size", "0").c_str());
             t.fine = f.value("pitch") == "fine";
             t.pitch = std::atof(f.value("pitch", "0").c_str()); // otherwise a number; "0" is the coarse one
+            if (f.value("pitch") == "own") t.pitch = number("rise", 0.1, 100);
+            if (f.value("pitch") == "turns") t.turns = number("turns", 1, 200);
+            if (f.value("groove") == "own") t.groove = number("groovewidth", 0.05, 100);
             t.left = f.value("hand") == "left";
             t.otherEnd = f.value("start") == "1";
             t.gap = number("gap", 0, 2);
@@ -695,7 +771,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         Outcome r;
         try { r = run(); } catch (const Standard_Failure&) { r.error = "The geometry kernel could not do this."; }
         if (r.ok()) out.body = together(r.body, apart);
-        else { out.error = r.error; out.sketch = nullptr; out.regions = nullptr; }
+        else { out.error = r.error; out.sketch = nullptr; out.regions = nullptr; out.together.clear(); out.marked.clear(); }
     } else for (const auto& [k, v] : f.values) n[k] = parameters.value(v).number;
     out.label = label(f, count, n);
     if (!called.empty()) out.label += " " + called;
@@ -718,7 +794,7 @@ void Model::computeFrom(size_t first, bool changed) {
         if (old.feature->kind == "body") continue; // its shape came from a file
         if (!changed && old.numbers == numbers(*old.feature)) continue;
         auto next = std::make_shared<const Step>(compute(old.feature, i));
-        changed = changed || !next->body.shape.IsSame(old.body.shape) || next->isSketch() || next->isConstruction();
+        changed = changed || !next->body.shape.IsSame(old.body.shape) || next->isSketch() || next->isConstruction() || next->isAssembly();
         steps[i] = next;
     }
 }
@@ -732,6 +808,16 @@ void Model::restore() {
             const Step now = compute(s->feature, i);
             s->plane = now.plane;
             s->axis = now.axis;
+            s->wide = now.wide;
+            s->high = now.high;
+            s->alpha = now.alpha;
+            s->error = now.error;
+        }
+        if (s->isAssembly()) {
+            const Step now = compute(s->feature, i);
+            s->together = now.together;
+            s->marked = now.marked;
+            s->pose = now.pose;
             s->error = now.error;
         }
         if (s->isSketch()) {

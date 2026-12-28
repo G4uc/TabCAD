@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.IEEErem
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /** The open sketch as the toolbar sees it; the numbers come from sketchState() in jni.cpp. */
@@ -26,15 +28,31 @@ class SketchState(private val n: IntArray) {
     val construction get() = n[7] != 0
     val version get() = n[8]
     val items get() = n[9]
+    /** Points of the shape that is being drawn */
+    val placed get() = n[10]
     val news get() = n[11] != 0
     val selection get() = n[12]
     val pickedAreas get() = n[13]
+    /** The line of Mirror, or 0, and whether taps choose it */
+    val axis get() = n[15]
+    val picksAxis get() = n[16] != 0
+    /** The selected lines: 0 there are none, 1 not all are centerlines, 2 all are */
+    val centred get() = n[17]
     /** The id of the text that is selected, or 0 */
     val text get() = n[14]
     fun same(other: IntArray) = n.contentEquals(other)
 }
-/** Section Analysis: what lies above the plane is not shown; with [flipped] what lies below it. [base] is the place of the plane itself. */
-data class Section(val plane: String, val x: Float, val y: Float, val z: Float, val base: Float, val offset: Float, val flipped: Boolean)
+/**
+ * Section Analysis: a cut across [x], [y], [z], along which the part reaches from [low] to [high]. What is taken away
+ * is the part in [front] of the place [at], or the one behind it.
+ */
+data class Section(val plane: String, val x: Float, val y: Float, val z: Float, val low: Float, val high: Float, val at: Float, val front: Boolean) {
+    /** How much is taken away: from the front, or with a minus from the other side; 0 leaves the part whole. */
+    val depth get() = if (front) high - at else low - at
+    val size get() = high - low
+    fun deep(depth: Float) = if (depth >= 0) copy(at = high - depth, front = true) else copy(at = low - depth, front = false)
+    fun flipped() = copy(front = !front)
+}
 
 /** A dimension waits for its size. */
 class Asking(val id: Int, val text: String)
@@ -64,6 +82,7 @@ class Scene3D {
     var watched = false
     var bodyVisible by mutableStateOf(true); private set
     var gridVisible by mutableStateOf(true); private set
+    var originVisible by mutableStateOf(true); private set
 
     var sketch by mutableStateOf<SketchState?>(null); private set
     /** Changes with everything that is drawn over the view. */
@@ -82,6 +101,12 @@ class Scene3D {
     private var dark = false
     private var endless = true
     private var contrast = false
+    private var colors = IntArray(6) { -1 }
+
+    /** The part is as large on the glass as it really is, until somebody zooms. */
+    var real by mutableStateOf(false); private set
+    private var realHalf = 0f
+    private var pxPerMm = 1f
 
     private val state = FloatArray(8)
     private val handler = Handler(Looper.getMainLooper())
@@ -95,11 +120,14 @@ class Scene3D {
             s.selected > 0 -> if (s.selected == 1) "1 item" else "${s.selected} items"
             s.text != 0 -> "Text"
             s.items == 0 -> "Empty sketch"
-            s.freedoms == 0 -> "Fully constrained"
-            else -> "Under-constrained: ${s.freedoms}"
+            s.freedoms == 0 -> if (treeStyle) "Fully Defined" else "Fully constrained"
+            else -> if (treeStyle) "Under Defined" else "Under-constrained: ${s.freedoms}"
         }
     } ?: describe(selected)
 
+    /** The pen draws a box around what it selects */
+    var boxing by mutableStateOf(false)
+        private set
     fun perform(change: Int) {
         if (change and Native.LATER != 0) { handler.removeCallbacks(later); handler.postDelayed(later, Native.viewLaterDelay(handle).toLong()) }
         if (change and Native.HOLDING != 0) { Native.viewHolding(handle).let { holding = it != 0; assumed = it == 2 }; trace("holding $holding"); onHolding() }
@@ -109,10 +137,16 @@ class Scene3D {
             trace("selection ${describe(selected)}")
             onSelect(selected)
         }
-        if (change and Native.DRAWING != 0) updateSketch()
+        if (change and Native.DRAWING != 0) {
+            updateSketch()
+            val now = Native.viewBoxing(handle)
+            if (now || boxing) ++drawing
+            boxing = now
+        }
         if (change and (Native.REDRAW or Native.MENU) == 0) return
         Native.viewState(handle, state)
         yaw = state[0]
+        if (real && state[2] != realHalf) { real = false; trace("real size off") }
         pitch = state[1]
         if (change and Native.MENU != 0) menuAt = Offset(state[6], state[7])
         if (change and Native.REDRAW != 0) { surface?.requestRender(); if (watched) ++frame }
@@ -127,14 +161,48 @@ class Scene3D {
     fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
     fun zoom(factor: Float) = perform(Native.viewZoom(handle, factor))
+    fun showReal(pxPerMm: Float, centre: Boolean = true) {
+        val v = surface ?: return
+        turn?.cancel()
+        real = false
+        this.pxPerMm = pxPerMm
+        perform(Native.viewRealSize(handle, v.resources.scaledDensity() / pxPerMm, centre))
+        realHalf = state[2]
+        real = true
+        trace("real size ${v.height / (2 * realHalf)} px per mm")
+    }
+    fun fits(pxPerMm: Float): Boolean { val (w, h, roomW, roomH) = room(pxPerMm); return w <= roomW && h <= roomH }
+    /** The view or the calibration has changed: the part keeps its real size where there is still room for it. */
+    fun keepReal(pxPerMm: Float, centre: Boolean = true) {
+        if (!real) return
+        if (fits(pxPerMm)) showReal(pxPerMm, centre) else { real = false; trace("real size has no room"); fit() }
+    }
+    /** What the part takes from here and what the view has room for, in mm: width, height, width, height */
+    fun room(pxPerMm: Float): List<Float> {
+        val e = towardsEye()
+        val y = Math.toRadians(yaw.toDouble())
+        val rx = -sin(y).toFloat()
+        val ry = cos(y).toFloat()
+        val across = reach(rx, ry, 0f)
+        val up = reach(-e[2] * ry, e[2] * rx, e[0] * ry - e[1] * rx)
+        return listOf(across.endInclusive - across.start, up.endInclusive - up.start, (surface?.width ?: 0) / pxPerMm, (surface?.height ?: 0) / pxPerMm)
+    }
     fun orbit(dx: Float, dy: Float) { turn?.cancel(); perform(Native.viewOrbit(handle, dx, dy)) }
     fun clearSelection() = perform(Native.viewClearSelection(handle))
     fun select(ids: List<Int>, others: List<Int> = emptyList()) = perform(Native.viewSelect(handle, ids.toIntArray(), others.toIntArray()))
-    /** A command that takes areas may take one a second time. */
-    fun pickable(kinds: Int, adding: Boolean = false) = Native.viewPickable(handle, if (kinds != Native.ANYTHING && kinds and Native.AREAS != 0) kinds or Native.USED else kinds, adding)
+    /** A command that takes areas may take one a second time. With [boxes] the pen selects all that is in the box it draws. */
+    fun pickable(kinds: Int, adding: Boolean = false, boxes: Boolean = adding) = Native.viewPickable(handle, if (kinds != Native.ANYTHING && kinds and Native.AREAS != 0) kinds or Native.USED else kinds, adding, boxes)
+    /** Then only the pen selects lines, and a finger faces and areas */
+    fun setPenMode(on: Boolean) = Native.viewPenMode(handle, on)
     fun setLeftHanded(left: Boolean) = Native.viewHand(handle, left)
     fun touched() { turn?.cancel() }
-    fun firstSize() { if (!sized) { sized = true; fit() } }
+    /** The view has another size, as when the tablet is turned: what is drawn over it finds its new place. */
+    fun resized() {
+        if (!sized) { sized = true; fit() }
+        keepReal(pxPerMm, false)
+        ++drawing
+        redraw()
+    }
 
     fun turnTo(toYaw: Float, toPitch: Float) {
         turn?.cancel()
@@ -154,10 +222,11 @@ class Scene3D {
     /** Opens the marking menu in the middle, for those who have no pen button. */
     fun openMenu() { surface?.let { val d = it.resources.scaledDensity(); menuAt = Offset(it.width / d / 2, it.height / d / 2) } }
 
-    fun setStyle(dark: Boolean, endless: Boolean, contrast: Boolean) { this.dark = dark; this.endless = endless; this.contrast = contrast; restyle() }
+    fun setStyle(dark: Boolean, look: Look) { this.dark = dark; endless = look.endlessGrid; contrast = look.contrast; colors = look.viewColors(dark); restyle() }
     fun toggleGrid() { gridVisible = !gridVisible; restyle() }
+    fun toggleOrigin() { originVisible = !originVisible; restyle() }
     fun toggleBody() { clearSelection(); bodyVisible = !bodyVisible; restyle() }
-    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast))
+    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast, originVisible, colors))
 
     /** The Render mode, or null for the usual view */
     fun setStudio(s: Studio?) {
@@ -167,15 +236,26 @@ class Scene3D {
     fun redraw() = perform(Native.REDRAW)
 
     fun setSection(s: Section?) {
-        val side = if (s?.flipped == true) -1 else 1
-        perform(if (s == null) Native.viewSection(handle, false, 0f, 0f, 1f, 0f) else Native.viewSection(handle, true, s.x * side, s.y * side, s.z * side, (s.base + s.offset) * side))
-        trace("section ${if (s == null) "off" else "${s.plane} ${s.offset} flipped ${s.flipped}"}")
+        val side = if (s?.front == false) -1 else 1
+        perform(if (s == null) Native.viewSection(handle, false, 0f, 0f, 1f, 0f) else Native.viewSection(handle, true, s.x * side, s.y * side, s.z * side, s.at * side))
+        trace("section ${if (s == null) "off" else "${s.plane} ${Format.number(s.depth.toDouble())} of ${Format.number(s.size.toDouble())}"}")
     }
-    /** The first and the last offset at which the section still meets the part */
-    fun reach(s: Section): ClosedFloatingPointRange<Float> {
+    /** From where to where the part reaches in this direction */
+    fun reach(x: Float, y: Float, z: Float): ClosedFloatingPointRange<Float> {
         val ends = FloatArray(2)
-        Native.viewExtent(handle, s.x, s.y, s.z, ends)
-        return ends[0] - s.base..ends[1] - s.base
+        Native.viewExtent(handle, x, y, z, ends)
+        return ends[0]..maxOf(ends[0], ends[1])
+    }
+    /** Turns the view when the cut could not be seen from here. */
+    fun faceCut(s: Section) {
+        val side = if (s.front) 1 else -1
+        val n = floatArrayOf(s.x * side, s.y * side, s.z * side)
+        val e = towardsEye()
+        val towards = n[0] * e[0] + n[1] * e[1] + n[2] * e[2]
+        if (towards > 0.08f) return
+        for (i in 0..2) e[i] += n[i] * (if (towards > -0.4f) 0.5f - 2 * towards else -2 * towards) // as in a mirror
+        val flat = hypot(e[0], e[1])
+        turnTo(if (flat < 1e-3f) yaw else Math.toDegrees(atan2(e[1].toDouble(), e[0].toDouble())).toFloat(), Math.toDegrees(atan2(e[2].toDouble(), flat.toDouble())).toFloat())
     }
     /** From the part towards the eye */
     fun towardsEye(): FloatArray {
@@ -192,6 +272,7 @@ class Scene3D {
         this.sketch = null
         sketchOpen = true
         bodiesInSketch = false
+        rubber = 0.0
         perform(Native.viewOpenSketch(handle, sketch, fingerDraws))
     }
     fun closeSketch() {
@@ -215,14 +296,19 @@ class Scene3D {
     fun replaceDrawing(text: String) { Native.sketchReplace(handle, text); updateSketch() }
     fun useTool(tool: Int) { project(false); Native.sketchTool(handle, tool, 0); updateSketch() }
     fun constrain(rule: Int): String? { project(false); return Native.sketchConstrain(handle, rule).also { updateSketch() } }
-    fun sketchDo(what: Int, value: Double = 0.0) { Native.sketchDo(handle, what, value); updateSketch() }
+    /** The width of the eraser that was chosen, 0 = the tip draws */
+    var rubber = 0.0; private set
+    fun sketchDo(what: Int, value: Double = 0.0) { if (what == Native.SKETCH_ERASER) rubber = value; Native.sketchDo(handle, what, value); updateSketch() }
     /** Sizes that the next shapes get; an empty one is left to the pen. */
     fun setSizes(first: String, second: String): String? = Native.sketchSizes(handle, first, second).also { updateSketch() }
     fun words(): Words? = Native.sketchWords(handle)?.split('\n', limit = 6)?.let { Words(it[5], it[0], it[1].toInt(), it[2] == "1", it[3], it[4]) }
     /** Changes the selected text, or the one that is drawn next. */
     fun setWords(w: Words): String? {
         if (w.text.isBlank()) return null
-        val error = Native.sketchSetWords(handle, w.text, w.font, w.style, w.centred, w.height, w.angle, Letters.outline(w.text, w.font, w.style))
+        val outline = Letters.outline(w.text, w.font, w.style)
+        // Without its font a text keeps its letters, and only its size and place can change.
+        if (outline == null && words()?.let { it.text == w.text && it.font == w.font && it.style == w.style } != true) return "The font ${Letters.name(w.font)} is not on this device. Choose another one, or add it."
+        val error = Native.sketchSetWords(handle, w.text, w.font, w.style, w.centred, w.height, w.angle, outline ?: FloatArray(0))
         updateSketch()
         trace("text ${w.text.length} ${w.font} ${w.style} ${w.height} ${w.angle}: ${error ?: "fine"}")
         return error
@@ -238,16 +324,16 @@ class Scene3D {
         if (projecting == on) return
         projecting = on
         if (on) { Native.sketchTool(handle, 0, 0); updateSketch() }
-        hint = if (on) "Tap edges of the body" else Native.sketchHint(handle)
+        hint = if (on) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
         Native.viewPicking(handle, on)
         redraw() // the bodies come and go
-        pickable(if (on) Native.EDGES else Native.ANYTHING)
+        pickable(if (on) Native.EDGES else Native.ANYTHING, boxes = true)
         select(emptyList())
     }
     private fun updateSketch() {
         if (!sketchOpen) return
         ++drawing
-        hint = if (projecting) "Tap edges of the body" else Native.sketchHint(handle)
+        hint = if (projecting) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
         val now = Native.sketchState(handle)
         val before = sketch
         if (before?.same(now) == true) return

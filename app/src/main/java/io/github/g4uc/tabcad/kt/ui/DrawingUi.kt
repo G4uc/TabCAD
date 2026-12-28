@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.g4uc.tabcad.kt.Choice
@@ -62,39 +63,6 @@ import io.github.g4uc.tabcad.kt.Sheet
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
-
-// The numbers of Side in core/drawing/Drawing.h
-private const val FRONT = 0
-private const val TOP = 1
-private const val BOTTOM = 4
-private const val ISO = 6
-private val VIEWS = listOf(FRONT to "Front", TOP to "Top", 2 to "Left", 3 to "Right", BOTTOM to "Bottom", 5 to "Back", ISO to "Iso")
-
-/** The toolbar while a drawing is shown */
-@Composable
-fun DrawingRibbon(work: Workspace, sheet: Sheet, actions: Actions, modifier: Modifier) {
-    val paper = sheet.paper
-    val free = paper != null && !sheet.part.busy
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Group("ANNOTATE") {
-            RibbonTool("select", "Select", { sheet.dimensioning = false; work.draw("clear") }, free, !sheet.dimensioning, 50.dp)
-            RibbonTool("dimension", "Dimension", { sheet.dimensioning = true; work.draw("clear") }, free, sheet.dimensioning, 50.dp)
-            RibbonTool("block", "Overall", { work.draw("overall ${if (paper?.overall == true) 0 else 1}") }, free, paper?.overall == true, 50.dp)
-            RibbonTool("delete", "Delete", { work.draw("delete") }, free && paper != null && (paper.view >= 0 || paper.dimension >= 0), width = 50.dp)
-        }
-        Divider()
-        Group("VIEWS") {
-            for ((side, name) in VIEWS) RibbonTool("cube", name, { work.draw("view $side") }, free && (paper?.views != setOf(side)), paper != null && side in paper.views, 50.dp)
-            RibbonTool("fit", "Arrange", { work.draw("arrange") }, free, width = 50.dp)
-        }
-        Divider()
-        Group("OUTPUT") {
-            RibbonTool("paper", "PDF", { actions.export(sheet.part, Output.Pdf) }, free, width = 50.dp)
-            RibbonTool("paper", "DXF", { actions.export(sheet.part, Output.Dxf) }, free, width = 50.dp)
-            RibbonTool("share", "Share PDF", { actions.share(sheet.part, Output.Pdf) }, free, width = 50.dp)
-        }
-    }
-}
 
 /** The paper in place of the 3D view: the pen selects and moves what is on it, fingers move the paper. Without the pen mode a pen moves it too. */
 @Composable
@@ -201,20 +169,20 @@ fun BoxScope.DrawingView(work: Workspace, sheet: Sheet, settings: Settings) {
             canvas.restore()
             moving?.let { (h, by) ->
                 val box = paper.held.first { it.dimension == h.dimension && it.id == h.id }.area // of the number or the view
-                drawRect(Color(0xFF0B84E8), at + Offset(box.left + by.x, box.top + by.y) * k, Size(box.width(), box.height()) * k, style = Stroke(2.dp.toPx()))
+                drawRect(c.mark, at + Offset(box.left + by.x, box.top + by.y) * k, Size(box.width(), box.height()) * k, style = Stroke(2.dp.toPx()))
             }
             val over = edge
-            if (over != null) drawPath(androidx.compose.ui.graphics.Path().apply { for (i in over.indices step 2) { val q = at + Offset(over[i], paper.height - over[i + 1]) * k; if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }, Color(0xFF38ABDF), style = Stroke(4.dp.toPx()))
+            if (over != null) drawPath(androidx.compose.ui.graphics.Path().apply { for (i in over.indices step 2) { val q = at + Offset(over[i], paper.height - over[i + 1]) * k; if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) } }, c.mark, style = Stroke(4.dp.toPx()))
             else hover?.let { (q, reach) -> paper.at(q.x, paper.height - q.y, reach)?.takeIf { it.dimension || !sheet.dimensioning } }?.let { h ->
                 val box = paper.held.first { it.dimension == h.dimension && it.id == h.id }.area
-                drawRect(Color(0x9038ABDF), at + Offset(box.left, box.top) * k, Size(box.width(), box.height()) * k, style = Stroke(1.5.dp.toPx()))
+                drawRect(c.mark.copy(alpha = 0.56f), at + Offset(box.left, box.top) * k, Size(box.width(), box.height()) * k, style = Stroke(1.5.dp.toPx()))
             }
         }
     }
     if (paper == null) return
     val hint = if (!sheet.dimensioning) "" else when (paper.picks) { 0 -> "Tap an edge or circle"; 1 -> "Tap a free place for the number, or a second edge"; else -> "Tap a free place for the number" }
     if (hint.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) { Label(hint, Modifier.padding(12.dp, 8.dp)) }
-    SideWindow(place, 8.dp) { SheetPanel(work, sheet, paper, Modifier.aboveKeyboard()) }
+    SideWindow(place, 8.dp) { SheetPanel(work, sheet, paper, settings, Modifier.aboveKeyboard()) }
     Panel(Modifier.align(Alignment.BottomStart).padding(8.dp)) { // the title block is on the right
         Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
             IconButton("fit", "Fit", { zoom = 1f; pan = Offset.Zero })
@@ -230,8 +198,16 @@ private val SCALE = Choice("scale", "Scale", listOf("0" to "Automatic", "10" to 
 private val METHOD = Choice("first", "Projection", listOf("1" to "First Angle", "0" to "Third Angle"))
 
 @Composable
-private fun SheetPanel(work: Workspace, sheet: Sheet, paper: Paper, modifier: Modifier) {
+private fun SheetPanel(work: Workspace, sheet: Sheet, paper: Paper, settings: Settings, modifier: Modifier) {
     val c = LocalPalette.current
+    var adding by remember { mutableStateOf(false) }
+    var changed by remember { mutableStateOf(false) }
+    fun change(command: String) { changed = true; work.draw(command) }
+    LaunchedEffect(paper) { // the next drawing begins with the same fields and people
+        if (!changed) return@LaunchedEffect
+        changed = false
+        settings.titleBlock = "block ${paper.block.joinToString(" ")}" + KEPT.filter { paper[it].isNotEmpty() }.joinToString("") { "\n$it ${paper[it]}" }
+    }
     Panel(modifier.width(270.dp)) {
         Heading("SHEET")
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
@@ -240,18 +216,41 @@ private fun SheetPanel(work: Workspace, sheet: Sheet, paper: Paper, modifier: Mo
             Toggle("Hidden edges", paper.hidden) { work.draw("hidden ${if (paper.hidden) 0 else 1}") }
             Toggle("Tangent edges", paper.tangent) { work.draw("tangent ${if (paper.tangent) 0 else 1}") }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            for ((name, title) in FIELDS) key(name, paper[name]) {
-                var text by remember { mutableStateOf(paper[name]) }
-                fun done() { if (text.trim() != paper[name]) work.draw("$name ${text.trim()}") }
-                Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(title, Modifier.width(76.dp))
-                    TextBox(text, { text = it }, title, Modifier.weight(1f), "", ::done, ::done, letters = true)
+            Label("TITLE BLOCK", Modifier.padding(start = 12.dp, top = 10.dp), 11, c.dim, bold = true)
+            for (f in FIELDS) if (f.key in paper.block) key(f.key, paper[f.key]) {
+                var text by remember { mutableStateOf(paper[f.key]) }
+                fun done() { if (text.trim() != paper[f.key]) change("${f.key} ${text.trim()}") }
+                Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label(f.title, Modifier.width(84.dp).padding(end = 4.dp), 12, lines = 2)
+                    if (f.made) Label("Fills itself in", Modifier.weight(1f).padding(start = 8.dp), 12, c.dim)
+                    else TextBox(text, { text = it }, f.title, Modifier.weight(1f), "", ::done, ::done, letters = true)
+                    IconButton("close", "Take ${f.title} away", { change("remove ${f.key}") }, size = 32.dp)
                 }
             }
+            Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.weight(1f)) {
+                    DialogButton("Add Field…", { adding = true }, Modifier.fillMaxWidth(), enabled = paper.block.size < FIELDS.size)
+                    MenuPopup(adding, { adding = false }) {
+                        for (f in FIELDS.filter { it.key !in paper.block }.sortedBy { it.title }) MenuItem(if (f.needed) "${f.title}  (EU standard)" else f.title) { adding = false; change("add ${f.key}") }
+                    }
+                }
+                DialogButton("EU Standard", { change("standard") }, Modifier.weight(1f))
+            }
+            val missing = FIELDS.filter { it.needed && (it.key !in paper.block || paper[it.key].isEmpty()) }
+            Label(if (missing.isEmpty()) "Everything that EN ISO 7200 wants is there." else "EN ISO 7200 also wants: ${missing.joinToString { it.title.lowercase() }}.", Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 4)
         }
     }
 }
-private val FIELDS = listOf("title" to "Title", "author" to "Drawn by", "date" to "Date", "material" to "Material")
+/** A field of the title block: [needed] by EN ISO 7200, or [made] by the drawing itself. The same keys are in core/drawing/Drawing.cpp. */
+private class BlockField(val key: String, val title: String, val needed: Boolean = false, val made: Boolean = false)
+private val FIELDS = listOf(
+    BlockField("title", "Title", true), BlockField("subtitle", "Supplementary title"), BlockField("number", "Identification number", true), BlockField("revision", "Revision"),
+    BlockField("owner", "Legal owner", true), BlockField("author", "Created by", true), BlockField("approved", "Approved by", true), BlockField("date", "Date of issue", true),
+    BlockField("page", "Sheet", true), BlockField("language", "Language"), BlockField("type", "Document type", true), BlockField("status", "Document status"),
+    BlockField("class", "Classification"), BlockField("department", "Responsible department"), BlockField("reference", "Technical reference"), BlockField("material", "Material"),
+    BlockField("tolerance", "General tolerances"), BlockField("surface", "Surface texture"), BlockField("mass", "Mass"),
+    BlockField("scale", "Scale", made = true), BlockField("projection", "Projection", made = true), BlockField("units", "Units", made = true), BlockField("paper", "Paper size", made = true))
+private val KEPT = listOf("owner", "author", "approved", "department", "reference", "language", "tolerance")
 
 /** Files for 3D printing, with a look at what the printer will get */
 @Composable
@@ -270,6 +269,7 @@ fun ExportWindow(work: Workspace, actions: Actions) {
     LaunchedEffect(check) { slow = false; if (check == null) { delay(4000); slow = true } }
     val called = Library.clean(name).ifEmpty { part.name }
     ScaledDialog(close) {
+        val keyboard = LocalSoftwareKeyboardController.current
         Column(Modifier.widthIn(max = 480.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label("3D Print", Modifier.weight(1f), 17, bold = true)
@@ -279,7 +279,7 @@ fun ExportWindow(work: Workspace, actions: Actions) {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Label("Name", Modifier.width(96.dp), 14)
-                    TextBox(name, { name = it.take(80) }, "Model name", Modifier.weight(1f), "Name", {}, {}, letters = true)
+                    TextBox(name, { name = it.take(80) }, "Model name", Modifier.weight(1f), "Name", {}, { keyboard?.hide() }, letters = true) // it covers the buttons; without the focus this only field of the window would get it again
                 }
                 Switcher("Format", Output.PRINT.map { it to it.title }, output) { output = it }
                 if (!part.isMesh) Switcher("Quality", listOf(0 to "Coarse", 1 to "Medium", 2 to "Fine"), quality) { quality = it }

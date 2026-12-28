@@ -1,5 +1,18 @@
 package io.github.g4uc.tabcad.kt.ui
 
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,8 +77,8 @@ import kotlinx.coroutines.delay
 val Rounded = RoundedCornerShape(4.dp)
 
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start) {
-    BasicText(text, modifier, TextStyle(color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, textAlign = align),
+fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null) {
+    BasicText(text, modifier, TextStyle(color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontFamily = font, textAlign = align),
         overflow = TextOverflow.Ellipsis, maxLines = lines)
 }
 
@@ -71,14 +86,14 @@ fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Co
 @Composable
 fun Pressable(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, lit: Boolean = false, hint: String? = null,
-    idle: Color = Color.Transparent, border: Color = Color.Transparent, content: @Composable BoxScope.() -> Unit,
+    idle: Color = Color.Transparent, border: Color = Color.Transparent, shape: Shape = Rounded, content: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalPalette.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
     Box(
-        modifier.background(if (pressed) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, Rounded).border(1.dp, border, Rounded)
+        modifier.background(if (pressed) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, shape).border(1.dp, border, shape)
             .hoverable(source).clickable(source, null, enabled, role = Role.Button, onClick = onClick)
             .then(if (hint != null) Modifier.semantics { contentDescription = hint } else Modifier),
         Alignment.Center,
@@ -90,7 +105,7 @@ fun Pressable(
 
 /** Name of a control while the pen or mouse rests above it. */
 @Composable
-private fun Hint(text: String, near: Boolean) {
+internal fun Hint(text: String, near: Boolean) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(near) { visible = false; if (near) { delay(600); visible = true } }
     if (!visible) return
@@ -164,37 +179,89 @@ fun ScaledDialog(onClose: () -> Unit, properties: DialogProperties = DialogPrope
 }
 
 /** Floating panel over the 3D view; touches on it never reach the model. */
+/** In the pane of the layout with the tree a window has no frame of its own. */
+val LocalDocked = compositionLocalOf { false }
+
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalPalette.current
-    Column(modifier.shadow(2.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded).pointerInput(Unit) {}, content = content)
+    val frame = if (LocalDocked.current) Modifier.background(c.panel) else Modifier.shadow(2.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded)
+    Column(modifier.then(frame).pointerInput(Unit) {}, content = content)
 }
 
+private val MenuShape = RoundedCornerShape(14.dp)
+private val RowShape = RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp) // the stripe of a chosen row stands at the straight side
+private val MENU_ROOM = 12.dp // around a menu, for its shadow
+
+/** Below its button, or above it when there is no room below. */
+private class MenuPlace(private val drop: Int, private val room: Int, private val onSide: (Boolean) -> Unit) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val below = anchorBounds.top + drop - room
+        val above = anchorBounds.top - popupContentSize.height + room / 2
+        val up = below + popupContentSize.height - room > windowSize.height && above + room >= 0
+        onSide(up)
+        val x = anchorBounds.left - room
+        return IntOffset(x.coerceAtMost(windowSize.width - popupContentSize.width + room).coerceAtLeast(-room),
+            if (up) above else below.coerceAtMost(windowSize.height - popupContentSize.height + room).coerceAtLeast(-room))
+    }
+}
+
+/** [drop] is the way from the top of the button to the menu. */
 @Composable
-fun MenuPopup(open: Boolean, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun MenuPopup(open: Boolean, onClose: () -> Unit, drop: Dp = 40.dp, content: @Composable ColumnScope.() -> Unit) {
     if (!open) return
     val c = LocalPalette.current
-    val drop = with(LocalDensity.current) { 42.dp.roundToPx() }
     val density = LocalDensity.current
-    Popup(Alignment.TopStart, IntOffset(0, drop), onClose, PopupProperties(focusable = true)) {
+    var up by remember { mutableStateOf(false) }
+    val place = remember(density, drop) { with(density) { MenuPlace(drop.roundToPx(), MENU_ROOM.roundToPx()) { up = it } } }
+    Popup(place, onClose, PopupProperties(focusable = true)) {
         Scaled(density) {
+            val shown = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, tween(130)) }
             Column(
-                Modifier.shadow(6.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded).width(250.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                Modifier.padding(MENU_ROOM).graphicsLayer {
+                    alpha = shown.value
+                    scaleX = 0.95f + 0.05f * shown.value
+                    scaleY = scaleX
+                    transformOrigin = TransformOrigin(0f, if (up) 1f else 0f)
+                }.shadow(8.dp, MenuShape).background(c.panel, MenuShape).border(1.dp, c.line, MenuShape).width(250.dp).verticalScroll(rememberScrollState()).padding(top = 5.dp, end = 5.dp, bottom = 5.dp),
                 content = content)
         }
     }
 }
 
+/** A row of a menu; the chosen one has a stripe at its left. */
 @Composable
-fun MenuItem(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun MenuRow(onClick: () -> Unit, enabled: Boolean = true, picked: Boolean = false, tall: Boolean = false, hint: String? = null, content: @Composable BoxScope.() -> Unit) {
     val c = LocalPalette.current
-    Pressable(onClick, Modifier.fillMaxWidth().height(44.dp), enabled) {
-        Label(text, Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp), 14, if (enabled) c.text else c.off)
+    val low = LocalConfiguration.current.screenHeightDp < 480 // a phone on its side
+    val tint = if (!picked) Color.Transparent else if (c.contrast) c.hover else c.accent.copy(alpha = 0.13f)
+    Pressable(onClick, Modifier.fillMaxWidth().height((if (low) 38 else 44).dp + if (tall) 8.dp else 0.dp).semantics { selected = picked }, enabled, hint = hint, idle = tint, shape = RowShape) {
+        if (picked) Spacer(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(c.accent))
+        content()
     }
 }
 
 @Composable
-fun MenuLine() = Spacer(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(LocalPalette.current.line))
+fun MenuItem(text: String, enabled: Boolean = true, onClick: () -> Unit) = PictureItem(text, enabled, null, onClick = onClick)
+
+/** The same with a picture in front. [note] says more about the chosen one and takes no room in the others; [danger] is for what takes something away. */
+@Composable
+fun PictureItem(text: String, enabled: Boolean, glyph: String?, picked: Boolean = false, note: String? = null, danger: Boolean = false, onClick: () -> Unit) {
+    val c = LocalPalette.current
+    val more = note?.takeIf { picked }
+    val ink = if (!enabled) c.off else if (danger) c.warning else c.text
+    MenuRow(onClick, enabled, picked, more != null) {
+        if (glyph != null) Glyph(glyph, ink, if (!enabled) c.off else if (danger) c.warning else c.accent, 21.dp, Modifier.align(Alignment.CenterStart).padding(start = 13.dp))
+        Column(Modifier.align(Alignment.CenterStart).padding(start = if (glyph != null) 44.dp else 14.dp, end = 10.dp)) {
+            Label(text, size = 14, color = ink, bold = picked)
+            if (more != null) Label(more, Modifier.clearAndSetSemantics {}, 12, if (c.contrast) c.text else c.dim) // the name of the row stays its own
+        }
+    }
+}
+
+@Composable
+fun MenuLine() = Spacer(Modifier.fillMaxWidth().padding(start = 14.dp, end = 9.dp, top = 4.dp, bottom = 4.dp).height(1.dp).background(LocalPalette.current.line))
 
 @Composable
 fun MessageBox(text: String, onClose: () -> Unit, buttons: @Composable () -> Unit) {

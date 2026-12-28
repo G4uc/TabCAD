@@ -5,14 +5,18 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.SystemClock
 import android.os.Build
+import android.os.Process
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
 import android.system.Os
 import android.system.OsConstants
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -40,10 +44,11 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** One step of the timeline. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val error: String, val label: String) {
+/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, val error: String, val label: String) {
     val isSketch get() = kind == Kind.Sketch.id
     val isConstruction get() = Kind.of(kind)?.constructs == true
+    val isJoint get() = kind == Kind.Joint.id || kind == Kind.AsBuilt.id
 }
 /** A line of the browser. [step] is where a sketch, plane or axis is in the timeline. */
 class BrowserItem(val kind: String, val id: String, val depth: Int, val visible: Boolean, val step: Int, val paint: String, val name: String)
@@ -51,6 +56,42 @@ class BrowserItem(val kind: String, val id: String, val depth: Int, val visible:
 class Measured(answer: Array<String>) {
     val rows = answer.filter { !it.startsWith("@") }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
     val lines = answer.filter { it.startsWith("@") }.map { it.drop(2).split(' ').map(String::toDouble).toDoubleArray() }
+}
+/** One motion of a joint. */
+class JointMove(val key: String, val name: String, val value: Double, val low: Double, val high: Double) { val angle get() = key.startsWith("turn") }
+/** A joint that moves; [leader] is the step of the joint that its first motion follows, or -1. */
+class JointInfo(row: String) {
+    private val words = row.split('\t')
+    val step = words[0].toInt()
+    val label = words[1]
+    val leader = words[2].toInt()
+    /** How far the leader and this one go while they are linked */
+    val link = words.takeLast(2)
+    val moves = words.drop(3).dropLast(2).chunked(5).map { JointMove(it[0], it[1], it[2].toDouble(), it[3].toDouble(), it[4].toDouble()) }
+    val free get() = if (leader >= 0) moves.drop(1) else moves
+}
+/** An open window of the Assemble tab: [tool] is DriveJoints, MotionLink, Interference, PartsList or ExplodedView. */
+class Bench(val tool: Command) {
+    var ready by mutableStateOf(false)
+    var joints by mutableStateOf(emptyList<JointInfo>())
+    /** Steps of the chosen joints */
+    var first by mutableIntStateOf(-1)
+    var second by mutableIntStateOf(-1)
+    val joint get() = joints.firstOrNull { it.step == first }
+    /** What was entered for the motions, by key */
+    val values = mutableStateMapOf<String, String>()
+    var error by mutableStateOf<String?>(null)
+    var contact by mutableStateOf(false)
+    var a by mutableStateOf("1")
+    var b by mutableStateOf("1")
+    /** Shows how far two joints go that are linked already. */
+    fun readLink() {
+        val one = joint ?: return
+        val two = joints.firstOrNull { it.step == second } ?: return
+        if (two.leader == one.step) { a = two.link[0]; b = two.link[1] } else if (one.leader == two.step) { a = one.link[1]; b = one.link[0] }
+    }
+    var rows by mutableStateOf(emptyList<List<String>>())
+    var apart by mutableFloatStateOf(0f)
 }
 class ParameterInfo(val name: String, val text: String, val value: String) { val wrong get() = value.startsWith("!") }
 
@@ -74,6 +115,8 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     var sheet: Sheet? = null
     /** The same for its Render mode */
     var studio: Studio? = null
+    /** The picture that was opened last, also when its tab is closed */
+    var picture: Picture? = null
     var parameters by mutableStateOf(emptyList<ParameterInfo>())
     var message by mutableStateOf("")
         private set
@@ -98,6 +141,8 @@ class FreePen {
 class FileWindow(val part: Part?, val output: Output? = null, val quality: Int = 1, val thenClose: Boolean = false, val name: String = part?.name.orEmpty(), val inserts: Boolean = false, val step: Int = -1) {
     val saves get() = part != null
     val extension get() = output?.extension ?: PART_EXTENSION
+    /** Null = Documents/TabCAD */
+    var place by mutableStateOf<Place?>(null)
 }
 const val PART_EXTENSION = ".tabcad"
 /** What can be opened */
@@ -107,14 +152,15 @@ val READABLE = listOf(PART_EXTENSION, ".stl", ".obj", ".3mf", ".brep")
 class Preview(val error: String? = null, val searching: Boolean = false, val largest: Double? = null) { val failed get() = error != null }
 
 /** The part whose sketch is open. [step] is the edited one, or -1; [version] is the drawing it began with. */
-class SketchSession(val part: Part, val step: Int) { var version = -1; var finishing = false }
+/** [on]: the plane and the offset that a new sketch was begun with */
+class SketchSession(val part: Part, val step: Int, val on: Form? = null) { var version = -1; var finishing = false }
 
 class Recent(val uri: Uri, val name: String)
 
 /** Files that other programs read. [kind] is that of Native.write(), except for PDF, which Android writes. */
 enum class Output(val title: String, val extension: String, val kind: Int, val type: String) {
     ThreeMf("3MF", ".3mf", Native.THREE_MF, "model/3mf"), Stl("STL", ".stl", Native.STL, "model/stl"), Obj("OBJ", ".obj", Native.OBJ, "model/obj"),
-    Pdf("PDF", ".pdf", -1, "application/pdf"), Dxf("DXF", ".dxf", Native.DXF, "image/vnd.dxf");
+    Pdf("PDF", ".pdf", -1, "application/pdf"), Dxf("DXF", ".dxf", Native.DXF, "image/vnd.dxf"), Csv("CSV", ".csv", Native.CSV, "text/csv");
     companion object { const val PDF = -1; val PRINT = listOf(ThreeMf, Stl, Obj) }
 }
 /** What a 3D printer will get; [open] edges have a hole beside them. */
@@ -145,16 +191,28 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** The Render mode is on. */
     var studio by mutableStateOf<Studio?>(null)
         private set
+    /** The Picture tab, in place of the 3D view */
+    var picture by mutableStateOf<Picture?>(null)
+        private set
     var exportOpen by mutableStateOf(false)
     var files by mutableStateOf<FileWindow?>(null)
     var preview by mutableStateOf(Preview())
         private set
     /** Where the arrow of the open command starts, and its direction */
     var pull by mutableStateOf<DoubleArray?>(null)
+    /** An arrow is held. A part that takes long to make then shows only the pulled shape; letting go makes the whole. */
+    var pulling = false
+        set(on) { if (field == on) return; field = on; if (!on && form != null) showPreview() }
+    private var longest = 0L // of the exact previews of the open command, in ms
     /** The window of Section Analysis is open; the section itself belongs to the part. */
     var sectioning by mutableStateOf(false); private set
     /** The window of Measure is open. */
     var measuring by mutableStateOf(false); private set
+    /** The toolbar is the one for putting parts together. */
+    var assembling by mutableStateOf(false)
+    var bench by mutableStateOf<Bench?>(null); private set
+    private var benchJob: Job? = null
+    private var benchWanted = false
     var measured by mutableStateOf<Measured?>(null); private set
     private var measureJob: Job? = null
         private set
@@ -164,7 +222,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     val recent = mutableStateListOf<Recent>()
 
     private val scope = MainScope()
-    private val kernel = Executors.newSingleThreadExecutor { Thread(null, it, "kernel", 16L shl 20) }.asCoroutineDispatcher()
+    private val kernel = Executors.newSingleThreadExecutor { Thread(null, { Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT + 4 * Process.THREAD_PRIORITY_LESS_FAVORABLE); it.run() }, "kernel", 16L shl 20) }.asCoroutineDispatcher()
     private val sessionDir = File(context.filesDir, "session")
     private val asideDir = File(context.filesDir, "session-damaged")
     private val sessionFile = File(context.filesDir, "session.json")
@@ -175,8 +233,12 @@ class Workspace(private val context: Context, private val settings: Settings) {
     val freePen = FreePen()
     /** The type of each shape in the sketch that was used last */
     val ways = mutableStateMapOf<Int, Int>()
+    /** Of Offset: a copy on one side, on both with a distance for each, or on both with the same one */
+    var copies by mutableStateOf(0)
     /** The next text of a sketch */
     var words by mutableStateOf(Words())
+    /** The font that was just added, for the text whose window is open */
+    var newFont by mutableStateOf<String?>(null)
     private var previewJob: Job? = null
     private var limitJob: Job? = null
     private var waitJob: Job? = null
@@ -213,7 +275,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 5).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3], it[4]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 8).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6], it[7]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 7).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
@@ -242,8 +304,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
         current?.sheet = sheet
         sheet = part.sheet
         studio = part.studio
+        picture = part.picture?.takeIf { it.open }
         resetPicking()
-        scene.covered = sheet != null
+        scene.covered = sheet != null || picture != null
         browsed = emptySet()
         current = part
         trace("tabs ${parts.size} current ${part.name}")
@@ -279,6 +342,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (sketch?.part === part) { sketch = null; scene.closeSketch() }
         if (current === part) { closeMeasure(); form = null; stopPreview(); resetPicking() }
         if (sheet?.part === part) closeDrawing()
+        if (picture?.part === part) closePicture()
         if (studio?.part === part) closeRender()
         parts.removeAt(index)
         scope.launch(kernel) { part.closed = true; Native.free(part.handle); File(sessionDir, part.id).delete() }
@@ -307,6 +371,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun changed(part: Part, after: Snapshot, done: String?) {
         val wrong = after.steps.count { it.error.isNotEmpty() }
         val more = wrong > part.steps.count { it.error.isNotEmpty() }
+        if (part === current) closeBench() // what it shows is not true any more
         refresh(part, after)
         touch(part)
         part.say(if (more) "$wrong step${if (wrong == 1) "" else "s"} in the timeline cannot be done any more" else done ?: part.steps[part.step].label)
@@ -326,8 +391,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (form != null) { closeForm(); if (what == Native.UNDO || what == Native.REDO) return } // the first undo is for the open command
         change(part, message) { Native.history(it, what, step) }
     }
-    fun undo() { if (sketch != null) scene.sketchDo(Native.SKETCH_UNDO) else history(Native.UNDO, 0, "Undone") }
-    fun redo() { if (sketch != null) scene.sketchDo(Native.SKETCH_REDO) else history(Native.REDO, 0, "Redone") }
+    fun undo() { picture?.let { it.undo(); trace(it); return }; if (sketch != null) scene.sketchDo(Native.SKETCH_UNDO) else history(Native.UNDO, 0, "Undone") }
+    fun redo() { picture?.let { it.redo(); trace(it); return }; if (sketch != null) scene.sketchDo(Native.SKETCH_REDO) else history(Native.REDO, 0, "Redone") }
     fun goTo(step: Int) {
         val part = current ?: return
         if (step == part.step || step !in part.steps.indices) return
@@ -335,6 +400,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     fun delete(step: Int) = history(Native.DELETE, step, "Step deleted")
     fun suppress(step: Int, on: Boolean) = history(if (on) Native.SUPPRESS else Native.BRING_BACK, step, if (on) "Step suppressed" else "Step is back")
+    /** An SVG becomes a sketch, whose curves can be changed one by one. */
+    fun loosen(step: Int) = history(Native.LOOSEN, step, "The SVG is a sketch now")
     fun showSketch(step: Int, on: Boolean) = history(if (on) Native.SHOW else Native.HIDE, step, (current?.steps?.getOrNull(step)?.label ?: "Sketch") + if (on) " shown" else " hidden")
 
     /** Folders, names and hidden bodies; see Document::arrange() in C++. */
@@ -347,7 +414,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** A tap on an entry of the browser selects what belongs to it, for the open command as well. */
     fun browse(item: BrowserItem) {
         val part = current ?: return
-        if (sketch != null || sheet != null || measuring || sectioning || part.isMesh || studio != null && item.step >= 0) return
+        if (sectioning && sketch == null && item.kind == "plane") { cutAlong(item); return }
+        if (sketch != null || sheet != null || picture != null || measuring || sectioning || part.isMesh || item.kind == "canvas" || studio != null && item.step >= 0) return
         val at = part.browser.indexOf(item)
         val inside = part.browser.drop(at + 1).takeWhile { it.depth > item.depth }
         val entries = (if (item.kind == "body" || item.step >= 0) listOf(item) else inside.filter { it.kind == "body" }).filter { it.visible }.map { it.id }
@@ -360,9 +428,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val fits = when {
                 f == null -> ids
                 role == null -> emptyList()
-                item.kind == "sketch" -> if (role.kinds and Native.AREAS != 0) ids.filter { it and Native.AREA_BIT != 0 } else if (role.key == "path") ids.filter { it and Native.CURVE_BIT != 0 } else emptyList()
+                item.kind == "sketch" || item.kind == "svg" -> if (role.kinds and Native.AREAS != 0) ids.filter { it and Native.AREA_BIT != 0 } else if (role.key == "path") ids.filter { it and Native.CURVE_BIT != 0 } else emptyList()
                 item.kind == "plane" -> if (role.kinds and Native.PLANES != 0) ids else emptyList()
-                item.kind == "axis" -> if (role.key.startsWith("axis") || role.key == "to") ids else emptyList()
+                item.kind == "axis" -> if (role.key.startsWith("axis") || role.key == "to" || role.key == "from" && f.kind != Kind.Align) ids else emptyList()
                 role.key in WHOLE_BODIES -> ids
                 else -> emptyList() // it wants one face or line
             }
@@ -408,7 +476,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         launch {
             closing?.join()
             if (!part.hasDrawing) part.say("Drawing created")
-            draw("open ${LocalDate.now()}|${part.name}")
+            draw("open ${LocalDate.now()}|${part.name.replace('\n', ' ')}\n${settings.titleBlock}")
         }
     }
     fun closeDrawing() {
@@ -419,11 +487,11 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     /** What the dimension tool would take there; x, y ... on the paper. Only the last place counts. */
     suspend fun edgeNear(s: Sheet, x: Float, y: Float, reach: Float): FloatArray? = onKernel(s.part, null) { Native.edgeNear(it, x, y, reach) }
-    /** Sends a command of Document::draw(), or null to only look at the paper again. */
+    /** Sends a command of Document::draw(), or null to only look at the paper again. Only "open" has several lines. */
     fun draw(command: String?) {
         val s = sheet ?: return
         launch {
-            val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
+            val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, if (it.startsWith("open ")) it else it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
             if (sheet !== s) return@launch
             error?.let(s.part::say)
             val had = s.part.hasDrawing
@@ -433,6 +501,81 @@ class Workspace(private val context: Context, private val settings: Settings) {
             s.paper = paper
             if (command != null && (if (before == null) !had else before.text != paper.text)) touch(s.part)
             trace("sheet scale ${paper.scale} picks ${paper.picks} view ${paper.view} dimension ${paper.dimension} dimensions ${paper.held.count { it.dimension }}")
+        }
+    }
+
+    // ---- the Picture tab ---------------------------------------------------------------
+
+    fun openPicture() {
+        val part = current ?: return
+        if (!part.canEdit || sketch != null || sheet != null || studio != null || picture != null) return
+        closeMeasure()
+        closeSection()
+        closeForm()
+        val p = part.picture ?: Picture(part).also { part.picture = it }
+        p.open = true
+        picture = p
+        scene.covered = true
+    }
+    fun closePicture() {
+        val p = picture ?: return
+        p.open = false
+        picture = null
+        scene.covered = false
+    }
+    fun loadPicture(uri: Uri) = launch {
+        val p = picture ?: return@launch
+        val name = withContext(Dispatchers.IO) { displayName(uri) }
+        val read = withTemp { temp -> withContext(Dispatchers.IO) { runCatching { copy(uri, temp); Picture.decode(temp).let { it to Native.transparent(it) } } } }
+        read.onFailure { problem = "$name: ${if (it is IOException && it !is ImageDecoder.DecodeException) it.message else "This is not a picture that Android can read."}" }
+        read.onSuccess { (bitmap, transparent) -> p.take(name, bitmap, transparent); trace("picture $name ${bitmap.width} x ${bitmap.height} transparent $transparent"); trace(p) }
+    }
+    /** Looks for the outlines again; while that takes longer than the next change, only the newest counts. */
+    fun trace(p: Picture) {
+        if (p.bitmap == null) return
+        p.tracing = true
+        if (p.tracer?.isActive == true) return
+        p.tracer = scope.launch {
+            var done: Any? = null
+            while (true) {
+                val bitmap = p.bitmap ?: break
+                val options = p.options()
+                val edit = p.edit
+                val now = listOf(bitmap, options.toList(), edit.strokes)
+                if (now == done) break
+                done = now
+                val strokes = p.strokes()
+                p.outlines = withContext(Dispatchers.Default) {
+                    val svg = arrayOfNulls<String>(1)
+                    val about = DoubleArray(4)
+                    Native.trace(bitmap, options, strokes, svg, about)?.let { Outlines(it, svg[0].orEmpty(), about) }
+                }
+            }
+            p.tracing = false
+            p.outlines?.let { trace("traced ${it.count} outlines ${it.curves} curves level ${it.level.toInt()} full ${it.full}") }
+        }
+    }
+    /** Asks for a plane; the sketch on it gets the outlines. */
+    fun pictureToSketch() {
+        val p = picture ?: return
+        val file = p.svg() ?: run { p.part.say("The picture has no outlines"); return }
+        if (!p.part.canEdit) return
+        closePicture()
+        launch { placeSvg(p.part, p.name, file, emptyList(), null) }
+    }
+    fun pictureOnPlane() {
+        val p = picture ?: return
+        val part = p.part
+        if (!part.canEdit) return
+        part.busy = true
+        launch {
+            val made = withContext(Dispatchers.Default) { runCatching { p.result() }.getOrNull() }
+            val error = if (made == null) "This picture cannot be used." else onKernel(part, null) { Native.offerPicture(it, made) }
+            part.busy = false
+            if (error != null) { problem = error; return@launch }
+            if (current !== part || picture !== p) { onKernel(part, Unit) { Native.withdraw(it) }; return@launch }
+            closePicture()
+            open(Form(Kind.Canvas, offered = true).apply { values["width"] = Format.number(p.area.width * p.edit.mm) })
         }
     }
 
@@ -456,6 +599,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     fun closeRender() {
         val s = studio ?: return
+        closeSection()
         s.part.studio = null
         studio = null
         resetPicking()
@@ -489,6 +633,17 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (shown === part) scene.redraw()
             trace("painted $bodies $paint")
         }
+    }
+    /** Pixels in a millimetre of this screen, and whether the user has calibrated that */
+    private var glass = 1f to false
+    fun useGlass(pxPerMm: Float, measured: Boolean) { glass = pxPerMm to measured; scene.keepReal(pxPerMm) }
+    /** The part as large as it is, when the screen has room for it */
+    fun toggleRealSize() {
+        val (pxPerMm, measured) = glass
+        if (scene.real) { scene.fit(); return }
+        val (w, h, roomW, roomH) = scene.room(pxPerMm)
+        if (w > roomW || h > roomH) problem = "The part does not fit on this screen in its real size. From here it is ${Math.round(w)} x ${Math.round(h)} mm, and there is room for ${roomW.toInt()} x ${roomH.toInt()} mm."
+        else { scene.showReal(pxPerMm); current?.say(if (measured) "1 cm of the part is 1 cm on the screen" else "To be exact, calibrate the screen in Settings, General") }
     }
     /** Keeps light, shadow or background in the file, see Document::render() in C++. */
     fun studioChanged(command: String) {
@@ -544,12 +699,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
             measuring = true
             measured = null
             scene.watched = true
-            scene.pickable(Native.ANYTHING or Native.POINTS, adding = true)
+            scene.pickable(Native.ANYTHING or Native.POINTS, adding = true, boxes = false)
             if (closing == null && picked.isNotEmpty()) measure(picked)
         }
     }
     fun closeMeasure() {
         closeSection()
+        closeBench()
         if (!measuring) return
         measuring = false
         measured = null
@@ -573,6 +729,104 @@ class Workspace(private val context: Context, private val settings: Settings) {
         }
     }
 
+    // ---- the Assemble tab --------------------------------------------------------------
+
+    /** What is selected goes into it. */
+    fun newComponent() {
+        val part = current ?: return
+        val ids = scene.selected.toIntArray()
+        if (form != null) closeForm()
+        change(part, "Component added") { Native.arrange(it, "new component " + Native.bodiesOf(it, ids).joinToString(" ")) }
+        trace("arrange new component")
+    }
+    fun toggleBench(tool: Command) {
+        val part = current ?: return
+        val same = bench?.tool == tool
+        closeMeasure()
+        if (same || part.busy || sketch != null) return
+        val closing = closeForm()
+        launch {
+            closing?.join()
+            if (part !== current || form != null || sketch != null || bench != null) return@launch
+            val b = Bench(tool)
+            bench = b
+            trace("bench $tool")
+            val (joints, rows) = onKernel(part, null) { doc ->
+                when (tool) {
+                    Command.DriveJoints, Command.MotionLink -> Native.joints(doc) to emptyArray<String>()
+                    Command.Interference -> emptyArray<String>() to Native.interference(doc)
+                    Command.PartsList -> emptyArray<String>() to Native.partsList(doc)
+                    else -> emptyArray<String>() to emptyArray<String>()
+                }
+            } ?: return@launch
+            if (bench !== b) return@launch
+            b.joints = joints.map(::JointInfo)
+            b.rows = rows.map { it.split('\t') }
+            trace("bench ${joints.size} joints, ${rows.joinToString("; ").replace('\t', ' ')}")
+            if (tool == Command.Interference) scene.previewChanged(emptyList())
+            if ((tool == Command.DriveJoints || tool == Command.MotionLink) && b.joints.isEmpty()) { part.say("No joint here can move"); closeBench(); return@launch }
+            b.first = (b.joints.firstOrNull { it.leader < 0 } ?: b.joints.firstOrNull())?.step ?: -1
+            b.second = b.joints.firstOrNull { it.step != b.first }?.step ?: -1
+            b.readLink()
+            b.ready = true
+            if (tool == Command.ExplodedView) { b.apart = 1f; explodeTo() }
+        }
+    }
+    /** The view shows the parts where they are again. */
+    fun closeBench() {
+        if (bench == null) return
+        bench = null
+        benchWanted = false
+        val part = current ?: return
+        launch { if (onKernel(part, null) { Native.endPreview(it) } != null && shown === part && form == null) scene.previewChanged(emptyList()) }
+    }
+    /** Runs [step] with the newest values as long as there are new ones. */
+    private fun follow(b: Bench, step: suspend (Part) -> Unit) {
+        benchWanted = true
+        if (benchJob?.isActive == true) return
+        val part = current ?: return
+        benchJob = launch { while (benchWanted && bench === b && current === part) { benchWanted = false; step(part) } }
+    }
+    private fun Bench.motion(): String = joint?.free.orEmpty().mapNotNull { m -> Form.number(values[m.key] ?: return@mapNotNull null)?.let { "${m.key}=$it" } }.joinToString("\n")
+    /** Shows the joint where it was moved to; null: another joint was chosen, and all of them are where they were. */
+    fun driveTo(joint: JointInfo?) {
+        val b = bench ?: return
+        if (joint == null) { b.values.clear(); b.contact = false }
+        b.error = null
+        follow(b) { part ->
+            val step = b.first
+            val spec = b.motion()
+            val revision = Native.viewRevision(scene.handle)
+            val reached = arrayOfNulls<String>(1)
+            val error = onKernel(part, "") { if (spec.isEmpty()) { Native.endPreview(it); null } else Native.drive(it, step, spec, revision, true, reached) }
+            if (error == "" || bench !== b || step != b.first) return@follow
+            b.error = error
+            b.contact = reached[0]?.startsWith("Contact") == true
+            if (b.contact && !benchWanted) for (m in reached[0].orEmpty().split('\t').drop(1).chunked(2)) if (m[0] in b.values) b.values[m[0]] = Format.number(m[1].toDouble())
+            trace("driven ${error ?: spec.replace('\n', ' ')}${if (b.contact) " contact" else ""}")
+            scene.previewChanged(emptyList())
+        }
+    }
+    fun keepDrive() {
+        val b = bench ?: return
+        val part = current ?: return
+        val spec = b.motion()
+        if (spec.isEmpty()) { closeBench(); return }
+        val step = b.first
+        val revision = Native.viewRevision(scene.handle)
+        benchWanted = false
+        change(part, "${b.joint?.label ?: "Joint"} moved") { Native.drive(it, step, spec, revision, false, arrayOfNulls(1)).also { e -> if (e != null) b.error = e } }
+    }
+    fun keepLink(ends: Boolean) {
+        val b = bench ?: return
+        val part = current ?: return
+        change(part, if (ends) "Motion link removed" else "Joints linked") { Native.link(it, b.first, b.second, if (ends) "" else (Form.number(b.a) ?: 1.0).toString(), (Form.number(b.b) ?: 1.0).toString()) }
+    }
+    fun explodeTo() {
+        val b = bench ?: return
+        follow(b) { part -> val by = b.apart.toDouble(); onKernel(part, Unit) { Native.explode(it, by) }; if (bench === b) scene.previewChanged(emptyList()) }
+    }
+
     // ---- Section Analysis ------------------------------------------------------------
 
     /** The button at the bottom: opens and closes the window. In a sketch it only takes a section away. */
@@ -581,15 +835,16 @@ class Workspace(private val context: Context, private val settings: Settings) {
         when {
             sketch != null -> cut(null)
             sectioning -> closeSection()
-            sheet == null && studio == null && !part.busy && part.hasBody -> {
+            sheet == null && !part.busy && part.hasBody -> {
                 val closing = closeForm()
                 closeMeasure()
                 launch {
                     closing?.join()
                     if (part !== current || form != null || sketch != null) return@launch
-                    if (part.section == null) cutAlong("XZ")
+                    val before = part.section
+                    if (before == null) cutAlong("XZ") else scene.reach(before.x, before.y, before.z).let { cut(before.copy(low = it.start, high = it.endInclusive, at = before.at.coerceIn(it))) } // the part may have another size now
                     sectioning = true
-                    scene.pickable(Native.FACES or Native.PLANES)
+                    scene.pickable(if (studio == null) Native.FACES or Native.PLANES else Native.FACES)
                     scene.select(emptyList())
                 }
             }
@@ -609,14 +864,19 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Through the middle of the part, and the half in front is taken away. */
     fun cutAlong(plane: String) {
         val n = when (plane) { "XY" -> floatArrayOf(0f, 0f, 1f); "XZ" -> floatArrayOf(0f, 1f, 0f); else -> floatArrayOf(1f, 0f, 0f) }
-        cutInMiddle(plane, n, 0f)
+        cutThrough(plane, n, null)
     }
-    private fun cutInMiddle(plane: String, n: FloatArray, base: Float) {
+    /** At the place [at], or through the middle when that is not inside the part; the half in front is taken away. */
+    private fun cutThrough(plane: String, n: FloatArray, at: Float?) {
         val eye = scene.towardsEye()
-        val section = Section(plane, n[0], n[1], n[2], base, 0f, n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] < 0)
-        val reach = scene.reach(section)
-        cut(section.copy(offset = Format.number(((reach.start + reach.endInclusive) / 2).toDouble()).toFloatOrNull() ?: 0f))
+        val side = if (n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2] < 0) -1f else 1f
+        val reach = scene.reach(n[0] * side, n[1] * side, n[2] * side)
+        val whole = Section(plane, n[0] * side, n[1] * side, n[2] * side, reach.start, reach.endInclusive, reach.endInclusive, true)
+        val here = at?.times(side)
+        cut(if (here != null && here > reach.start + 0.001f && here < reach.endInclusive - 0.001f) whole.copy(at = here)
+            else whole.deep(Format.number(whole.size / 2.0).toFloatOrNull() ?: 0f))
     }
+    /** Along a flat face or a construction plane */
     private fun cutAlongFace(id: Int) {
         val part = current ?: return
         val revision = Native.viewRevision(scene.handle)
@@ -624,35 +884,58 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val face = onKernel(part, null) { Native.facePlane(it, id, revision) }
             if (!sectioning || part !== current) return@launch
             scene.select(emptyList())
-            if (face == null) part.say("A section needs a flat face") else cutInMiddle("Face", face, face[3])
+            if (face == null) part.say("A section needs a flat face or a plane") else cutThrough(if (kindOf(id) == Native.PLANES) "Plane" else "Face", face, face[3])
+        }
+    }
+    /** Along a construction plane of the browser, also when it is hidden */
+    fun cutAlong(plane: BrowserItem) {
+        val part = current ?: return
+        launch {
+            val found = onKernel(part, null) { Native.stepPlane(it, plane.step) }
+            if (!sectioning || part !== current) return@launch
+            if (found == null) part.say("${plane.name} cannot be used") else cutThrough(plane.name, found, found[3])
         }
     }
 
     // ---- windows of commands ---------------------------------------------------------
 
-    fun start(kind: Kind) {
+    /** [first] are values that the window begins with. */
+    fun start(kind: Kind, first: Map<String, String> = emptyMap()) {
         val part = current ?: return
-        if (sketch != null) { startFromSketch(part, kind); return }
+        if (sketch != null) { startFromSketch(part, kind, first); return }
+        val f = form
+        if (part.canEdit && f?.kind == kind && f.step == -1 && first["operation"] != null && (first["operation"] == "cut") != (f.values["operation"] == "cut")) { // the same window goes on, and its size counts the other way
+            f.values["operation"] = first.getValue("operation")
+            f.values["distance"]?.let { if (it.trim().startsWith("-") != (first["operation"] == "cut")) f.values["distance"] = Form.flipped(it) }
+            f.searches = first["operation"] == "cut"
+        }
         if (!part.canEdit || form?.kind == kind && form?.step == -1) return
         val editing = (form?.step ?: -1) >= 0
         val picked = if (editing) emptyList() else scene.selected // ids of the edited step mean something else
         val closing = closeForm()
-        if (editing) launch { closing?.join(); start(part, kind, picked) } else start(part, kind, picked)
+        if (editing) launch { closing?.join(); start(part, kind, picked, first) } else start(part, kind, picked, first)
     }
     /** Finishes the sketch and goes on with the areas that are selected in it. */
-    private fun startFromSketch(part: Part, kind: Kind) {
+    private fun startFromSketch(part: Part, kind: Kind, first: Map<String, String>) {
         val areas = Native.sketchAreas(scene.handle)
         val edited = sketch?.step ?: return
         if (areas.isEmpty()) return
         launch {
             if (!leaveSketch() || current !== part) return@launch
             val step = if (edited < 0) part.step else edited
-            start(part, kind, onKernel(part, null) { Native.areaIds(it, step, areas) }?.toList().orEmpty())
+            val (ids, after) = onKernel(part, null) { Native.areaIds(it, step, areas) to Snapshot(it) } ?: return@launch // shows a sketch that was used before
+            if (current !== part) return@launch
+            refresh(part, after)
+            scene.contentChanged()
+            trace("areas of the sketch ${ids.size}")
+            start(part, kind, ids.toList(), first)
         }
     }
-    private fun start(part: Part, kind: Kind, picked: List<Int>) {
+    private fun start(part: Part, kind: Kind, picked: List<Int>, first: Map<String, String>) {
         if (part !== current || form != null) return
         val next = Form(kind)
+        next.values.putAll(first)
+        next.searches = first["operation"] == "cut"
         kind.roles.firstOrNull()?.let { role ->
             var fitting = picked.filter { role.kinds and kindOf(it) != 0 }
             if (fitting.isEmpty() && role.kinds and Native.AREAS != 0 && part.areas == 1) fitting = listOf(Native.AREA_BIT or 1) // there is no other
@@ -687,6 +970,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         form = next
         preview = Preview()
         pull = null
+        longest = 0
         scene.watched = next.kind.pulls
         trace("form ${next.kind.id} ${next.step}")
         use(next.active)
@@ -695,8 +979,18 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun use(role: Role?) {
         val f = form ?: return
         f.active = role
-        scene.pickable(role?.kinds ?: 0, role?.adds == true)
+        scene.pickable((role?.kinds ?: 0) or if (f.kind == Kind.Sketch || f.kind == Kind.Svg) Native.ORIGIN else 0, role?.adds == true)
         scene.select(Form.ids(f.picks[role?.key]), f.kind.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+    }
+    /** A plane of the tree: for the open command if it takes one, else for a new sketch */
+    fun usePlane(name: String) {
+        val f = form
+        val role = f?.kind?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
+        if (role != null) { pickFixed(role, name); return }
+        if (f != null || sketch != null) return
+        scene.clearSelection()
+        start(Kind.Sketch)
+        form?.takeIf { it.kind == Kind.Sketch }?.let { pickFixed(it.kind.roles[0], name) }
     }
     fun pickFixed(role: Role, name: String) {
         val f = form ?: return
@@ -719,6 +1013,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         studio?.let { chooseBodies(it, ids); return }
         val f = form ?: return
         val role = f.active ?: return
+        ids.firstNotNullOfOrNull(Native::originOf)?.let { trace("origin plane $it"); pickFixed(role, it); return }
         val before = f.picks[role.key].orEmpty()
         if (ids.isEmpty() && Form.ids(before).isEmpty()) return // a plane or axis was chosen by name
         val now = ids.map(Int::toString)
@@ -766,12 +1061,12 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (!undone) return null
         scene.select(emptyList())
         return scope.launch {
-            val after = onKernel(part, null) { Native.endPreview(it); if (f.offered) Native.withdraw(it); if (f.step >= 0) { Native.endEdit(it); Snapshot(it) } else null }
+            val after = onKernel(part, null) { Native.endPreview(it); if (f.offered) Native.withdraw(it); if (f.step >= 0) Native.endEdit(it); if (Native.darken(it) || f.step >= 0) Snapshot(it) else null }
             if (after != null) refresh(part, after)
-            if (shown === part) { if (f.step >= 0) scene.contentChanged() else scene.previewChanged(emptyList()) }
+            if (shown === part) { if (after != null) scene.contentChanged() else scene.previewChanged(emptyList()) }
         }
     }
-    private fun resetPicking() = scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING)
+    private fun resetPicking() = scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING, boxes = studio == null)
     private fun stopPreview() { wanted = false; onlySelection = false; previewJob?.cancel(); limitJob?.cancel(); waitJob?.cancel() }
 
     /**
@@ -809,15 +1104,26 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val spec = f.spec()
         val revision = Native.viewRevision(scene.handle)
         val sketch = f.kind == Kind.Sketch
+        val other = if (f.searches && f.ready) Form.flipped(f.values["distance"].orEmpty()) else null
+        if (f.ready) f.searches = false
+        var turned = false
         val (error, results, arrow) = onKernel(part, null) { doc ->
             val error = when {
-                f.ready && !sketch -> Native.apply(doc, f.step, spec, revision, true)
+                f.ready && !sketch -> {
+                    val soon = pulling && longest > 60 && (f.kind == Kind.Extrude || f.kind == Kind.Svg) && Native.pulled(doc, f.step, spec, revision) == null
+                    val from = SystemClock.uptimeMillis()
+                    if (soon) null else Native.apply(doc, f.step, spec, revision, true).also { longest = maxOf(longest, SystemClock.uptimeMillis() - from) }?.let { wrong -> // the body can be on the other side of the sketch
+                        turned = other != null && Native.apply(doc, f.step, f.spec("distance" to other), revision, true) == null
+                        if (turned) null else wrong
+                    }
+                }
                 else -> { Native.endPreview(doc); null }
             }
             Triple(error, expressions.mapValues { Native.evaluate(doc, it.value) }, if (f.ready && f.kind.pulls) Native.pull(doc) else null)
         } ?: return
         f.results = results
-        pull = arrow
+        if (turned && f.spec() == spec) f.values["distance"] = other.orEmpty() // not when something else was entered meanwhile
+        pull = arrow ?: pull.takeIf { pulling } // else the arrow would be gone from under the finger
         trace("preview ${error ?: "shown"}")
         if (error == null) { preview = Preview(); scene.previewChanged(emptyList()); return }
         val limited = f.kind.limit != null && !wanted && (f.kind != Kind.Extrude || (Form.number(f.values["taper"].orEmpty()) ?: f.results["taper"] ?: 0.0) != 0.0)
@@ -855,8 +1161,21 @@ class Workspace(private val context: Context, private val settings: Settings) {
                 if (works(ids, v)) good = v else bad = v
             }
         }
+        if (f.kind == Kind.Shell) { // walls meet at a few distances only, which the body tells: much sooner than trying all sizes
+            val near = 0.01
+            val at = onKernel(part, DoubleArray(0)) { Native.shellLimits(it, f.step) }.filter { it <= asked + near / 2 }
+            var low = -1
+            var high = at.size
+            while (high - low > 1) {
+                val k = (low + high) / 2
+                if (works(ids, at[k] - near)) { low = k; good = at[k] - near } else { high = k; bad = at[k] - near }
+            }
+            if (low >= 0) preview = Preview(error, searching = true, largest = good)
+            if (low >= 0 && good + 2 * near < bad) { if (works(ids, good + 2 * near)) good += 2 * near else bad = good + 2 * near }
+        }
         // Mostly somebody enters a round number, which itself is just too much.
-        if (works(ids, bad - Limit.STEP)) good = bad - Limit.STEP
+        if (f.kind != Kind.Shell && works(ids, bad - Limit.STEP)) good = bad - Limit.STEP
+        else if (f.kind == Kind.Shell && good > 0 && bad - good < 0.0201) Unit
         else {
             closeIn(10.0)
             // Some sizes fail although larger ones are possible.
@@ -868,7 +1187,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             for (grid in listOf(100.0, 1000.0)) {
                 if (grid > 100 && good >= 0.5) break // nobody needs it closer than a hundredth
                 if (good > 0) preview = Preview(error, searching = true, largest = sign * good)
-                if (bad < asked && works(ids, bad - Limit.STEP)) { good = bad - Limit.STEP; break }
+                if (f.kind != Kind.Shell && bad < asked && works(ids, bad - Limit.STEP)) { good = bad - Limit.STEP; break }
                 closeIn(grid)
             }
         }
@@ -902,13 +1221,14 @@ class Workspace(private val context: Context, private val settings: Settings) {
                 form?.let { it.active?.let { role -> it.picks[role.key] = emptyList(); use(role) } }
                 return@launch
             }
+            val on = form.takeIf { step < 0 }
             closeForm(false)
             refresh(part, after)
-            sketch = SketchSession(part, step)
+            sketch = SketchSession(part, step, on)
             scene.contentChanged()
             scene.openSketch(opened, !settings.penMode)
             sketch?.version = scene.sketch?.version ?: 0
-            part.say(if (step < 0) "Draw with the tools above, then Finish Sketch" else "Editing ${part.steps[step].label}")
+            part.say(if (step < 0) "Draw with the tools above, then ${Command.Finish.title}" else "Editing ${part.steps[step].label}")
         }
     }
     private fun sketched(changed: Boolean, message: String?) {
@@ -921,6 +1241,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private suspend fun leaveSketch(): Boolean {
         val s = sketch ?: return true
         if (s.finishing) return false
+        if (scene.sketch?.tool == Command.Spline.tool) scene.sketchDo(Native.SKETCH_SIZES_DONE) // what has been tapped of it belongs to the drawing
         s.finishing = true
         val state = scene.sketch
         val same = state != null && state.version == s.version
@@ -963,15 +1284,27 @@ class Workspace(private val context: Context, private val settings: Settings) {
     suspend fun savedFiles(): List<SavedFile> = withContext(Dispatchers.IO) { runCatching(library::files).getOrDefault(emptyList()) }
 
     /** Saves what the window is about, into [old] or into a new file. */
+    /** Folders elsewhere that the user has given before */
+    suspend fun places(): List<Place> = withContext(Dispatchers.IO) { runCatching { Place.all(resolver) }.getOrDefault(emptyList()) }
+    suspend fun look(place: Place, folder: String): Place.Content? = withContext(Dispatchers.IO) { place.look(folder) }
+    suspend fun makeFolder(place: Place, folder: String, name: String): Boolean = withContext(Dispatchers.IO) { place.makeFolder(folder, name) }
+    /** The user has chosen this folder in Android's window; the one for files goes on with it. */
+    fun usePlace(tree: Uri) = launch {
+        val place = withContext(Dispatchers.IO) { if (keepAccess(tree)) runCatching { Place(resolver, tree) }.getOrNull() else null }
+        if (place == null) { problem = "This folder cannot be used. Choose another one."; return@launch }
+        files?.place = place
+        trace("place ${place.name}")
+    }
     fun saveInto(window: FileWindow, folder: String, name: String, old: Uri?) {
         val part = window.part ?: return
+        val place = window.place
         launch {
-            val uri = old ?: withContext(Dispatchers.IO) { runCatching { library.create(folder, name) }.getOrNull() }
+            val uri = old ?: withContext(Dispatchers.IO) { if (place != null) place.create(folder, name) else runCatching { library.create(folder, name) }.getOrNull() }
             if (uri == null) { problem = "Android does not allow a file with this name here. Try another name, or Other Place."; return@launch }
             var done = false
             if (window.output == null) saveNow(part, uri, false) { done = true; if (window.thenClose) close(part) }
             else done = exportNow(part, uri, window.output, window.quality)
-            if (!done && old == null) withContext(Dispatchers.IO) { library.drop(uri) }
+            if (!done && old == null) withContext(Dispatchers.IO) { if (place != null) Place.drop(resolver, uri) else library.drop(uri) }
         }
     }
 
@@ -991,9 +1324,45 @@ class Workspace(private val context: Context, private val settings: Settings) {
         try { return block(temp) } finally { temp.delete() }
     }
 
+    fun addFont(uri: Uri) = launch {
+        val name = withContext(Dispatchers.IO) { displayName(uri) }
+        val font = withTemp { temp -> withContext(Dispatchers.IO) { runCatching { copy(uri, temp); Letters.add(temp, name) } } }
+        font.onFailure { problem = "$name: ${it.message}" }
+        font.onSuccess { Letters.added(it); newFont = it; trace("font $it") }
+    }
+
+    fun openSvg(uri: Uri) = launch {
+        val name = withContext(Dispatchers.IO) { displayName(uri) }
+        val file = withTemp { temp -> withContext(Dispatchers.IO) { runCatching { copy(uri, temp); if (temp.length() > 20 shl 20) throw IOException("This SVG is too large."); temp.readBytes() } } }
+        val part = current ?: return@launch
+        val s = sketch
+        if (s == null && !part.canEdit || studio != null) return@launch
+        val f = form
+        // It lies where the open sketch does, which is finished first, or where a plane is selected
+        val picked = if (s != null) s.on?.picks?.get("plane").orEmpty() else if (f != null && f.step >= 0) emptyList() else scene.selected.filter { kindOf(it) == Native.PLANES || kindOf(it) == Native.FACES }.take(1).map(Int::toString)
+        val svg = file.getOrElse { problem = "$name: ${it.message ?: "The file cannot be read."}"; return@launch }
+        placeSvg(part, name.removeSuffix(".svg").removeSuffix(".SVG"), svg, picked, s)
+    }
+    /** Opens the window for a drawing; the sketch [s] that is open is finished first. */
+    private suspend fun placeSvg(part: Part, name: String, svg: ByteArray, picked: List<String>, s: SketchSession?) {
+        closeForm()?.join() // it would withdraw the drawing
+        val size = DoubleArray(3)
+        val read = onKernel(part, null) { Native.offerSvg(it, svg, name, size) }
+        trace("svg $name: ${read ?: "${Format.number(size[0])} x ${Format.number(size[1])}"}")
+        if (read != null) { problem = "$name: $read"; return }
+        if (s != null && !leaveSketch() || current !== part) { onKernel(part, Unit) { Native.withdraw(it) }; return }
+        if (sketch != null || form != null) return
+        open(Form(Kind.Svg, offered = true).apply {
+            values["width"] = Format.number(size[0])
+            s?.on?.values?.get("offset")?.let { values["offset"] = it }
+            picks["plane"] = picked
+        })
+        if (size[2] != 0.0) part.say("The texts of this SVG were left out. Turn them into paths to draw them too.")
+    }
+
     /** [lent]: another app shows its file, and perhaps only this once. */
     fun open(uri: Uri, lent: Boolean = false) = launch {
-        parts.firstOrNull { it.uri == uri }?.let { select(it); return@launch }
+        parts.toList().firstOrNull { p -> withContext(Dispatchers.IO) { Place.same(resolver, p.uri, uri) } }?.let { select(it); return@launch }
         val (kept, name) = withContext(Dispatchers.IO) { keepAccess(uri) to displayName(uri) }
         current?.say("Opening $name…")
         val error = arrayOfNulls<String>(1)
@@ -1018,6 +1387,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (part.isMesh) problem = "$name can be viewed, rendered and exported, but not edited. $note"
         if (kept || !lent) remember(uri, name)
     }
+    /** The same for a file from Android's picker, after which the parts may still have to be opened again */
+    fun insertPicked(uri: Uri, step: Int) = launch { insert(uri, step) }
     /** Puts the bodies of another file into the part in view; with a [step] in place of those that it inserted. */
     fun insert(uri: Uri, step: Int = -1) {
         val part = current ?: return

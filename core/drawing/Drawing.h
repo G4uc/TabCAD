@@ -1,6 +1,8 @@
 #pragma once
 #include "core/model/Model.h"
+#include <algorithm>
 #include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,15 +25,30 @@ struct DrawingDimension {
     // It keeps a sensible place when the scale or the part changes.
     Dot within, beyond;
 };
+// What the title block can hold: everything of EN ISO 7200, and what is usual beside it
+struct BlockField {
+    const char *key, *label;
+    bool needed = false; // the standard wants it on every drawing
+    bool made = false;   // the drawing knows it by itself
+    double width = 30;   // about, in millimetres
+};
+const std::vector<BlockField>& blockFields();
+const BlockField* blockField(const std::string& key);
+
 struct Drawing {
     std::string paper = "A4";
     bool landscape = true, firstAngle = true, hidden = true, tangent = true;
     double scale = 0; // 0 = the largest usual one that fits
-    std::string title, author, date, material;
+    std::map<std::string, std::string> words; // of the title block, by field
+    std::vector<std::string> block;           // the fields that it shows
     std::vector<DrawingView> views; // at most one of each side
     std::vector<DrawingDimension> dimensions;
 
     static Drawing standard(const std::string& title);
+    static std::vector<std::string> standardBlock(); // what EN ISO 7200 wants, with material, scale and projection
+    std::string word(const std::string& field) const { const auto it = words.find(field); return it == words.end() ? "" : it->second; }
+    bool shows(const std::string& field) const { return std::find(block.begin(), block.end(), field) != block.end(); }
+    bool readBlock(const std::string& key, const std::string& rest); // a line of text(); false when it is about something else
     std::string text() const;
     static bool read(const std::string& text, Drawing& out);
     Dot size() const; // of the paper
@@ -95,16 +112,19 @@ public:
     ~Projector();
     Projector(const Projector&) = delete;
     const Result& side(Side s) const;
+    void prepare(const std::vector<Side>& sides) const; // works out several at once, on all cores
     bool of(const Body& body) const { return m_body.shape.IsSame(body.shape); }
     int find(const Item& edge) const;  // index of the edge, or -1
     Item item(int edge) const;
     bool empty() const { return m_body.empty(); }
 
 private:
+    std::unique_ptr<Result> look(Side s, const TopoDS_Shape& shape) const; // the shape of the body, or a copy of it
+    void cut() const;
     Body m_body;
     gp_Pnt m_centre;
     TopTools_IndexedMapOfShape m_edges;
-    mutable bool m_meshed = false;
+    mutable bool m_meshed = false, m_winding = false, m_known = false;
     mutable std::array<std::unique_ptr<Result>, size_t(Side::Count)> m_sides;
 };
 

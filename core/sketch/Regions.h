@@ -1,5 +1,6 @@
 #pragma once
 #include "Sketch.h"
+#include <memory>
 
 namespace tabcad {
 
@@ -25,6 +26,11 @@ std::vector<Region> findRegions(const Sketch& s);
 // The same areas joined where they touch.
 std::vector<Region> joinRegions(const Sketch& s, const std::vector<Region>& all, const std::vector<int>& chosen);
 int winding(const Sketch& s, const Loop& l, Dot q); // how often the loop runs around a point that is not on it
+// The same loop when it is asked very often: nothing has to be looked up in the sketch.
+class Bent;
+struct Edge { Dot a, b, c; double rr = 0; int way = 0; bool round = false; std::shared_ptr<const Bent> bent; double from = 0, to = 0; }; // rr: the radius squared; way: 1 counter-clockwise, -1 clockwise, 0 a line
+std::vector<Edge> edgesOf(const Sketch& s, const Loop& l);
+int winding(const std::vector<Edge>& l, Dot q);
 bool contains(const Sketch& s, const Region& r, Dot p);
 // The region with this key; the one around `inside` decides when there are several or none.
 int findRegion(const Sketch& s, const std::vector<Region>& all, const std::string& key, Dot inside);

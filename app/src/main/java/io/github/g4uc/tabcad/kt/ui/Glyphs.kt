@@ -72,6 +72,9 @@ private class Icon {
                 solid.points(floatArrayOf(19f, 5f, 22f, 8f, 12.5f, 17.5f, 8.5f, 18.5f, 9.5f, 14.5f), true); shape(19f, 5f, 22f, 8f, 12.5f, 17.5f, 8.5f, 18.5f, 9.5f, 14.5f); line(17f, 7f, 20f, 10f)
             }
             "extrude" -> { shape(4f, 15f, 12f, 12f, 20f, 15f, 12f, 19f, filled = true); line(12f, 12f, 12f, 3f); line(9f, 6f, 12f, 3f, 15f, 6f) }
+            "tree" -> { shape(3f, 3f, 9f, 3f, 9f, 8f, 3f, 8f, filled = true); line(6f, 8f, 6f, 19f, 11f, 19f); line(6f, 13f, 11f, 13f); line(14f, 13f, 21f, 13f); line(14f, 19f, 21f, 19f) }
+            "properties" -> { shape(4f, 3f, 20f, 3f, 20f, 21f, 4f, 21f); line(7f, 8f, 11f, 8f); shape(13f, 6f, 17f, 6f, 17f, 10f, 13f, 10f, filled = true); line(7f, 15f, 11f, 15f); shape(13f, 13f, 17f, 13f, 17f, 17f, 13f, 17f, filled = true) }
+            "cut" -> { shape(3f, 9f, 8f, 9f, 8f, 15f, 16f, 15f, 16f, 9f, 21f, 9f, 21f, 20f, 3f, 20f, filled = true); line(12f, 2f, 12f, 12f); line(9f, 9f, 12f, 12f, 15f, 9f) }
             "revolve" -> { // a profile beside its axis, and the way round
                 for (y in listOf(2f, 8f, 14f, 20f)) line(6f, y, 6f, y + 2.5f)
                 shape(10f, 5f, 19f, 5f, 19f, 9f, 14f, 9f, 14f, 13f, 10f, 13f, filled = true)
@@ -120,6 +123,11 @@ private class Icon {
             "arc" -> { ink.arc(12f, 17f, 9f, 180f, 180f, true); ends(3f, 17f, 21f, 17f, 12f, 8f) }
             "polygon" -> { shape(7.5f, 4f, 16.5f, 4f, 21f, 12f, 16.5f, 20f, 7.5f, 20f, 3f, 12f, filled = true); ends(12f, 12f) }
             "slot" -> { for (p in listOf(ink, fill)) { p.moveTo(8f, 7f); p.lineTo(16f, 7f); p.arc(16f, 12f, 5f, -90f, 180f, false); p.lineTo(8f, 17f); p.arc(8f, 12f, 5f, 90f, 180f, false); p.close() }; ends(8f, 12f, 16f, 12f) }
+            "ellipse" -> { ink.addOval(Rect(2.5f, 6f, 21.5f, 18f)); fill.addOval(Rect(2.5f, 6f, 21.5f, 18f)); ends(12f, 12f, 21.5f, 12f, 12f, 6f) }
+            "spline" -> { ink.moveTo(3f, 17f); ink.cubicTo(6f, 5f, 9f, 5f, 12f, 12f); ink.cubicTo(15f, 19f, 18f, 19f, 21f, 7f); ends(3f, 17f, 12f, 12f, 21f, 7f) }
+            "offset" -> { shape(8f, 8f, 16f, 8f, 16f, 16f, 8f, 16f, filled = true); accent.points(floatArrayOf(3f, 3f, 21f, 3f, 21f, 21f, 3f, 21f), true) }
+            "offsetone" -> { line(4f, 20f, 4f, 9f, 20f, 9f, 20f, 20f); accent.points(floatArrayOf(4f, 4f, 20f, 4f), false) }
+            "importsvg" -> { ink.moveTo(3f, 20f); ink.cubicTo(5f, 12f, 11f, 21f, 13f, 14f); ink.cubicTo(14.5f, 10f, 18f, 12f, 21f, 20f); ends(3f, 20f, 21f, 20f); accent.points(floatArrayOf(12f, 2.5f, 12f, 9.5f), false); accent.points(floatArrayOf(8.5f, 6f, 12f, 9.5f, 15.5f, 6f), false) }
             "freehand" -> { // a wavy line behind a pen
                 line(2f, 20f, 4f, 15f, 7f, 14f, 8.5f, 17f, 7.5f, 20f, 9.5f, 21.5f, 13f, 20f)
                 solid.points(floatArrayOf(18f, 3f, 21f, 6f, 14.5f, 14.5f, 11f, 16f, 11.5f, 12f), true); shape(18f, 3f, 21f, 6f, 14.5f, 14.5f, 11f, 16f, 11.5f, 12f)
@@ -134,6 +142,18 @@ private class Icon {
             "split" -> { shape(3f, 6f, 10f, 6f, 10f, 18f, 3f, 18f, filled = true); shape(14f, 6f, 21f, 6f, 21f, 18f, 14f, 18f); accent.points(floatArrayOf(12f, 2.5f, 12f, 21.5f), false) }
             "insert" -> { shape(4f, 13f, 20f, 13f, 20f, 21f, 4f, 21f, filled = true); accent.points(floatArrayOf(12f, 2.5f, 12f, 10.5f), false); accent.points(floatArrayOf(8.5f, 7f, 12f, 10.5f, 15.5f, 7f), false) }
             "align" -> { shape(3f, 13f, 21f, 13f, 21f, 21f, 3f, 21f, filled = true); shape(8f, 4f, 16f, 4f, 16f, 11f, 8f, 11f); accent.points(floatArrayOf(12f, 2f, 12f, 22f), false) }
+            "newcomponent" -> { shape(3f, 9f, 10f, 5f, 17f, 9f, 17f, 17f, 10f, 21f, 3f, 17f, filled = true); line(3f, 9f, 10f, 13f, 17f, 9f); line(10f, 13f, 10f, 21f); accent.points(floatArrayOf(19f, 2.5f, 19f, 8.5f), false); accent.points(floatArrayOf(16f, 5.5f, 22f, 5.5f), false) }
+            "ground" -> { shape(7f, 3f, 17f, 3f, 17f, 11f, 7f, 11f, filled = true); line(12f, 11f, 12f, 15f); accent.points(floatArrayOf(4f, 15.5f, 20f, 15.5f), false); line(6f, 21f, 9f, 16f); line(11f, 21f, 14f, 16f); line(16f, 21f, 19f, 16f) }
+            "rigidgroup" -> { shape(3f, 4f, 10f, 4f, 10f, 11f, 3f, 11f, filled = true); shape(14f, 13f, 21f, 13f, 21f, 20f, 14f, 20f, filled = true); accent.points(floatArrayOf(10f, 11f, 14f, 13f), false); line(17.5f, 4f, 17.5f, 10f); line(6.5f, 14f, 6.5f, 20f, 11f, 20f); line(13f, 4f, 17.5f, 4f) }
+            "joint" -> { shape(3f, 13f, 13f, 13f, 13f, 21f, 3f, 21f, filled = true); line(13f, 17f, 17f, 13f, 21f, 4f, 15f, 4f, 11f, 13f); circle(12f, 12.5f, 2.6f, solid) }
+            "asbuilt" -> { shape(3f, 8f, 12f, 8f, 12f, 20f, 3f, 20f, filled = true); shape(12f, 11f, 21f, 11f, 21f, 17f, 12f, 17f); circle(12f, 14f, 2.6f, solid); accent.points(floatArrayOf(14f, 4.5f, 16.5f, 7f, 21f, 2.5f), false) }
+            "jointorigin" -> { circle(12f, 13f, 5f); circle(12f, 13f, 2f, solid); line(12f, 21f, 12f, 19f); line(3f, 13f, 6f, 13f); line(18f, 13f, 21f, 13f); accent.points(floatArrayOf(12f, 9f, 12f, 2f), false) }
+            "drive" -> { circle(7f, 17f, 3f, fill); circle(7f, 17f, 3f); line(9f, 14.8f, 18f, 5f); accent.arc(7f, 17f, 13f, -75f, 55f, true); circle(18.5f, 4.5f, 2f, solid) }
+            "motionlink" -> { circle(7.5f, 9f, 5f, fill); circle(7.5f, 9f, 5f); circle(17f, 15.5f, 4f); circle(7.5f, 9f, 1.4f, solid); circle(17f, 15.5f, 1.4f, solid); accent.arc(12f, 12f, 10f, 100f, 60f, true); accent.arc(12f, 12f, 10f, -70f, 50f, true) }
+            "contact" -> { shape(3f, 7f, 11f, 7f, 11f, 18f, 3f, 18f, filled = true); shape(13f, 7f, 21f, 7f, 21f, 18f, 13f, 18f); accent.points(floatArrayOf(12f, 3f, 12f, 21.5f), false) }
+            "interference" -> { shape(3f, 4f, 14f, 4f, 14f, 15f, 3f, 15f); shape(9f, 9f, 21f, 9f, 21f, 20f, 9f, 20f); solid.points(floatArrayOf(9f, 9f, 14f, 9f, 14f, 15f, 9f, 15f), true) }
+            "partslist" -> { shape(3f, 4f, 21f, 4f, 21f, 20f, 3f, 20f); fill.points(floatArrayOf(3f, 4f, 21f, 4f, 21f, 9f, 3f, 9f), true); line(3f, 9f, 21f, 9f); line(3f, 14.5f, 21f, 14.5f); line(8.5f, 4f, 8.5f, 20f) }
+            "exploded" -> { shape(8.5f, 9f, 15.5f, 9f, 15.5f, 15f, 8.5f, 15f, filled = true); shape(8.5f, 2.5f, 15.5f, 2.5f, 15.5f, 5.5f, 8.5f, 5.5f); shape(8.5f, 18.5f, 15.5f, 18.5f, 15.5f, 21.5f, 8.5f, 21.5f); accent.points(floatArrayOf(5f, 9f, 5f, 3f), false); accent.points(floatArrayOf(19f, 15f, 19f, 21f), false) }
             "section" -> { shape(4f, 8f, 13f, 4f, 13f, 17f, 4f, 21f, filled = true); line(13f, 7f, 20f, 7f, 20f, 18f, 13f, 14f); line(6f, 12f, 11f, 9.8f); line(6f, 16f, 11f, 13.8f) }
             "plane" -> shape(3f, 17f, 9f, 7f, 21f, 7f, 15f, 17f, filled = true)
             "offsetplane" -> { line(3f, 20f, 8f, 13f, 21f, 13f, 16f, 20f, 3f, 20f); shape(3f, 11f, 8f, 4f, 21f, 4f, 16f, 11f, filled = true); accent.points(floatArrayOf(12f, 16.5f, 12f, 8f), false) }
@@ -169,7 +189,10 @@ private class Icon {
             "minus" -> line(5f, 12f, 19f, 12f)
             "close" -> { line(7f, 7f, 17f, 17f); line(17f, 7f, 7f, 17f) }
             "fit" -> { line(4f, 9f, 4f, 4f, 9f, 4f); line(15f, 4f, 20f, 4f, 20f, 9f); line(20f, 15f, 20f, 20f, 15f, 20f); line(9f, 20f, 4f, 20f, 4f, 15f); shape(9f, 9f, 15f, 9f, 15f, 15f, 9f, 15f, filled = true) }
+            "realsize" -> { shape(5f, 3f, 16f, 3f, 16f, 11f, 5f, 11f, filled = true); line(3f, 15f, 21f, 15f, 21f, 21f, 3f, 21f, 3f, 15f); for (i in 1..5) line(3f + 3f * i, 15f, 3f + 3f * i, if (i % 2 == 0) 18.5f else 17.2f) }
+            "ball" -> { circle(12f, 12f, 8.5f, fill); circle(12f, 12f, 8.5f); circle(9f, 8.5f, 1.6f, solid) }
             "home" -> { shape(4f, 11f, 12f, 4f, 20f, 11f, 20f, 20f, 4f, 20f); shape(10f, 14f, 14f, 14f, 14f, 20f, 10f, 20f, filled = true) }
+            "origin" -> { line(9f, 15f, 9f, 4f); line(9f, 15f, 20f, 15f); line(9f, 15f, 3f, 21f); circle(9f, 15f, 2f, solid) }
             "grid" -> for (i in listOf(4f, 12f, 20f)) { line(i, 4f, i, 20f); line(4f, i, 20f, i) }
             "eye" -> { eye(); circle(12f, 12f, 3f, solid) }
             "eyeoff" -> { eye(); line(4f, 20f, 20f, 4f) }
@@ -183,6 +206,7 @@ private class Icon {
             }
             "moon" -> { ink.arc(12f, 12f, 8f, -63f, 216f, true); ink.quadraticTo(15f, 15f, 15.6f, 4.9f) }
             "down" -> line(7f, 10f, 12f, 15f, 17f, 10f)
+            "up" -> line(7f, 14f, 12f, 9f, 17f, 14f)
             "right" -> line(10f, 7f, 15f, 12f, 10f, 17f)
         }
     }

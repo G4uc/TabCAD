@@ -1,0 +1,167 @@
+package io.github.g4uc.tabcad.kt.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.g4uc.tabcad.kt.Command
+import io.github.g4uc.tabcad.kt.ToolGroup
+import io.github.g4uc.tabcad.kt.ToolTab
+import io.github.g4uc.tabcad.kt.Workspace
+
+/** They are large, all others stand in stacks. */
+private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
+    Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.InsertPart, Command.Joint, Command.NewComponent, Command.ExplodedView, Command.PartsList)
+
+/** The toolbar of the layout with the tree: large tools and stacks of small ones, with the tabs below them. */
+@Composable
+fun TreeRibbon(work: Workspace, actions: Actions) {
+    val c = LocalPalette.current
+    val sketching = work.scene.sketch != null
+    var tab by rememberSaveable { mutableStateOf(ToolTab.TreeFeatures) }
+    LaunchedEffect(sketching) { if (sketching) tab = ToolTab.TreeSketch else if (tab == ToolTab.TreeSketch) tab = ToolTab.TreeFeatures }
+    Column(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
+        key(tab) {
+            Row(Modifier.fillMaxWidth().height(83.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+                if (tab == ToolTab.TreeSketch) BigTool(if (sketching) Command.Finish else Command.Sketch, work, actions) // always there, because nothing else ends a sketch
+                TreeSections(tab, work, actions)
+            }
+        }
+        Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        Row(Modifier.fillMaxWidth().height(27.dp).background(c.bar)) {
+            for (t in ToolTab.entries) if (t.tree == true) Pressable({ tab = t }, Modifier.height(27.dp), idle = if (t == tab) c.panel else Color.Transparent, hint = "${t.title} tab") {
+                Label(t.title, Modifier.padding(horizontal = 16.dp), 13, if (t == tab) c.accent else c.text, bold = t == tab)
+            }
+        }
+        Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+    }
+}
+
+/** The sections of a tab, as the user wants them: large tools, and up to three small ones below each other where they follow one another */
+@Composable
+private fun TreeSections(tab: ToolTab, work: Workspace, actions: Actions) {
+    var first = true
+    for (section in ToolGroup.entries) {
+        val tools = actions.settings.treeTools[section] ?: section.first
+        if (section.tab != tab || tools.shown.isEmpty() && tools.more.isEmpty()) continue
+        key(section) {
+            if (!first) Bar()
+            first = false
+            if (section == ToolGroup.TreeReference && tools.more.isNotEmpty()) ReferenceGeometry(tools.more, work, actions)
+            if (section.small) { if (tools.shown.isNotEmpty()) SmallTools(tools.shown, work, actions) }
+            else {
+                val row = ArrayList<List<Command>>()
+                for (t in tools.shown) if (t in LARGE || row.isEmpty() || row.last().size == 3 || row.last()[0] in LARGE) row.add(listOf(t)) else row[row.lastIndex] = row.last() + t
+                for (some in row) if (some[0] in LARGE) BigTool(some[0], work, actions) else Stack(some, work, actions, some.maxOf { it.title.length }.let { if (it > 18) 176.dp else if (it > 16 || Command.Move in some) 148.dp else if (tab == ToolTab.TreeSketch) 112.dp else 128.dp })
+            }
+            if (section != ToolGroup.TreeReference) MoreTools(section, tools.more, work, actions, 78)
+        }
+    }
+}
+
+@Composable
+private fun Bar() = Spacer(Modifier.padding(horizontal = 3.dp).size(1.dp, 66.dp).background(LocalPalette.current.line))
+
+/** A large picture with its name in two lines */
+@Composable
+private fun BigTool(command: Command, work: Workspace, actions: Actions) = Big(command.glyph, command.title, command.enabled(work), command.lit(work)) { command.run(work, actions) }
+
+@Composable
+private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, onClick: () -> Unit) {
+    val c = LocalPalette.current
+    Pressable(onClick, Modifier.height(78.dp).widthIn(min = 60.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
+        Column(Modifier.padding(horizontal = 4.dp).height(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Glyph(glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 32.dp, Modifier.padding(top = 2.dp))
+            Label(title, Modifier.padding(top = 4.dp).widthIn(max = 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center)
+        }
+    }
+}
+
+/** Three small tools below each other */
+@Composable
+private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, width: Dp) {
+    val c = LocalPalette.current
+    Column(Modifier.width(width)) {
+        for (t in commands) {
+            val on = t.enabled(work)
+            val lit = t.lit(work)
+            Pressable({ t.run(work, actions) }, Modifier.fillMaxWidth().height(26.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 19.dp)
+                    Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReferenceGeometry(more: List<Command>, work: Workspace, actions: Actions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Big("offsetplane", "Reference Geometry", more.any { it.enabled(work) }, more.any { it.lit(work) }) { open = true }
+        MenuPopup(open, { open = false }, 80.dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
+    }
+}
+
+private enum class PanePage(val glyph: String, val hint: String) { Features("tree", "FEATURES list"), Properties("properties", "PROPERTIES"), Bodies("block", "BODIES list") }
+
+/** The pane at the left. The window of a command comes to the front in it, and the tree again when that is done. */
+@Composable
+fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier) -> Unit) {
+    val c = LocalPalette.current
+    val busy = work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null
+    var page by rememberSaveable { mutableStateOf(PanePage.Features) }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(busy, work.form) { page = if (busy) PanePage.Properties else if (page == PanePage.Properties) PanePage.Features else page }
+    Row(modifier.fillMaxHeight().background(c.panel)) {
+        Column(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth().height(36.dp).background(c.bar)) {
+                for (p in PanePage.entries) IconButton(p.glyph, p.hint, { focus.clearFocus(); page = p }, enabled = p != PanePage.Properties || busy, lit = p == page, size = 36.dp)
+            }
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+            CompositionLocalProvider(LocalDocked provides true) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val most = maxHeight - 34.dp
+                val front = page == PanePage.Properties
+                // It is only not placed while a list is in front, because it makes the preview and answers the key Back
+                if (busy) Box(Modifier.layout { content, space -> content.measure(space).let { layout(it.width, it.height) { if (front) it.place(0, 0) } } }) { window(Modifier.fillMaxWidth()) }
+                when {
+                    front && busy -> Unit
+                    page == PanePage.Bodies -> Browser(work, Modifier.fillMaxWidth(), docked = true)
+                    else -> Column(Modifier.fillMaxSize()) { FeatureTree(work, most) }
+                }
+            } }
+        }
+        Spacer(Modifier.width(1.dp).fillMaxHeight().background(c.line))
+    }
+}

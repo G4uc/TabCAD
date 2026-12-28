@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,8 +55,14 @@ import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Part
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.ToolGroup
+import io.github.g4uc.tabcad.kt.ToolTab
+import io.github.g4uc.tabcad.kt.Where
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.scaledDensity
+import io.github.g4uc.tabcad.kt.treeStyle
+import io.github.g4uc.tabcad.kt.paneWidth
 import java.io.File
 
 /** Space above and below the 3D view, which is a separate Android view underneath. */
@@ -65,7 +72,11 @@ const val BOTTOM_HEIGHT = 46
 /** What needs the Activity: file pickers, theme, closing with a question. */
 interface Actions {
     fun open()
-    fun otherPlace(window: FileWindow, name: String)
+    fun otherPlace(window: FileWindow)
+    fun cloud(window: FileWindow, name: String)
+    fun addFont()
+    fun pickSvg()
+    fun pickPicture()
     fun save(part: Part)
     fun saveAs(part: Part)
     fun export(part: Part, output: Output, quality: Int = 1, name: String = part.name)
@@ -81,7 +92,12 @@ enum class CloseAnswer { Save, Discard, Cancel }
 
 @Composable
 fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
-    LocalConfiguration.current // the size of the window can change
+    val screen = LocalConfiguration.current // the size of the window can change
+    val context = LocalContext.current
+    val glass = remember(screen) { Glass.of(context) }
+    val pxPerMm = actions.settings.pxPerMm(glass)
+    val measured = actions.settings.isMeasured(glass)
+    LaunchedEffect(pxPerMm, measured) { work.useGlass(pxPerMm, measured) }
     val density = Density(LocalContext.current.resources.scaledDensity(), LocalDensity.current.fontScale)
     // The bars have a fixed height, so very large text settings are followed only up to here.
     CompositionLocalProvider(LocalPalette provides palette, LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
@@ -91,22 +107,32 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
             Column(Modifier.weight(1f)) {
                 Spacer(Modifier.windowInsetsTopHeight(insets).fillMaxWidth().background(palette.bar))
                 TopBar(work, actions)
-                Ribbon(work, actions)
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                if (treeStyle && work.sheet == null && work.studio == null && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
+                val pane = paneWidth(LocalContext.current.resources)
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (pane > 0 && work.sheet == null && work.picture == null) TreePane(work, Modifier.width(pane.dp)) { SideContent(work, actions, it) }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                     val sheet = work.sheet
                     if (sheet != null) { DrawingView(work, sheet, actions.settings); return@BoxWithConstraints }
+                    work.picture?.let { PictureView(work, it, actions.settings, actions); return@BoxWithConstraints }
                     SketchOverlay(work.scene)
                     PullArrows(work)
                     MeasuredLines(work)
-                    Browser(work, Modifier.padding(8.dp))
-                    NavigationBar(work, actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
-                    val notice = if (work.scene.holding) "Selecting several: ${work.scene.selection.lowercase()}" else work.scene.hint
-                    if (notice.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
+                    if (pane == 0) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
+                    NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                    val tool = work.scene.sketch?.tool
+                    val notice = when {
+                        !work.scene.holding -> work.scene.hint
+                        tool in STRAIGHT -> "Steps of 45°"
+                        else -> "Selecting several: ${work.scene.selection.lowercase()}"
+                    }
+                    if (notice.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding)
                     }
-                    CubeAndCommand(work, actions.settings) // over the others, because its window can be moved
+                    CubeAndCommand(work, actions, pane > 0) // over the others, because its window can be moved
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
+                }
                 }
                 Timeline(work)
                 Spacer(Modifier.windowInsetsBottomHeight(insets).fillMaxWidth().background(palette.panel))
@@ -117,6 +143,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
         ExportWindow(work, actions)
         FilesWindow(work, actions)
         Questions(work, actions)
+        if (!actions.settings.introduced && work.reopen == null) TutorialWindow(actions.settings) { actions.settings.introduced = true }
     }
 }
 
@@ -133,18 +160,15 @@ private fun TopBar(work: Workspace, actions: Actions) {
             IconButton("menu", "File", { fileMenu = true })
             MenuPopup(fileMenu, { fileMenu = false }) {
                 fun item(action: () -> Unit) = { fileMenu = false; action() }
-                MenuItem("New File", onClick = item(work::newFile))
-                MenuItem("Open…", onClick = item(actions::open))
+                PictureItem("New File", true, "file", onClick = item(work::newFile))
+                PictureItem("Open…", true, "folder", onClick = item(actions::open))
                 MenuLine()
-                MenuItem("Save", part?.canEdit == true, item { part?.let(actions::save) })
-                MenuItem("Save As…", part?.canEdit == true, item { part?.let(actions::saveAs) })
-                MenuItem("Export for 3D Print…", part?.busy == false && part.hasBody && work.sketch == null, item { work.exportOpen = true })
-                MenuItem("Render…", Command.Render.enabled(work), item(work::openRender))
-                MenuItem("Drawing…", Command.Drawing.enabled(work), item(work::openDrawing))
-                MenuItem("Close", part != null, item { part?.let(actions::close) })
+                PictureItem("Save", part?.canEdit == true, "save", onClick = item { part?.let(actions::save) })
+                PictureItem("Save As…", part?.canEdit == true, "save", onClick = item { part?.let(actions::saveAs) })
+                PictureItem("Close", part != null, "close", onClick = item { part?.let(actions::close) })
                 MenuLine()
-                MenuItem("Parameters…", Command.Parameters.enabled(work), item { work.parametersOpen = true })
-                MenuItem("Settings…", onClick = item { settingsOpen = true })
+                PictureItem("Parameters…", Command.Parameters.enabled(work), "fx", onClick = item { work.parametersOpen = true })
+                PictureItem("Settings…", true, "wheel", onClick = item { settingsOpen = true })
             }
         }
         IconButton("save", "Save", { part?.let(actions::save) }, enabled = part?.canEdit == true)
@@ -153,17 +177,19 @@ private fun TopBar(work: Workspace, actions: Actions) {
         Spacer(Modifier.width(8.dp))
         val tabs = rememberLazyListState()
         LaunchedEffect(part, work.parts.size) { work.parts.indexOf(part).takeIf { it >= 0 }?.let { tabs.animateScrollToItem(it) } }
-        LazyRow(Modifier.weight(1f).fillMaxHeight().padding(top = 6.dp), tabs, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            itemsIndexed(work.parts, key = { _, p -> p.id }) { _, p -> Tab(p, p === part, { work.select(p) }, { actions.close(p) }) }
-        }
-        Box {
-            IconButton("plus", "New or open", { newMenu = true })
-            MenuPopup(newMenu, { newMenu = false }) {
-                fun item(action: () -> Unit) = { newMenu = false; action() }
-                MenuItem("New File", onClick = item(work::newFile))
-                MenuItem("Open…", onClick = item(actions::open))
-                if (work.recent.isNotEmpty()) MenuLine()
-                for (r in work.recent) MenuItem(r.name, onClick = item { work.open(r.uri) })
+        Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(Modifier.weight(1f, fill = false).fillMaxHeight().padding(top = 6.dp), tabs, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                itemsIndexed(work.parts, key = { _, p -> p.id }) { _, p -> Tab(p, p === part, { work.select(p) }, { actions.close(p) }) }
+            }
+            Box { // right after the last tab, as in a web browser; with many tabs it stays at the end of the row
+                IconButton("plus", "New or open", { newMenu = true })
+                MenuPopup(newMenu, { newMenu = false }) {
+                    fun item(action: () -> Unit) = { newMenu = false; action() }
+                    PictureItem("New File", true, "file", onClick = item(work::newFile))
+                    PictureItem("Open…", true, "folder", onClick = item(actions::open))
+                    if (work.recent.isNotEmpty()) MenuLine()
+                    for (r in work.recent) PictureItem(r.name, true, "block", onClick = item { work.open(r.uri) })
+                }
             }
         }
         IconButton(if (c.dark) "sun" else "moon", if (c.dark) "Light theme" else "Dark theme", actions::toggleTheme)
@@ -184,81 +210,93 @@ private fun Tab(part: Part, active: Boolean, onSelect: () -> Unit, onClose: () -
 }
 private val IntrinsicTab = 170.dp
 
-private val CREATE = listOf(Command.Sketch, Command.Extrude, Command.Revolve)
-private val ALONG = listOf(Command.Sweep, Command.Loft)
-private val CREATE_MORE = listOf(Command.Box, Command.Thread)
-private val PATTERN = listOf(Command.RectangularPattern, Command.CircularPattern, Command.MirrorBody)
-private val MODIFY = listOf(Command.Fillet, Command.Chamfer, Command.Shell, Command.Move)
-private val BODIES = listOf(Command.Combine, Command.SplitBody)
 private const val NARROW = 56 // so that all of the ribbon fits on a screen of 1333 dp
-private val CONSTRUCT = listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis)
-private val OUTPUT = listOf(Command.Render, Command.Drawing, Command.Print)
+private val OUTPUT = listOf(Command.Picture, Command.Drawing, Command.Render, Command.Print)
 
 @Composable
-private fun Ribbon(work: Workspace, actions: Actions) {
+private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val c = LocalPalette.current
     val sketching = work.scene.sketch != null
     val sheet = work.sheet
     val studio = work.studio
-    val special = sketching || sheet != null || studio != null
+    val picture = work.picture
+    val special = sketching || sheet != null || studio != null || picture != null
     Box(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
-        Box(Modifier.at((if (special) 12 else 126).dp, 0.dp).height(28.dp)) {
-            Label(if (sheet != null) "DRAWING" else if (studio != null) "RENDER" else if (sketching) "SKETCH" else "SOLID", Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
+        Box(Modifier.at(if (special) 12.dp else 130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
+            Label(if (sheet != null) "DRAWING" else if (picture != null) "PICTURE" else if (studio != null) "RENDER" else if (sketching) "SKETCH" else if (work.assembling) "ASSEMBLE" else "SOLID", Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
         if (sheet != null) {
-            DrawingRibbon(work, sheet, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Drawing, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton("Finish Drawing", work::closeDrawing, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+        } else if (picture != null) {
+            ModeRibbon(ToolTab.Picture, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            FinishButton("Finish Picture", work::closePicture, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (studio != null) {
-            RenderRibbon(work, studio, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Render, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton("Finish Render", work::closeRender, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (sketching) {
-            SketchRibbon(work, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton("Finish Sketch", work::finishSketch, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+            ModeRibbon(ToolTab.Sketch, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            FinishButton(Command.Finish.title, work::finishSketch, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else {
             Box(Modifier.at(8.dp, 30.dp)) {
                 var open by remember { mutableStateOf(false) }
                 Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Label("DESIGN", size = 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) "ASSEMBLE" else "DESIGN", size = if (work.assembling) 13 else 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
                 }
-                MenuPopup(open, { open = false }) { for (t in OUTPUT) MenuItem(t.title, t.enabled(work)) { open = false; t.run(work, actions) } }
+                MenuPopup(open, { open = false }, 64.dp) {
+                    PictureItem("Design", true, "extrude", !work.assembling, "Sketches and solids") { open = false; work.assembling = false }
+                    PictureItem("Assemble", true, "joint", work.assembling, "Parts and joints") { open = false; work.assembling = true }
+                    MenuLine()
+                    for (t in OUTPUT) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) }
+                }
             }
             Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                Group("CREATE") {
-                    for (t in CREATE) Tool(t, work, actions, NARROW)
-                    ToolMenu("sweep", "Sweep, Loft", ALONG, work, actions)
-                    for (t in CREATE_MORE) Tool(t, work, actions, NARROW)
-                    ToolMenu("pattern", "Pattern", PATTERN, work, actions)
-                }
-                Spacer(Modifier.size(1.dp, 68.dp).background(c.line))
-                Group("MODIFY") {
-                    for (t in MODIFY) Tool(t, work, actions, NARROW)
-                    ToolMenu("combine", "Combine, Split", BODIES, work, actions)
-                    Tool(Command.Parameters, work, actions, NARROW)
-                }
-                Spacer(Modifier.size(1.dp, 68.dp).background(c.line))
-                Group("CONSTRUCT") { ToolMenu("offsetplane", "Plane, Axis", CONSTRUCT, work, actions) }
-                Spacer(Modifier.size(1.dp, 68.dp).background(c.line))
-                Group("ASSEMBLE") { Tool(Command.InsertPart, work, actions, NARROW, "Insert"); Tool(Command.Align, work, actions, NARROW) }
-                Spacer(Modifier.size(1.dp, 68.dp).background(c.line))
-                Group("INSPECT") { Tool(Command.Measure, work, actions, NARROW); Tool(Command.Section, work, actions, NARROW, "Section") }
+                Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
             }
         }
         Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(c.line))
     }
 }
 
-/** Several commands under one button */
 @Composable
-private fun ToolMenu(glyph: String, title: String, tools: List<Command>, work: Workspace, actions: Actions) = Box {
-    var open by remember { mutableStateOf(false) }
-    RibbonTool(glyph, title, { open = true }, tools.any { it.enabled(work) }, tools.any { it.lit(work) }, NARROW.dp)
-    MenuPopup(open, { open = false }) { for (t in tools) MenuItem(t.title, t.enabled(work)) { open = false; t.run(work, actions) } }
+private fun ModeRibbon(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions, modifier: Modifier) =
+    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Sections(tab, work, settings, actions) }
+
+/** The sections of the toolbar with what the user wants to see of them; the rest of each is in a menu at its end. */
+@Composable
+fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions) {
+    var first = true
+    for (section in ToolGroup.entries) {
+        val tools = settings.shownTools[section] ?: section.first
+        if (section.tab == tab && (tools.shown.isNotEmpty() || tools.more.isNotEmpty())) key(section) { // an empty one stands in other sections
+            if (!first) Divider()
+            first = false
+            Group(section.title) {
+                if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
+                MoreTools(section, tools.more, work, actions, 60)
+            }
+        }
+    }
+}
+
+/** The menu at the end of a section; [height] in dp */
+@Composable
+internal fun MoreTools(section: ToolGroup, more: List<Command>, work: Workspace, actions: Actions, height: Int) {
+    if (more.isEmpty()) return
+    val c = LocalPalette.current
+    Box {
+        var open by remember { mutableStateOf(false) }
+        val lit = more.any { it.lit(work) }
+        Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = "More of ${section.title}", border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
+        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
+    }
 }
 
 @Composable
 fun Tool(command: Command, work: Workspace, actions: Actions, width: Int, title: String = command.title) =
-    RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp)
+    if (command.isSwatch) Swatch(title, command.lit(work), command.enabled(work), { command.run(work, actions) }) { SwatchPicture(command) }
+    else RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp)
 
 @Composable
 fun Group(title: String, tools: @Composable () -> Unit) {
@@ -269,28 +307,41 @@ fun Group(title: String, tools: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.CubeAndCommand(work: Workspace, settings: Settings) {
+private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean) {
+    val settings = actions.settings
     val scene = work.scene
     val place = remember { WindowPlace(settings) }
-    val studio = work.studio
     val wide = LocalConfiguration.current.screenWidthDp >= 600 // not on a phone
-    val tall = wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular } && !place.moved // it needs the whole height, so the cube goes beside it
+    val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (tall) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
         IconButton("home", "Home view", scene::fit, size = 32.dp)
     }
-    SideWindow(place, if (tall) 8.dp else 140.dp) {
-        if (scene.sketch != null) SketchPalette(work, Modifier.aboveKeyboard())
-        else if (studio != null) RenderWindow(work, studio, Modifier)
-        else if (work.measuring) MeasureWindow(work, Modifier)
-        else if (work.sectioning) SectionWindow(work, Modifier.aboveKeyboard())
-        else if (work.form != null) CommandWindow(work, Modifier.aboveKeyboard())
-    }
+    if (docked) { // the window is in the pane, and what ends it is up here as well
+        val form = work.form
+        if (scene.sketch != null || form != null) Column(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 140.dp)) {
+            IconButton("check", if (form != null) "Accept" else "Accept the sketch", { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
+            if (form != null) IconButton("close", "Reject", { work.closeForm() }, size = 48.dp)
+        }
+    } else SideWindow(place, if (tall) 8.dp else 140.dp) { SideContent(work, actions, Modifier) }
+}
+
+/** The window that belongs to what is being done */
+@Composable
+private fun SideContent(work: Workspace, actions: Actions, modifier: Modifier) {
+    val scene = work.scene
+    val studio = work.studio
+    val settings = actions.settings
+        if (scene.sketch != null) SketchPalette(work, actions, modifier.aboveKeyboard())
+        else if (work.sectioning) SectionWindow(work, modifier.aboveKeyboard())
+        else if (studio != null) RenderWindow(work, studio, settings, modifier.aboveKeyboard())
+        else if (work.measuring) MeasureWindow(work, modifier)
+        else if (work.bench != null) work.bench?.let { BenchWindow(work, it, actions, modifier.aboveKeyboard()) }
+        else if (work.form != null) CommandWindow(work, modifier.aboveKeyboard())
 }
 
 @Composable
 private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier) {
-    val penMode = actions.settings.penMode
     val scene = work.scene
     Panel(modifier) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
@@ -299,7 +350,7 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
             IconButton("minus", "Zoom out", { scene.zoom(1 / 1.3f) })
             IconButton("grid", "Grid", scene::toggleGrid, enabled = work.studio == null, lit = scene.gridVisible)
             IconButton("section", "Section view", { Command.Section.run(work, actions) }, enabled = Command.Section.enabled(work), lit = work.current?.section != null)
-            if (!penMode) IconButton("wheel", "Commands", scene::openMenu)
+            if (actions.settings.menuButton) IconButton("wheel", "Commands", scene::openMenu)
         }
     }
 }
@@ -325,3 +376,6 @@ private fun Questions(work: Workspace, actions: Actions) {
     }
     work.problem?.let { MessageBox(it, { work.problem = null }) { DialogButton("OK", { work.problem = null }, primary = true) } }
 }
+
+/** A resting finger keeps the next point of these in steps of 45° from the one before. */
+private val STRAIGHT = listOf(Command.Line, Command.Centerline, Command.Rectangle, Command.Arc, Command.Polygon, Command.Ellipse, Command.Spline, Command.Slot).map { it.tool }

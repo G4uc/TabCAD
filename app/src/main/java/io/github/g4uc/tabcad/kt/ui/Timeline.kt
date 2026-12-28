@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -24,11 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.StepInfo
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeNames
+import io.github.g4uc.tabcad.kt.treeRows
+import io.github.g4uc.tabcad.kt.treeStyle
 
 /** Every step of the part. The one with the coloured frame is the marker: what comes after it is not built. */
 @Composable
@@ -37,10 +44,19 @@ fun Timeline(work: Workspace) {
     val part = work.current
     val now = part?.step ?: 0
     val last = (part?.steps?.size ?: 1) - 1
-    val free = part?.canEdit == true && work.sketch == null && work.sheet == null && work.studio == null
+    val free = part?.canEdit == true && work.sketch == null && work.sheet == null && work.studio == null && work.picture == null
     Column(Modifier.fillMaxWidth().height(BOTTOM_HEIGHT.dp).background(c.panel)) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (treeStyle) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { // the steps are in the tree
+            Label(part?.message ?: "", Modifier.weight(1f), 12, c.dim)
+            val end = Modifier.widthIn(max = 260.dp)
+            Label(work.scene.selection, end, 12)
+            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, end, 12, c.dim)
+            Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
+            Label(if (work.sheet != null) "Editing Drawing" else if (work.sketch != null) "Editing Sketch" else "Editing Part", size = 12)
+            Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
+            Label("MMGS", size = 12)
+        } else Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row {
                 IconButton("first", "Go to the start", { work.goTo(0) }, enabled = free && now > 0, size = 34.dp)
                 IconButton("back", "One step back", { work.goTo(now - 1) }, enabled = free && now > 0, size = 34.dp)
@@ -74,25 +90,100 @@ private fun StepButton(work: Workspace, i: Int, step: StepInfo, marker: Boolean,
             if (step.suppressed) Glyph("close", c.warning, c.warning, 34.dp)
             if (wrong) Glyph("warning", c.warning, c.warning, 15.dp, Modifier.align(Alignment.TopEnd))
         }
-        MenuPopup(open, { open = false }) {
-            fun item(action: () -> Unit) = { open = false; action() }
+        StepMenu(work, i, step, marker, later, open) { open = false }
+    }
+}
+
+/** What can be done with a step */
+@Composable
+private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, later: Boolean, open: Boolean, onClose: () -> Unit) {
+    val c = LocalPalette.current
+    val wrong = step.error.isNotEmpty()
+    val kind = Kind.of(step.kind)
+    Box {
+        MenuPopup(open, onClose) {
+            fun item(action: () -> Unit) = { onClose(); action() }
             Label(step.label, Modifier.padding(14.dp, 8.dp), 13, bold = true)
             if (wrong) Label(step.error, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), 12, c.warning, lines = 4)
             MenuLine()
             if (step.isSketch) {
-                MenuItem("Edit Sketch", !step.suppressed && !wrong, item { work.editSketch(i) })
-                MenuItem("Change Plane…", onClick = item { work.editStep(i) })
-                MenuItem(if (step.visible) "Hide Sketch" else "Show Sketch", !step.suppressed && !later, item { work.showSketch(i, !step.visible) })
+                PictureItem("Edit Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.editSketch(i) })
+                PictureItem("Change Plane…", true, "offsetplane", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) "Hide Sketch" else "Show Sketch", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+            } else if (kind == Kind.Svg) {
+                PictureItem("Edit SVG…", !step.suppressed, "importsvg", onClick = item { work.editStep(i) })
+                PictureItem("Turn into Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.loosen(i) })
+                PictureItem(if (step.visible) "Hide SVG" else "Show SVG", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
             } else if (step.isConstruction) {
-                MenuItem("Edit ${kind?.title}…", onClick = item { work.editStep(i) })
-                MenuItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, item { work.showSketch(i, !step.visible) })
-            } else if (kind != null) MenuItem("Edit ${kind.title}…", onClick = item { work.editStep(i) })
-            if (kind == Kind.Insert) MenuItem("Replace Part…", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
-            if (!marker) MenuItem("Move Marker Here", onClick = item { work.goTo(i) })
+                PictureItem("Edit ${kind?.title}…", true, "edit", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+            } else if (kind != null) PictureItem(if (treeStyle) "Edit Feature…" else "Edit ${kind.title}…", true, "edit", onClick = item { work.editStep(i) })
+            if (kind == Kind.Insert) PictureItem("Replace Part…", true, "insert", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
+            if (!marker) PictureItem("Move Marker Here", true, "last", onClick = item { work.goTo(i) })
             if (i > 0) {
-                MenuItem(if (step.suppressed) "Unsuppress" else "Suppress", onClick = item { work.suppress(i, !step.suppressed) })
-                MenuItem("Delete", onClick = item { work.delete(i) })
+                PictureItem(if (step.suppressed) "Unsuppress" else "Suppress", true, if (step.suppressed) "check" else "eyeoff", onClick = item { work.suppress(i, !step.suppressed) })
+                MenuLine()
+                PictureItem("Delete", true, "delete", danger = true, onClick = item { work.delete(i) })
             }
         }
+    }
+}
+
+/** The steps of the part from top to bottom, for the layout with the tree. The bar below the last one that is built is the marker. */
+@Composable
+fun FeatureTree(work: Workspace, most: Dp) {
+    val c = LocalPalette.current
+    val part = work.current ?: return
+    val now = part.step
+    val free = part.canEdit && work.sketch == null && work.studio == null
+    val hidden = if (part.steps.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
+    val list = rememberLazyListState()
+    var opened by remember(part) { mutableStateOf(emptySet<Int>()) } // the steps that show their sketches
+    val editing = work.sketch?.step ?: work.form?.step ?: -1
+    val rows = remember(part.steps, now, opened, editing) { treeRows(part.steps, now, opened, editing) }
+    val end = rows.indexOfLast { it.step == now || it.below && part.steps[it.step].user == now } // the marker is below its sketches
+    LaunchedEffect(now, part) { if (now > hidden) list.animateScrollToItem(maxOf(0, rows.indexOfFirst { it.step == now }) + PLANES.size) }
+    Row(Modifier.fillMaxWidth().height(34.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph("file", c.dim, c.accent, 17.dp)
+        Label(part.name, Modifier.weight(1f).padding(horizontal = 6.dp), bold = true)
+    }
+    val names = remember(part.steps) { treeNames(part.steps) }
+    LazyColumn(Modifier.heightIn(max = most), list) {
+        items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
+        itemsIndexed(rows, { _, row -> row.step }) { at, row ->
+            val i = row.step
+            val step = part.steps[i]
+            var open by remember { mutableStateOf(false) }
+            val wrong = step.error.isNotEmpty()
+            val edited = work.form?.step == i || work.sketch?.step == i
+            Column {
+                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, names[i] + if (wrong) ", has a problem" else "") {
+                    Row(Modifier.fillMaxWidth().padding(start = if (row.below) 40.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (row.sketches) IconButton(if (i in opened) "down" else "right", "Sketches of ${names[i]}", { opened = if (i in opened) opened - i else opened + i }, size = 20.dp) else Spacer(Modifier.size(20.dp))
+                        Glyph(Kind.of(step.kind)?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 20.dp)
+                        Label(names[i], Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
+                        if (step.suppressed) Glyph("close", c.warning, c.warning, 18.dp, Modifier.padding(end = 8.dp))
+                        if (wrong) Glyph("warning", c.warning, c.warning, 17.dp, Modifier.padding(end = 8.dp))
+                    }
+                    StepMenu(work, i, step, i == now, i > now, open) { open = false }
+                }
+                if (at == end) Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
+            }
+        }
+    }
+}
+
+private val PLANES = listOf("p:XZ" to "Front Plane", "p:XY" to "Top Plane", "p:YZ" to "Right Plane")
+
+@Composable
+private fun PlaneRow(work: Workspace, id: String, name: String, free: Boolean) {
+    val c = LocalPalette.current
+    var open by remember { mutableStateOf(false) }
+    Pressable({ if (work.form != null) work.usePlane(id) else open = true }, Modifier.fillMaxWidth().height(30.dp), free, hint = name) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Glyph("offsetplane", c.dim, c.accent, 18.dp)
+            Label(name, Modifier.weight(1f).padding(horizontal = 6.dp))
+        }
+        MenuPopup(open, { open = false }) { PictureItem("Sketch", free, "sketch") { open = false; work.usePlane(id) } }
     }
 }

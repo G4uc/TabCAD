@@ -1,7 +1,9 @@
 package io.github.g4uc.tabcad.kt
 
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -14,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -33,7 +36,7 @@ import io.github.g4uc.tabcad.kt.ui.TOP_HEIGHT
 import io.github.g4uc.tabcad.kt.ui.paletteFor
 import java.io.File
 
-class MainActivity : ComponentActivity(), Actions {
+class AppActivity : ComponentActivity(), Actions {
     private val work get() = (application as TabCadApp).workspace
     override val settings get() = (application as TabCadApp).settings
     private lateinit var view: SceneView
@@ -47,9 +50,13 @@ class MainActivity : ComponentActivity(), Actions {
     private val openPicker = registerForActivityResult(OpenDocument()) { uri ->
         val window = inserting
         inserting = null
-        if (uri != null) if (window != null) work.insert(uri, window.step) else work.open(uri)
+        if (uri != null) if (window != null) work.insertPicked(uri, window.step) else work.open(uri)
     }
+    private val fontPicker = registerForActivityResult(OpenDocument()) { uri -> if (uri != null) work.addFont(uri) }
+    private val svgPicker = registerForActivityResult(OpenDocument()) { uri -> if (uri != null) work.openSvg(uri) }
+    private val picturePicker = registerForActivityResult(OpenDocument()) { uri -> if (uri != null) work.loadPicture(uri) }
     private var inserting: FileWindow? = null // what the picker was opened for
+    private val folderPicker = registerForActivityResult(OpenDocumentTree()) { uri -> if (uri != null) work.usePlace(uri) }
     private val savePicker = registerForActivityResult(CreateDocument(FILE_TYPE)) { uri -> saved(uri) }
     private var output = Output.ThreeMf
     private var quality = 1
@@ -62,36 +69,40 @@ class MainActivity : ComponentActivity(), Actions {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        savedInstanceState?.let { output = Output.entries[it.getInt("output")]; quality = it.getInt("quality") }
+        savedInstanceState?.let { output = Output.entries[it.getInt("output")]; quality = it.getInt("quality"); if (it.getBoolean("inserts")) inserting = FileWindow(null, inserts = true, step = it.getInt("step")) }
         window.isNavigationBarContrastEnforced = false
-        view = SceneView(this, work.scene)
+        view = SceneView(this, work.scene, settings)
         val controls = ComposeView(this).apply {
             setContent {
                 val system = isSystemInDarkTheme()
-                val now = if (settings.theme.isEmpty()) system else settings.theme == "dark"
-                val endless = settings.endlessGrid
-                val contrast = settings.contrast
+                val look = settings.look
+                val now = if (look.theme.isEmpty()) system else look.theme == "dark"
                 SideEffect { dark = now }
+                LaunchedEffect(settings.penMode) { work.scene.setPenMode(settings.penMode) }
                 LaunchedEffect(settings.leftHanded) { work.scene.setLeftHanded(settings.leftHanded) }
-                LaunchedEffect(now, endless, contrast) {
-                    work.scene.setStyle(now, endless, contrast)
+                val icon = HomeIcon.of(look.icon)
+                LaunchedEffect(icon) { showIcon(icon) }
+                LaunchedEffect(look.scale, look.tree) { view.requestApplyInsets() } // the bars have another height
+                LaunchedEffect(now, look) {
+                    work.scene.setStyle(now, look)
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !now; isAppearanceLightNavigationBars = !now }
                 }
-                MainScreen(work, this@MainActivity, paletteFor(now, contrast))
+                MainScreen(work, this@AppActivity, paletteFor(now, look))
             }
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) // else nobody tells how high the keyboard is
-        val root = RootView(this, work.scene)
+        val root = RootView(this, work.scene, settings)
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { _, insets -> // the 3D view fills the space between the bars
             val i = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val dp = resources.scaledDensity()
             val p = view.layoutParams as FrameLayout.LayoutParams
+            val left = i.left + Math.round(paneWidth(resources) * dp)
             val top = i.top + Math.round(TOP_HEIGHT * dp)
             val bottom = i.bottom + Math.round(BOTTOM_HEIGHT * dp)
-            if (p.leftMargin != i.left || p.topMargin != top || p.rightMargin != i.right || p.bottomMargin != bottom) {
-                p.setMargins(i.left, top, i.right, bottom)
+            if (p.leftMargin != left || p.topMargin != top || p.rightMargin != i.right || p.bottomMargin != bottom) {
+                p.setMargins(left, top, i.right, bottom)
                 view.layoutParams = p
             }
             insets
@@ -100,6 +111,27 @@ class MainActivity : ComponentActivity(), Actions {
         work.scene.surface = view
         if (savedInstanceState == null) receive(intent)
     }
+    /**
+     * Turns on the entry of the home screen with this icon, and the others off. Android closes a window that was opened from an entry
+     * when that is turned off, so the app first opens itself again from the new one. What is being worked on stays in the memory.
+     */
+    private fun showIcon(icon: HomeIcon) {
+        fun name(a: HomeIcon) = ComponentName(packageName, "io.github.g4uc.tabcad.kt.${a.entry}")
+        fun set(a: HomeIcon, on: Boolean) {
+            val state = if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            val now = packageManager.getComponentEnabledSetting(name(a)).let { if (it != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) it else if (a.name == "Blue") PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED }
+            if (now != state) { packageManager.setComponentEnabledSetting(name(a), state, PackageManager.DONT_KILL_APP); trace("icon ${a.name} $on") }
+        }
+        set(icon, true) // first, so that there is always one
+        val from = intent.component
+        if (from != name(icon) && HomeIcon.all.any { from == name(it) }) {
+            finishAndRemoveTask() // else the new window joins the old task, which still belongs to the old entry
+            applicationContext.startActivity(Intent.makeMainActivity(name(icon)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return // the new window turns the others off
+        }
+        for (a in HomeIcon.all) if (a != icon) set(a, false)
+    }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); receive(intent) }
     /** A file that was opened in, or shared from, another app */
     private fun receive(intent: Intent) {
@@ -125,22 +157,30 @@ class MainActivity : ComponentActivity(), Actions {
         super.onSaveInstanceState(state)
         state.putInt("output", output.ordinal)
         state.putInt("quality", quality)
+        inserting?.let { state.putBoolean("inserts", true); state.putInt("step", it.step) }
     }
 
     // ---- files -----------------------------------------------------------------
 
     override fun open() { work.files = FileWindow(null) }
-    /** Android's own picker, for every other place that it knows */
-    override fun otherPlace(window: FileWindow, name: String) {
-        saving = window.part
-        val part = window.part
-        val kind = window.output
-        when {
-            part == null -> { inserting = window.takeIf { it.inserts }; openPicker.launch(arrayOf("*/*")) }
-            kind == null -> { closeAfterSave = window.thenClose; savePicker.launch(name) }
-            else -> { output = kind; quality = window.quality; exportPicker.launch(name) }
-        }
+    /** To save, only the folder is chosen in Android's window and ours goes on with it; a file to open is picked there. */
+    override fun otherPlace(window: FileWindow) {
+        if (window.saves) { folderPicker.launch(window.place?.start ?: Place.DOCUMENTS); return }
+        work.files = null
+        inserting = window.takeIf { it.inserts }
+        openPicker.launch(arrayOf("*/*"))
     }
+    /** Saves with Android's own window: apps for the cloud give no folders to others. */
+    override fun cloud(window: FileWindow, name: String) {
+        work.files = null
+        saving = window.part
+        val kind = window.output
+        if (kind == null) { closeAfterSave = window.thenClose; savePicker.launch(name) }
+        else { output = kind; quality = window.quality; exportPicker.launch(name) }
+    }
+    override fun pickSvg() = svgPicker.launch(arrayOf("*/*")) // some apps do not know the type of an SVG
+    override fun pickPicture() = picturePicker.launch(arrayOf("image/*"))
+    override fun addFont() = fontPicker.launch(arrayOf("*/*")) // many apps do not know the type of a font
     override fun save(part: Part) = save(part, false)
     private fun save(part: Part, thenClose: Boolean) {
         if (!part.canEdit) return
@@ -179,10 +219,12 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun toggleTheme() {
-        settings.theme = if (dark) "light" else "dark"
+        settings.look = settings.look.copy(theme = if (dark) "light" else "dark")
     }
 
     // ---- keyboard ----------------------------------------------------------------
+
+    override fun dispatchKeyEvent(event: KeyEvent) = view.penKey(event) || super.dispatchKeyEvent(event)
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val part = work.current ?: return super.onKeyDown(keyCode, event)
@@ -212,7 +254,7 @@ class MainActivity : ComponentActivity(), Actions {
         val KEYS = mapOf(KeyEvent.KEYCODE_E to Command.Extrude, KeyEvent.KEYCODE_F to Command.Fillet, KeyEvent.KEYCODE_S to Command.Sketch)
         val SKETCH_KEYS = mapOf(
             KeyEvent.KEYCODE_L to Command.Line, KeyEvent.KEYCODE_R to Command.Rectangle, KeyEvent.KEYCODE_C to Command.Circle, KeyEvent.KEYCODE_D to Command.Dimension,
-            KeyEvent.KEYCODE_T to Command.Trim, KeyEvent.KEYCODE_P to Command.Project, KeyEvent.KEYCODE_X to Command.Construction,
+            KeyEvent.KEYCODE_T to Command.Trim, KeyEvent.KEYCODE_P to Command.Project, KeyEvent.KEYCODE_X to Command.Construction, KeyEvent.KEYCODE_O to Command.Offset,
             KeyEvent.KEYCODE_DEL to Command.Delete, KeyEvent.KEYCODE_FORWARD_DEL to Command.Delete)
     }
 }

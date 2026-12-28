@@ -3,6 +3,7 @@
 #include "Taper.h"
 #include "Thread.h"
 #include "core/kernel/Fillet.h"
+#include "core/sketch/Bent.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Common.hxx>
@@ -34,7 +35,12 @@
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
+#include <Geom_BSplineCurve.hxx>
 #include <Geom_Circle.hxx>
+#include <Geom_Ellipse.hxx>
+#include <TColStd_Array1OfInteger.hxx>
+#include <TColStd_Array1OfReal.hxx>
+#include <TColgp_Array1OfPnt.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
@@ -75,7 +81,21 @@ gp_Pnt centreOf(const TopoDS_Shape& s) {
     BRepGProp::VolumeProperties(s, p);
     return p.CentreOfMass();
 }
-bool sound(const TopoDS_Shape& s) { return !s.IsNull() && BRepCheck_Analyzer(s).IsValid() && volumeOf(s) > 1e-9; }
+bool valid(const TopoDS_Shape& s) { return BRepCheck_Analyzer(s, Standard_True, Standard_True).IsValid(); } // on all cores
+// `volume` is what was found out about it on the way
+bool sound(const TopoDS_Shape& s, double* volume = nullptr) {
+    if (s.IsNull() || !valid(s)) return false;
+    const double v = volumeOf(s);
+    if (volume) *volume = v;
+    return v > 1e-9;
+}
+
+// Small ones are quicker on one core, and then the others have time for the screen.
+bool large(const TopTools_ListOfShape& shapes) {
+    int faces = 0;
+    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) if (++faces > 60) return true;
+    return false;
+}
 
 template <class Op> void follow(Op& op, const Body& from, FaceNames& to) {
     TopTools_IndexedMapOfShape faces;
@@ -88,7 +108,7 @@ template <class Op> void follow(Op& op, const Body& from, FaceNames& to) {
 }
 // Joins faces that continue each other, but keeps every edge that was in the body before.
 // Edges of `loose` may go too.
-TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& names, const TopoDS_Shape& loose = {}) {
+TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& names, const TopoDS_Shape& loose = {}, double volume = 0) { // `volume` of the shape, if it is known
     try {
         ShapeUpgrade_UnifySameDomain unify(shape, Standard_True, Standard_True, Standard_False);
         TopTools_IndexedMapOfShape edges, old, may;
@@ -101,7 +121,9 @@ TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& na
             for (TopExp_Explorer e(f.Current(), TopAbs_EDGE); e.More(); e.Next()) unify.KeepShape(e.Current());
         unify.Build();
         const TopoDS_Shape result = unify.Shape();
-        if (result.IsNull() || !BRepCheck_Analyzer(result).IsValid() || std::abs(volumeOf(result) - volumeOf(shape)) > 1e-6 * std::abs(volumeOf(shape))) return shape;
+        if (result.IsNull() || result.IsSame(shape)) return shape; // there was nothing to join
+        if (volume == 0) volume = volumeOf(shape);
+        if (!valid(result) || std::abs(volumeOf(result) - volume) > 1e-6 * std::abs(volume)) return shape;
         TopTools_IndexedMapOfShape faces;
         TopExp::MapShapes(shape, TopAbs_FACE, faces);
         std::vector<std::pair<std::string, TopoDS_Shape>> to; // of joined faces the first name in order stays
@@ -134,11 +156,15 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
     FaceNames names;
     TopTools_ListOfShape tools;
     Body tool; // all of them, for their names
+    double sum = 0, most = 0;
     for (auto& m : made) {
         m.shape = onlySolids(m.shape);
         if (m.shape.IsNull()) return failed("The profile makes no solid.");
-        if (volumeOf(m.shape) < 0) m.shape.Reverse();
-        if (!sound(m.shape)) return failed("The result would touch or cross itself.");
+        double v = volumeOf(m.shape);
+        if (v < 0) { m.shape.Reverse(); v = -v; }
+        if (!(v > 1e-9) || !valid(m.shape)) return failed("The result would touch or cross itself.");
+        sum += v;
+        most = std::max(most, v);
         tools.Append(m.shape);
     }
     if (in.empty() && (how == Combine::Cut || how == Combine::Intersect)) return failed("There is no body yet. Use Join or New Body.");
@@ -159,14 +185,14 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         for (const auto& t : tools) (first.IsEmpty() ? first : rest).Append(t);
         fuse.SetArguments(first);
         fuse.SetTools(rest);
+        fuse.SetRunParallel(large(tools));
         fuse.Build();
-        if (!fuse.IsDone() || !sound(fuse.Shape())) return failed("The profiles cannot be joined.");
+        double joined = 0;
+        if (!fuse.IsDone() || !sound(fuse.Shape(), &joined)) return failed("The profiles cannot be joined.");
         FaceNames all;
         for (const auto& m : made) follow(fuse, nameBody(m.shape, m.names, {}, step), all);
-        const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all));
-        double sum = 0, most = 0;
-        for (const auto& m : made) { const double v = volumeOf(m.shape); sum += v; most = std::max(most, v); }
-        if (const double v = volumeOf(one); !sound(one) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return failed("The profiles cannot be joined.");
+        const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all, {}, joined));
+        if (double v = 0; !sound(one, &v) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return failed("The profiles cannot be joined.");
         tool = nameBody(one, all, {}, step);
     } else tool = nameBody(made[0].shape, made[0].names, {}, step);
     if (in.empty()) return {tool, {}};
@@ -187,9 +213,15 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
     TopExp::MapShapes(in.shape, TopAbs_SOLID, bodies);
     std::vector<TopoDS_Shape> parts;
     std::vector<bool> touched;
+    Bnd_Box around;
+    BRepBndLib::Add(tool.shape, around, Standard_False);
+    around.Enlarge(1e-5);
     for (int i = 1; i <= bodies.Extent(); ++i) {
         parts.push_back(bodies(i));
         if (bodies.Extent() == 1) { touched.push_back(true); break; }
+        Bnd_Box box; // most bodies are far away, which is quickly seen
+        BRepBndLib::Add(bodies(i), box, Standard_False);
+        if (box.IsOut(around)) { touched.push_back(false); continue; }
         const BRepExtrema_DistShapeShape gap(bodies(i), tool.shape);
         touched.push_back(gap.IsDone() && gap.Value() < 1e-6);
     }
@@ -201,14 +233,16 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         BRepAlgoAPI_BooleanOperation& op = how == Combine::Join ? static_cast<BRepAlgoAPI_BooleanOperation&>(fuse) : how == Combine::Cut ? static_cast<BRepAlgoAPI_BooleanOperation&>(cut) : common;
         op.SetArguments(on);
         op.SetTools(cutters);
+        op.SetRunParallel(large(on) || large(cutters));
         op.Build();
         if (!op.IsDone() || op.HasErrors()) return "The shapes cannot be combined.";
         result = onlySolids(op.Shape());
         if (result.IsNull()) return {};
-        if (!sound(result)) return "The shapes cannot be combined.";
+        double volume = 0;
+        if (!sound(result, &volume)) return "The shapes cannot be combined.";
         follow(op, in, names);
         follow(op, tool, names);
-        result = onlySolids(merged(result, in, names, loose));
+        result = onlySolids(merged(result, in, names, loose, volume));
         return {};
     };
     if (how == Combine::Join) {
@@ -271,8 +305,37 @@ Dot flat(const gp_Ax3& plane, const gp_Pnt& p) {
     return {v.Dot(plane.XDirection()), v.Dot(plane.YDirection())};
 }
 
+// An ellipse or a spline for the kernel, between two values of `t`. `from` and `to` become its parameters.
+static Handle(Geom_Curve) bentCurve(const Bent& b, const gp_Ax3& plane, double& from, double& to) {
+    if (b.round()) { // its first axis has to be the longer one
+        const bool turned = size(b.v()) > size(b.u());
+        const Dot x = turned ? b.v() : b.u();
+        const gp_Vec along(place(plane, {0, 0}), place(plane, x));
+        const double more = b.start() - (turned ? 90 : 0);
+        from = (from + more) * kPi / 180;
+        to = (to + more) * kPi / 180;
+        return new Geom_Ellipse(gp_Ax2(place(plane, b.centre()), plane.Direction(), gp_Dir(along)), size(x), size(turned ? b.u() : b.v()));
+    }
+    std::vector<Dot> p;
+    std::vector<double> k;
+    b.poles(from, to, p, k);
+    TColgp_Array1OfPnt poles(1, int(p.size()));
+    for (size_t i = 0; i < p.size(); ++i) poles(int(i) + 1) = place(plane, p[i]);
+    TColStd_Array1OfReal knots(1, int(k.size()));
+    TColStd_Array1OfInteger times(1, int(k.size()));
+    for (size_t i = 0; i < k.size(); ++i) { knots(int(i) + 1) = k[i]; times(int(i) + 1) = i && i + 1 < k.size() ? 1 : 4; }
+    from = k.front();
+    to = k.back();
+    return new Geom_BSplineCurve(poles, knots, times, 3);
+}
+
 TopoDS_Edge curveEdge(const Sketch& s, const SketchCurve& c, const gp_Ax3& plane) {
     if (c.kind == CurveKind::Line) return BRepBuilderAPI_MakeEdge(place(plane, s.at(c.a)), place(plane, s.at(c.b)));
+    if (isBent(c)) {
+        double from = 0, to = sweep(s, c);
+        const Handle(Geom_Curve) curve = bentCurve(*bentOf(s, c), plane, from, to);
+        return BRepBuilderAPI_MakeEdge(curve, from, to);
+    }
     const gp_Circ circle(gp_Ax2(place(plane, s.at(c.c)), plane.Direction(), plane.XDirection()), c.r);
     if (c.kind == CurveKind::Circle) return BRepBuilderAPI_MakeEdge(circle);
     const Dot d = s.at(c.a) - s.at(c.c);
@@ -298,6 +361,13 @@ ProfileFace profileFace(const Sketch& s, const Region& r, const gp_Ax3& plane) {
             const TopoDS_Vertex a = corners[i], b = corners[(i + 1) % loop.size()];
             TopoDS_Edge e;
             if (c.kind == CurveKind::Line) e = BRepBuilderAPI_MakeEdge(a, b);
+            else if (isBent(c)) {
+                const bool forward = p.to > p.from;
+                double u = std::min(p.from, p.to), v = std::max(p.from, p.to);
+                const Handle(Geom_Curve) curve = bentCurve(*bentOf(s, c), plane, u, v);
+                e = BRepBuilderAPI_MakeEdge(curve, forward ? a : b, forward ? b : a, u, v);
+                if (!forward) e.Reverse();
+            }
             else {
                 const double start = c.kind == CurveKind::Arc ? std::atan2(s.at(c.a).y - s.at(c.c).y, s.at(c.a).x - s.at(c.c).x) : 0;
                 const bool forward = p.to > p.from;
@@ -536,8 +606,8 @@ Outcome shell(const Body& in, const std::vector<TopoDS_Face>& open, double thick
                 } catch (const Standard_Failure&) {
                 }
             }
-            if (hollow.IsNull() && plain) hollow = wallsOf(s.Current(), removed, thickness);
-            if (!good(hollow)) return failed("This thickness is not possible here. Try a smaller one.");
+            if (hollow.IsNull() && plain) if (hollow = wallsOf(s.Current(), removed, thickness); !good(hollow)) hollow = {};
+            if (hollow.IsNull()) return failed("This thickness is not possible here. Try a smaller one.");
             if (volumeOf(hollow) >= before * (1 - 1e-7)) return failed("Nothing would be hollow with this thickness. Try a smaller one.");
             for (TopExp_Explorer h(hollow, TopAbs_SOLID); h.More(); h.Next()) builder.Add(all, h.Current());
             any = true;
@@ -546,6 +616,30 @@ Outcome shell(const Body& in, const std::vector<TopoDS_Face>& open, double thick
         names.add(in);
         return {nameBody(onlySolids(all), names, in, step), {}};
     });
+}
+
+std::vector<double> shellLimits(const TopoDS_Shape& in) {
+    std::vector<double> v;
+    for (TopExp_Explorer s(in, TopAbs_SOLID); s.More(); s.Next()) {
+        std::vector<gp_Pln> planes;
+        std::vector<gp_Cylinder> rounds;
+        for (TopExp_Explorer x(s.Current(), TopAbs_FACE); x.More(); x.Next()) {
+            const BRepAdaptor_Surface f(TopoDS::Face(x.Current()), Standard_False);
+            if (f.GetType() == GeomAbs_Plane && planes.size() < 200) planes.push_back(f.Plane());
+            if (f.GetType() == GeomAbs_Cylinder && rounds.size() < 200) rounds.push_back(f.Cylinder());
+        }
+        const auto add = [&](double d) { v.push_back(d); v.push_back(d / 2); };
+        for (size_t i = 0; i < planes.size(); ++i) for (size_t k = i + 1; k < planes.size(); ++k)
+            if (planes[i].Axis().Direction().IsParallel(planes[k].Axis().Direction(), 1e-6)) add(planes[i].Distance(planes[k].Location()));
+        for (size_t i = 0; i < rounds.size(); ++i) {
+            v.push_back(rounds[i].Radius());
+            for (size_t k = i + 1; k < rounds.size(); ++k) if (rounds[i].Axis().IsCoaxial(rounds[k].Axis(), 1e-6, 1e-6)) add(std::abs(rounds[i].Radius() - rounds[k].Radius()));
+        }
+    }
+    std::sort(v.begin(), v.end());
+    v.erase(std::unique(v.begin(), v.end(), [](double a, double b) { return b - a < 0.02; }), v.end());
+    v.erase(v.begin(), std::find_if(v.begin(), v.end(), [](double d) { return d > 0.02; }));
+    return v;
 }
 
 Outcome fillet(const Body& in, const std::vector<TopoDS_Edge>& edges, double radius, const std::string& step) {
@@ -679,7 +773,7 @@ Body threaded(const Body& notch, const ThreadSides& sides, const gp_Ax2& place, 
         ShapeFix_Face right(TopoDS::Face(made));
         right.FixOrientation();
         made = right.Face().Oriented(flat.Orientation());
-        if (!found || !BRepCheck_Analyzer(made).IsValid()) return {};
+        if (!found || !valid(made)) return {};
         changed.push_back({flat, made});
     }
     if (circles != 2 || changed[0].first.IsSame(changed[1].first)) return {};
@@ -762,7 +856,7 @@ bool seatOn(const Body& body, const TopoDS_Shape& picked, Seat& seat) {
         if (ProfileFace p; profileFace(body, face, p)) { // the middle of the box around it, as it lies: a hole in it changes nothing
             const gp_Ax3 plane = gp_Ax3(gp_Pnt(), p.up);
             gp_Trsf flat;
-            flat.SetTransformation(plane, gp_Ax3());
+            flat.SetTransformation(gp_Ax3(), plane);
             Bnd_Box box;
             BRepBndLib::AddOptimal(BRepBuilderAPI_Transform(face, flat, Standard_False).Shape(), box, Standard_False, Standard_False);
             if (box.IsVoid()) return false;
@@ -815,6 +909,16 @@ Outcome align(const Body& in, const std::vector<TopoDS_Face>& of, const Seat& fr
         if (from.line || to.line) there.Translate(up * along);              // it stays where it is along the axis
         else if (fit.touch) there = from.at.Translated(up * (fit.offset - along)); // and here beside it
         const Body put = placed(moving, shifted(gp_Vec(from.at, there)) * spin * turn, false, step);
+        return put.empty() ? failed(sorry) : Outcome{replaced(in, keys, put), {}};
+    });
+}
+
+Outcome carry(const Body& in, const std::vector<std::string>& keys, const gp_Trsf& where, const std::string& step) {
+    const char* sorry = "This body cannot be moved.";
+    return guarded(sorry, [&]() -> Outcome {
+        const Body moving = only(in, keys);
+        if (moving.empty()) return failed("Select a body first.");
+        const Body put = placed(moving, where, false, step);
         return put.empty() ? failed(sorry) : Outcome{replaced(in, keys, put), {}};
     });
 }
@@ -952,15 +1056,26 @@ Outcome thread(const Body& in, const TopoDS_Face& face, ThreadSpec spec, const s
         const gp_Vec out(centre, beside);
         const BRepClass3d_SolidClassifier inside(one.shape, beside.Translated(out.Normalized() * std::min(1e-3, radius / 100)), 1e-7);
         const bool hole = inside.State() == TopAbs_IN;
-        ThreadSize size = threadFor(2 * radius, hole, spec.pitch, spec.fine);
-        if (spec.nominal > 0) size = {spec.nominal, spec.pitch > 0 ? spec.pitch : spec.fine ? finePitch(spec.nominal) : coarsePitch(spec.nominal)};
-        char text[80];
-        std::snprintf(text, sizeof text, "M%g x %g%s", std::round(size.nominal * 100) / 100, size.pitch, spec.left ? " LH" : "");
+        double start = 0, length = high;
+        if (spec.length > 0) {
+            length = std::min(spec.length, high - spec.offset);
+            start = spec.otherEnd ? high - spec.offset - length : spec.offset;
+        }
+        if (start < -1e-9 || length <= 0) return failed("The thread is shorter than one turn.");
+        if (spec.turns > 0) spec.pitch = length / spec.turns;
+        constexpr double kDeep = 0.541265877 / 0.875; // the depth for a groove of width 1, in the proportions of the standard
+        ThreadSize size = threadFor(2 * radius, hole, spec.pitch, spec.fine, spec.groove * kDeep);
+        if (spec.nominal > 0) size = {spec.nominal, spec.pitch > 0 ? spec.pitch : spec.fine ? finePitch(spec.nominal) : coarsePitch(spec.nominal), spec.groove * kDeep};
+        const auto shown = [](double v, double to) { return std::round(v * to) / to; };
+        char text[80], groove[40] = "";
+        if (spec.groove > 0) std::snprintf(groove, sizeof groove, ", groove %g", shown(spec.groove, 1000));
+        std::snprintf(text, sizeof text, "%s%g x %g%s%s", spec.groove > 0 ? "" : "M", shown(size.nominal, 100), shown(size.pitch, 1000), groove, spec.left ? " LH" : "");
         name = text;
-        if (size.nominal > 0 && size.pitch > size.nominal / 2.5) return failed("The pitch is too large for this diameter.");
-        const double gap = hole ? spec.gap : -spec.gap, air = 0.05 * size.pitch, hair = 0.01 * size.pitch;
-        double big = size.major() + gap, small = size.minor() + gap, flat = size.pitch / 8;
-        if (small <= 0.05 * big) return failed("The pitch is too large for this diameter.");
+        if (spec.groove > 0.96 * size.pitch) return failed("The groove is wider than the pitch. Make it narrower, or take fewer turns.");
+        if (size.pitch > size.nominal * (spec.groove > 0 ? 3 : 0.4)) return failed(spec.turns > 0 ? "Too few turns for this diameter. Take more, or set the width of the groove." : "The pitch is too large for this diameter.");
+        const double unit = std::min(size.pitch, size.depth() / 0.541265877), gap = hole ? spec.gap : -spec.gap, air = 0.05 * unit, hair = 0.01 * unit;
+        double big = size.major() + gap, small = size.minor() + gap, flat = spec.groove > 0 ? size.pitch - spec.groove : size.pitch / 8;
+        if (small <= 0.05 * big) return failed(spec.groove > 0 ? "The groove is too deep for this diameter. Make it narrower." : "The pitch is too large for this diameter.");
         // A thread stays just inside of the shaft, and a drilled hole keeps its diameter, as when it is really cut.
         // A shaft or hole of another size gets the size of the thread: it becomes thinner or thicker first.
         if (!hole && big > radius - hair && big < radius + hair) { flat += 2 * (big - radius + hair) / std::sqrt(3.); big = radius - hair; }
@@ -968,13 +1083,8 @@ Outcome thread(const Body& in, const TopoDS_Face& face, ThreadSpec spec, const s
         // A hole of the nominal size or a larger one is filled up to the inner diameter first, a shaft that is too thin as well.
         const bool thicker = !hole && small - air > radius - hair, fill = thicker || (hole && small < radius && big < radius + 2 * hair);
         if (hole && fill && big > radius - hair) { flat += 2 * (big - radius + hair) / std::sqrt(3.); big = radius - hair; }
-        double start = 0, length = high;
-        if (spec.length > 0) {
-            length = std::min(spec.length, high - spec.offset);
-            start = spec.otherEnd ? high - spec.offset - length : spec.offset;
-        }
-        if (start < -1e-9 || length < size.pitch) return failed("The thread is shorter than one turn.");
-        if (length / size.pitch > 200) return failed("This thread has too many turns. Use a larger pitch or a shorter length.");
+        if (length < size.pitch * (1 - 1e-9)) return failed("The thread is shorter than one turn.");
+        if (length / size.pitch > 200) return failed("This thread has too many turns. Take fewer, or a shorter length.");
         // The zone around the face is taken out, and a ring with the thread is put in its place.
         const double smooth = thicker ? std::max(small - air, radius + hair) : fill ? small : hole ? std::max(big, radius) + air : small - air, free = fill ? radius : hole ? std::min(radius, small) - air : radius + air;
         if (smooth <= 0.02 * big || free <= 0) return failed("The pitch is too large for this diameter.");

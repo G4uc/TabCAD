@@ -28,6 +28,10 @@ object Native {
     const val ALL = 15
     const val POINTS = 32 // corners
     const val PLANES = 64 // construction planes
+    const val ORIGIN = 128 // shows the planes through the origin and finds them, too
+    private const val ORIGIN_BITS = 0x0F0000
+    /** The name of a plane through the origin that was tapped, or null */
+    fun originOf(id: Int) = if (id and 0xFFFFFC == ORIGIN_BITS) listOf(null, "p:XY", "p:XZ", "p:YZ")[id and 3] else null
     const val ANYTHING = ALL or PLANES // what a tap finds without a command
     const val USED = 16 // also areas that already became a body
 
@@ -38,6 +42,7 @@ object Native {
     const val THREE_MF = 3
     const val OBJ = 4
     const val DXF = 5
+    const val CSV = 6 // the list of parts
 
     // history()
     const val GO_TO = 0
@@ -48,6 +53,7 @@ object Native {
     const val BRING_BACK = 5
     const val SHOW = 6
     const val HIDE = 7
+    const val LOOSEN = 8 // an SVG becomes a sketch
 
     // sketchDo()
     const val SKETCH_UNDO = 0
@@ -64,6 +70,9 @@ object Native {
     const val SKETCH_WAY = 11
     const val SKETCH_SIZES_DONE = 12
     const val SKETCH_BODIES = 13
+    const val SKETCH_COPIES = 14
+    const val SKETCH_PICK_AXIS = 15
+    const val SKETCH_MIRROR = 16
 
     init { System.loadLibrary("tabcad") }
 
@@ -79,6 +88,9 @@ object Native {
     external fun checksum(fd: Int): Long
     external fun apply(doc: Long, step: Int, spec: String, revision: Int, preview: Boolean): String?
     external fun works(doc: Long, step: Int, spec: String, revision: Int): Boolean
+    external fun shellLimits(doc: Long, step: Int): DoubleArray
+    /** Shows only what an extrusion adds or takes away, much sooner than apply(), while its arrow is pulled. */
+    external fun pulled(doc: Long, step: Int, spec: String, revision: Int): String?
     external fun endPreview(doc: Long)
     external fun edit(doc: Long, step: Int): String?
     external fun endEdit(doc: Long)
@@ -89,9 +101,22 @@ object Native {
     external fun browser(doc: Long): Array<String>
     external fun arrange(doc: Long, command: String): String?
     external fun render(doc: Long, command: String): String?
+    /** Joints that move: step, label, the step of the joint that it follows or -1, and for each motion key, name, value, smallest and largest, with tabs. */
+    external fun joints(doc: Long): Array<String>
+    /** Moves a joint to "turn=30\nslide=5". [reached] gets "Contact" or nothing, then key and value of each motion, with tabs. */
+    external fun drive(doc: Long, step: Int, values: String, revision: Int, preview: Boolean, reached: Array<String?>): String?
+    /** While the first joint moves by [a], the second one does by [b]; an empty [a] ends it. */
+    external fun link(doc: Long, first: Int, second: Int, a: String, b: String): String?
+    /** Shows what parts have in common until endPreview(): name, name, mm³ */
+    external fun interference(doc: Long): Array<String>
+    /** Number, name, how many, mm³ of one, material */
+    external fun partsList(doc: Long): Array<String>
+    external fun explode(doc: Long, factor: Double)
     external fun studio(doc: Long): FloatArray
     external fun bodiesOf(doc: Long, ids: IntArray): Array<String>
     external fun pull(doc: Long): DoubleArray?
+    /** The same of a step that makes a construction plane */
+    external fun stepPlane(doc: Long, step: Int): FloatArray?
     external fun facePlane(doc: Long, id: Int, revision: Int): FloatArray?
     external fun measure(doc: Long, ids: IntArray, revision: Int): Array<String>
     external fun parameters(doc: Long): Array<String>
@@ -101,6 +126,10 @@ object Native {
     external fun setActive(doc: Long, active: Boolean): String?
     /** Reads the bodies of another file for a step of the kind "insert". [beside] gets how far to the right they stand free. */
     external fun offer(doc: Long, fd: Int, name: String, beside: DoubleArray): String?
+    /** The same with a picture for the kind "canvas" */
+    external fun offerPicture(doc: Long, picture: Bitmap): String?
+    /** Reads an SVG file for a new step of the kind "svg"; [size] gets its width and height in mm, and 1 when texts were left out. Returns what is wrong with it. */
+    external fun offerSvg(doc: Long, file: ByteArray, name: String, size: DoubleArray): String?
     external fun withdraw(doc: Long)
     external fun isNative(doc: Long): Boolean
     /** About a file of another program: its size, or why it can only be shown */
@@ -119,18 +148,22 @@ object Native {
     external fun viewShow(view: Long, scene: Long): Int
     external fun viewContentChanged(view: Long): Int
     external fun viewPreviewChanged(view: Long, failed: IntArray): Int
-    external fun viewStyle(view: Long, dark: Boolean, body: Boolean, grid: Boolean, endless: Boolean, contrast: Boolean): Int
+    external fun viewStyle(view: Long, dark: Boolean, body: Boolean, grid: Boolean, endless: Boolean, contrast: Boolean, axes: Boolean, colors: IntArray): Int
     external fun viewStudio(view: Long, on: Boolean, backdrop: Int, light: Float, bright: Float, floor: Boolean): Int
     external fun viewSection(view: Long, on: Boolean, x: Float, y: Float, z: Float, at: Float): Int
     external fun viewExtent(view: Long, x: Float, y: Float, z: Float, out: FloatArray)
     external fun viewFit(view: Long): Int
     external fun viewZoom(view: Long, factor: Float): Int
+    external fun viewRealSize(view: Long, mmPerDp: Float, centre: Boolean): Int
     external fun viewOrbit(view: Long, dx: Float, dy: Float): Int
     external fun viewAngles(view: Long, yaw: Float, pitch: Float): Int
     external fun viewClearSelection(view: Long): Int
     external fun viewSelect(view: Long, ids: IntArray, others: IntArray): Int
     external fun viewHand(view: Long, left: Boolean)
-    external fun viewPickable(view: Long, kinds: Int, adding: Boolean)
+    external fun viewPenMode(view: Long, on: Boolean)
+    external fun viewPickable(view: Long, kinds: Int, adding: Boolean, boxes: Boolean)
+    /** Whether the pen draws a box around what it selects */
+    external fun viewBoxing(view: Long): Boolean
     external fun viewTouch(view: Long, action: Int, tool: Int, xy: FloatArray, count: Int, button: Boolean, add: Boolean, contact: Float, ms: Long): Int
     external fun viewHover(view: Long, tool: Int, x: Float, y: Float, inRange: Boolean, button: Boolean, ms: Long): Int
     external fun viewPenSeen(view: Long, ms: Long)
@@ -152,6 +185,7 @@ object Native {
     external fun sketchPossible(view: Long): IntArray
     external fun sketchAreas(view: Long): String
     external fun centreOf(doc: Long, areas: IntArray): Int
+    external fun darken(doc: Long): Boolean
     external fun areaIds(doc: Long, step: Int, areas: String): IntArray
     external fun idsOf(doc: Long, entry: String): IntArray
     external fun sketchHint(view: Long): String
@@ -166,6 +200,15 @@ object Native {
     external fun sketchSetWords(view: Long, text: String, font: String, style: Int, centred: Boolean, height: String, angle: String, outline: FloatArray): String?
     external fun sketchConstrain(view: Long, rule: Int): String?
     external fun sketchDo(view: Long, what: Int, value: Double)
+
+    // Pictures, any thread
+    /**
+     * The outlines in a picture. [options]: shape, level, smooth, speck, left, top, right, bottom; [strokes]: erase, radius, count, x, y, ...
+     * Returns count, x, y, ... for each of them; [svg] gets their shapes and [about] the level, curves, outlines and whether there were too many.
+     */
+    external fun trace(picture: Bitmap, options: DoubleArray, strokes: FloatArray, svg: Array<String?>, about: DoubleArray): FloatArray?
+    /** Enough of the picture is transparent to be its background. */
+    external fun transparent(picture: Bitmap): Boolean
 
     // The 3D view, OpenGL thread
     external fun glCreated(view: Long)

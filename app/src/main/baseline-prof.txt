@@ -1,0 +1,3 @@
+# Android compiles this code when the app is installed or first idle, and not only after it was slow for a while
+HSPLio/github/g4uc/tabcad/kt/**->**(**)**
+Lio/github/g4uc/tabcad/kt/**;

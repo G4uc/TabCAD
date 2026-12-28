@@ -11,17 +11,17 @@ if(ANDROID)
   set(TABCAD_OCCT_ROOT "" CACHE PATH "Folder with the static OpenCASCADE builds")
   set(OCCT_INCLUDE_DIR ${TABCAD_OCCT_ROOT}/${ANDROID_ABI}/include/opencascade)
   link_directories(${TABCAD_OCCT_ROOT}/${ANDROID_ABI}/lib)
-  add_compile_options(-ffunction-sections -fdata-sections -fvisibility=hidden)
+  add_compile_options(-O3 -ffunction-sections -fdata-sections -fvisibility=hidden) # Gradle alone would take -O2
   add_link_options(-Wl,--gc-sections -Wl,-z,max-page-size=16384)
 else()
   find_path(OCCT_INCLUDE_DIR Standard.hxx PATH_SUFFIXES opencascade REQUIRED)
 endif()
 
 add_library(tabcad_core STATIC
-  core/kernel/Fillet.cpp core/kernel/ShapeIO.cpp core/kernel/TestPart.cpp core/document/Document.cpp core/document/FileFormats.cpp core/document/Export.cpp core/document/MeshFiles.cpp core/document/MeshBody.cpp
-  core/params/Expression.cpp core/sketch/Solver.cpp core/sketch/Sketch.cpp core/sketch/Regions.cpp core/sketch/Freehand.cpp core/sketch/Text.cpp core/sketch/InkShapes.cpp core/sketch/Editor.cpp
-  core/model/Body.cpp core/model/Operations.cpp core/model/Shell.cpp core/model/Taper.cpp core/model/Thread.cpp core/model/Measure.cpp core/model/Model.cpp core/drawing/Drawing.cpp core/drawing/Projector.cpp
-  render/Paint.cpp render/Mesh.cpp render/Studio.cpp render/SceneRenderer.cpp render/View.cpp)
+  core/kernel/Fillet.cpp core/kernel/ShapeIO.cpp core/kernel/TestPart.cpp core/document/Document.cpp core/document/Assemble.cpp core/document/FileFormats.cpp core/document/Export.cpp core/document/MeshFiles.cpp core/document/MeshBody.cpp
+  core/params/Expression.cpp core/sketch/Solver.cpp core/sketch/Sketch.cpp core/sketch/Bent.cpp core/sketch/Offset.cpp core/sketch/Svg.cpp core/sketch/Trace.cpp core/sketch/Regions.cpp core/sketch/Freehand.cpp core/sketch/Text.cpp core/sketch/InkShapes.cpp core/sketch/Editor.cpp
+  core/model/Body.cpp core/model/Picture.cpp core/model/Operations.cpp core/model/Assembly.cpp core/model/Joints.cpp core/model/Shell.cpp core/model/Taper.cpp core/model/Thread.cpp core/model/Measure.cpp core/model/Model.cpp core/drawing/Drawing.cpp core/drawing/Projector.cpp
+  render/Paint.cpp render/Mesh.cpp render/Triangles.cpp render/Studio.cpp render/SceneRenderer.cpp render/View.cpp)
 target_compile_options(tabcad_core PRIVATE -Wall -Wextra)
 target_include_directories(tabcad_core PUBLIC ${CMAKE_SOURCE_DIR})
 target_include_directories(tabcad_core SYSTEM PUBLIC ${OCCT_INCLUDE_DIR})

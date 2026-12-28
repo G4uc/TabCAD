@@ -32,6 +32,8 @@ Outcome revolve(const Body& in, const std::vector<ProfileFace>& profiles, const 
 Outcome sweepAlong(const Body& in, const std::vector<ProfileFace>& profiles, const std::vector<TopoDS_Edge>& path, Combine how, const std::string& step);
 Outcome loft(const Body& in, const std::vector<ProfileFace>& profiles, bool ruled, Combine how, const std::string& step);
 Outcome shell(const Body& in, const std::vector<TopoDS_Face>& open, double thickness, const std::string& step);
+// Where a shell can get impossible: at the distances between parallel faces and at half of them, and at radii. In order.
+std::vector<double> shellLimits(const TopoDS_Shape& in);
 Outcome fillet(const Body& in, const std::vector<TopoDS_Edge>& edges, double radius, const std::string& step);
 Outcome chamfer(const Body& in, const std::vector<TopoDS_Edge>& edges, double distance, const std::string& step);
 
@@ -53,6 +55,8 @@ bool seatOn(const Body& body, const TopoDS_Shape& picked, Seat& seat); // a flat
 struct Fit { bool touch = false, flip = false; double offset = 0, angle = 0; }; // touch: only flush, not centre on centre; degrees
 // Moves the bodies that `moving` belong to so that `from` comes to `to`: flat faces against each other, axes into one line.
 Outcome align(const Body& in, const std::vector<TopoDS_Face>& moving, const Seat& from, const Seat& to, const Fit& fit, const std::string& step);
+// The bodies with these keys at another place, the others as they are
+Outcome carry(const Body& in, const std::vector<std::string>& keys, const gp_Trsf& where, const std::string& step);
 // The bodies that a face or an edge belongs to, by their keys
 std::vector<std::string> bodiesAt(const Body& in, const TopoDS_Shape& faceOrEdge);
 // Copies of the bodies that these faces belong to, one at each of `places`: bodies of their own, or joined with them.
@@ -63,6 +67,8 @@ Outcome combineBodies(const Body& in, const TopoDS_Face& target, const std::vect
 Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& plane, const std::string& step);
 struct ThreadSpec {
     double nominal = 0, pitch = 0;       // 0 = the one that fits the face, and its coarse pitch
+    double turns = 0;                    // in place of the pitch: how many go into the length
+    double groove = 0;                   // how wide the groove of the bolt is at the top, 0 = as the pitch wants it. The hole gets what fits it.
     bool fine = false;                   // the finer one of the usual pitches
     bool left = false, otherEnd = false; // a part of the length starts at one end or at the other one
     double length = 0, offset = 0;       // 0 = everything

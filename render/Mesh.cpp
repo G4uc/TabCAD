@@ -1,7 +1,8 @@
 #include "Mesh.h"
+#include "Triangles.h"
 
 #include <BRepBndLib.hxx>
-#include <BRepMesh_IncrementalMesh.hxx>
+
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
@@ -31,7 +32,7 @@ void add(const TopoDS_Shape& shape, double deflection, double angle, Mesh* mesh)
     if (box.IsVoid() || box.IsOpen()) return;
     // Parts over a metre need no finer triangles than this; it keeps the memory use bounded.
     deflection = std::max(deflection, std::sqrt(box.SquareExtent()) * 5e-5);
-    BRepMesh_IncrementalMesh(shape, deflection, Standard_False, angle, Standard_True);
+    triangulate(shape, deflection, angle);
 
     TopTools_IndexedMapOfShape faces;
     TopExp::MapShapes(shape, TopAbs_FACE, faces);

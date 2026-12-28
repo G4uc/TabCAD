@@ -1,4 +1,6 @@
 // The bridge between Kotlin (Native.kt) and the C++ core.
+#include "core/sketch/Freehand.h"
+#include "core/sketch/Trace.h"
 #include "render/View.h"
 #include <EGL/egl.h>
 #include <Standard_Failure.hxx>
@@ -39,6 +41,27 @@ template <class F> std::string guarded(F f) {
     } catch (const std::exception&) {
         return "This did not work.";
     }
+}
+// The pixels of a bitmap, which Android keeps multiplied with how opaque they are
+bool pixelsOf(JNIEnv* env, jobject bitmap, int& width, int& height, std::vector<std::uint8_t>& rgba) {
+    AndroidBitmapInfo about{};
+    void* from = nullptr;
+    if (AndroidBitmap_getInfo(env, bitmap, &about) != ANDROID_BITMAP_RESULT_SUCCESS || about.format != ANDROID_BITMAP_FORMAT_RGBA_8888) return false;
+    if (AndroidBitmap_lockPixels(env, bitmap, &from) != ANDROID_BITMAP_RESULT_SUCCESS || !from) return false;
+    width = int(about.width);
+    height = int(about.height);
+    try { rgba.resize(size_t(about.width) * about.height * 4); } catch (const std::bad_alloc&) { AndroidBitmap_unlockPixels(env, bitmap); return false; }
+    for (size_t y = 0; y < about.height; ++y) {
+        const auto* p = static_cast<const std::uint8_t*>(from) + y * about.stride;
+        auto* to = &rgba[y * about.width * 4];
+        for (size_t x = 0; x < about.width; ++x, p += 4, to += 4) {
+            const int a = p[3];
+            for (int k = 0; k < 3; ++k) to[k] = a == 255 || a == 0 ? p[k] : std::uint8_t(std::min(255, (p[k] * 255 + a / 2) / a));
+            to[3] = std::uint8_t(a);
+        }
+    }
+    AndroidBitmap_unlockPixels(env, bitmap);
+    return true;
 }
 std::vector<std::uint32_t> idList(JNIEnv* env, jintArray a) {
     std::vector<std::uint32_t> v(size_t(env->GetArrayLength(a)));
@@ -142,7 +165,7 @@ FN(jlong, open)(JNIEnv* env, jobject, jint fd, jobjectArray error) {
 }
 FN(void, free)(JNIEnv*, jobject, jlong h) { delete reinterpret_cast<Document*>(h); }
 
-// kind: 0 = .tabcad, 1 = STL, 2 = whichever keeps the whole part, 3 = 3MF, 4 = OBJ, 5 = DXF of the drawing.
+// kind: 0 = .tabcad, 1 = STL, 2 = whichever keeps the whole part, 3 = 3MF, 4 = OBJ, 5 = DXF of the drawing, 6 = CSV of the parts.
 // Returns a checksum, or 0 on failure.
 FN(jlong, write)(JNIEnv*, jobject, jlong h, jint fd, jint kind, jint quality) {
     jlong sum = 0;
@@ -155,6 +178,7 @@ FN(jlong, write)(JNIEnv*, jobject, jlong h, jint fd, jint kind, jint quality) {
         case 3: data = doc(h).exportMesh(MeshFormat::ThreeMf, q); break;
         case 4: data = doc(h).exportMesh(MeshFormat::Obj, q); break;
         case 5: if (doc(h).hasDrawing()) data = dxf(doc(h).plot(false)); break;
+        case 6: data = doc(h).partsCsv(); break;
         default: data = doc(h).backup();
         }
         if (!data.empty() && writeAll(fd, data)) sum = checksum(data);
@@ -171,6 +195,14 @@ FN(jstring, apply)(JNIEnv* env, jobject, jlong h, jint step, jstring spec, jint 
     const std::string s = str(env, spec);
     return message(env, guarded([&] { return doc(h).apply(step, s, revision, preview); }));
 }
+// A picture for a step of the kind "canvas"
+FN(jstring, offerPicture)(JNIEnv* env, jobject, jlong h, jobject bitmap) {
+    return message(env, guarded([&]() -> std::string {
+        int w = 0, high = 0;
+        std::vector<std::uint8_t> rgba;
+        return pixelsOf(env, bitmap, w, high, rgba) ? doc(h).offerPicture(w, high, std::move(rgba)) : "This picture cannot be used.";
+    }));
+}
 // The bodies of another file, for a step of the kind "insert"
 FN(jstring, offer)(JNIEnv* env, jobject, jlong h, jint fd, jstring name, jdoubleArray beside) {
     const std::string called = str(env, name);
@@ -183,6 +215,18 @@ FN(jstring, offer)(JNIEnv* env, jobject, jlong h, jint fd, jstring name, jdouble
     if (e.empty()) env->SetDoubleArrayRegion(beside, 0, 1, &x);
     return message(env, e);
 }
+// The shapes of an SVG file, for a step of the kind "svg", their width and height in millimetres, and 1 when texts were left out
+FN(jstring, offerSvg)(JNIEnv* env, jobject, jlong h, jbyteArray file, jstring name, jdoubleArray size) {
+    std::string s(size_t(env->GetArrayLength(file)), '\0');
+    env->GetByteArrayRegion(file, 0, jsize(s.size()), reinterpret_cast<jbyte*>(s.data()));
+    const std::string called = str(env, name);
+    Dot is;
+    bool texts = false;
+    const std::string error = guarded([&] { return doc(h).offerSvg(s, called, is, &texts); });
+    const double v[3] = {is.x, is.y, double(texts)};
+    env->SetDoubleArrayRegion(size, 0, 3, v);
+    return message(env, error);
+}
 FN(void, withdraw)(JNIEnv*, jobject, jlong h) { doc(h).withdraw(); }
 FN(jboolean, works)(JNIEnv* env, jobject, jlong h, jint step, jstring spec, jint revision) {
     const std::string s = str(env, spec);
@@ -190,12 +234,23 @@ FN(jboolean, works)(JNIEnv* env, jobject, jlong h, jint step, jstring spec, jint
     guarded([&] { ok = doc(h).works(step, s, revision); return std::string(); });
     return ok;
 }
+FN(jdoubleArray, shellLimits)(JNIEnv* env, jobject, jlong h, jint step) {
+    std::vector<double> v;
+    guarded([&] { v = doc(h).shellLimits(step); return std::string(); });
+    jdoubleArray a = env->NewDoubleArray(jsize(v.size()));
+    if (a) env->SetDoubleArrayRegion(a, 0, jsize(v.size()), v.data());
+    return a;
+}
+FN(jstring, pulled)(JNIEnv* env, jobject, jlong h, jint step, jstring spec, jint revision) {
+    const std::string s = str(env, spec);
+    return message(env, guarded([&] { return doc(h).pulled(step, s, revision); }));
+}
 FN(void, endPreview)(JNIEnv*, jobject, jlong h) { doc(h).endPreview(); }
 FN(jstring, edit)(JNIEnv* env, jobject, jlong h, jint step) { return message(env, guarded([&] { return doc(h).edit(step); })); }
 FN(void, endEdit)(JNIEnv*, jobject, jlong h) { guarded([&] { doc(h).endEdit(); return std::string(); }); }
 FN(jstring, describe)(JNIEnv* env, jobject, jlong h, jint step) { return text(env, guarded([&] { return doc(h).describe(step); })); }
 
-// what: 0 go to step, 1 undo, 2 redo, 3 delete, 4 suppress, 5 bring back, 6 show, 7 hide
+// what: 0 go to step, 1 undo, 2 redo, 3 delete, 4 suppress, 5 bring back, 6 show, 7 hide, 8 make a sketch of an SVG
 FN(jstring, history)(JNIEnv* env, jobject, jlong h, jint what, jint step) {
     return message(env, guarded([&]() -> std::string {
         Document& d = doc(h);
@@ -205,16 +260,17 @@ FN(jstring, history)(JNIEnv* env, jobject, jlong h, jint what, jint step) {
         case 2: return d.redo();
         case 3: return d.remove(step);
         case 4: case 5: return d.suppress(step, what == 4);
+        case 8: return d.loosen(step);
         default: return d.show(step, what == 6);
         }
     }));
 }
-// kind, suppressed, visible, error, label of every step, separated by tabs
+// kind, suppressed, visible, whether it cuts, the first step made of this sketch or -1, whether the label is a name that somebody gave, error, label of every step, separated by tabs
 FN(jobjectArray, steps)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
     if (!doc(h).meshOnly()) for (size_t i = 0; i < doc(h).steps().size(); ++i) {
         const Step& s = *doc(h).steps()[i];
-        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + s.error + "\t" + doc(h).title(int(i)));
+        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + (s.feature->value("operation") == "cut" ? "1\t" : "0\t") + std::to_string(doc(h).userOf(i)) + (s.feature->kind == "insert" || s.feature->kind == "svg" || doc(h).title(int(i)) != s.label ? "\t1\t" : "\t0\t") + s.error + "\t" + doc(h).title(int(i)));
     }
     return strings(env, l);
 }
@@ -241,6 +297,34 @@ FN(jstring, arrange)(JNIEnv* env, jobject, jlong h, jstring command) {
     const std::string c = str(env, command);
     return message(env, guarded([&] { return doc(h).arrange(c); }));
 }
+// Assemblies, see Document.h
+FN(jobjectArray, joints)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l;
+    guarded([&] { l = doc(h).joints(); return std::string(); });
+    return strings(env, l);
+}
+FN(jstring, drive)(JNIEnv* env, jobject, jlong h, jint step, jstring values, jint revision, jboolean preview, jobjectArray reached) {
+    const std::string v = str(env, values);
+    std::string at;
+    const std::string e = guarded([&] { return doc(h).drive(step, v, revision, preview, at); });
+    if (e.empty()) put(env, reached, at);
+    return message(env, e);
+}
+FN(jstring, link)(JNIEnv* env, jobject, jlong h, jint first, jint second, jstring a, jstring b) {
+    const std::string x = str(env, a), y = str(env, b);
+    return message(env, guarded([&] { return doc(h).link(first, second, x, y); }));
+}
+FN(jobjectArray, interference)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l;
+    guarded([&] { l = doc(h).interference(); return std::string(); });
+    return strings(env, l);
+}
+FN(jobjectArray, partsList)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l;
+    guarded([&] { l = doc(h).partsList(); return std::string(); });
+    return strings(env, l);
+}
+FN(void, explode)(JNIEnv*, jobject, jlong h, jdouble factor) { guarded([&] { doc(h).explode(factor); return std::string(); }); }
 // The arrows of the command: x, y, z and the direction of each one, or nothing
 FN(jdoubleArray, pull)(JNIEnv* env, jobject, jlong h) {
     if (doc(h).meshOnly() || doc(h).pulls().empty()) return nullptr;
@@ -251,14 +335,21 @@ FN(jdoubleArray, pull)(JNIEnv* env, jobject, jlong h) {
     return a;
 }
 // The outward direction of a flat face and its place along it, or nothing
-FN(jfloatArray, facePlane)(JNIEnv* env, jobject, jlong h, jint id, jint revision) {
-    gp_Dir up;
-    double at = 0;
-    if (!doc(h).facePlane(std::uint32_t(id), revision, up, at)) return nullptr;
+static jfloatArray planeRow(JNIEnv* env, const gp_Dir& up, double at) {
     const float v[] = {float(up.X()), float(up.Y()), float(up.Z()), float(at)};
     jfloatArray a = env->NewFloatArray(4);
     if (a) env->SetFloatArrayRegion(a, 0, 4, v);
     return a;
+}
+FN(jfloatArray, facePlane)(JNIEnv* env, jobject, jlong h, jint id, jint revision) {
+    gp_Dir up;
+    double at = 0;
+    return doc(h).facePlane(std::uint32_t(id), revision, up, at) ? planeRow(env, up, at) : nullptr;
+}
+FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
+    gp_Dir up;
+    double at = 0;
+    return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
 // Rows of a label and a value, titles without a value, and lines to draw as "@" with six numbers
 FN(jobjectArray, measure)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
@@ -404,8 +495,12 @@ FN(jint, viewShow)(JNIEnv*, jobject, jlong h, jlong scene) { // takes over what 
 }
 FN(jint, viewContentChanged)(JNIEnv*, jobject, jlong h) { return jint(view(h).contentChanged()); }
 FN(jint, viewPreviewChanged)(JNIEnv* env, jobject, jlong h, jintArray failed) { return jint(view(h).previewChanged(idList(env, failed))); }
-FN(jint, viewStyle)(JNIEnv*, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast) {
-    return jint(view(h).setStyle({bool(dark), bool(body), bool(grid), bool(endless), bool(contrast)}));
+FN(jint, viewStyle)(JNIEnv* env, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast, jboolean axes, jintArray colors) {
+    SceneStyle s{bool(dark), bool(body), bool(grid), bool(endless), bool(contrast)};
+    s.axes = axes;
+    jint c[6]; // as in OwnColors
+    if (colors && env->GetArrayLength(colors) == 6) { env->GetIntArrayRegion(colors, 0, 6, c); s.own = {c[0], c[1], c[2], c[3], c[4], c[5]}; }
+    return jint(view(h).setStyle(s));
 }
 FN(jint, viewStudio)(JNIEnv*, jobject, jlong h, jboolean on, jint backdrop, jfloat light, jfloat bright, jboolean floor) {
     return jint(view(h).setStudio({bool(on), Backdrop(std::clamp(int(backdrop), 0, int(Backdrop::Count) - 1)), light, bright, bool(floor)}));
@@ -418,12 +513,15 @@ FN(void, viewExtent)(JNIEnv* env, jobject, jlong h, jfloat x, jfloat y, jfloat z
 }
 FN(jint, viewFit)(JNIEnv*, jobject, jlong h) { return jint(view(h).fit()); }
 FN(jint, viewZoom)(JNIEnv*, jobject, jlong h, jfloat factor) { return jint(view(h).zoomBy(factor)); }
+FN(jint, viewRealSize)(JNIEnv*, jobject, jlong h, jfloat mmPerDp, jboolean centre) { return jint(view(h).realSize(mmPerDp, centre)); }
 FN(jint, viewOrbit)(JNIEnv*, jobject, jlong h, jfloat dx, jfloat dy) { return jint(view(h).orbitBy({dx, dy})); }
 FN(jint, viewAngles)(JNIEnv*, jobject, jlong h, jfloat yaw, jfloat pitch) { return jint(view(h).setAngles(yaw, pitch)); }
 FN(jint, viewClearSelection)(JNIEnv*, jobject, jlong h) { return jint(view(h).clearSelection()); }
 FN(jint, viewSelect)(JNIEnv* env, jobject, jlong h, jintArray ids, jintArray others) { return jint(view(h).select(idList(env, ids), idList(env, others))); }
+FN(void, viewPenMode)(JNIEnv*, jobject, jlong h, jboolean on) { view(h).setPenMode(on); }
 FN(void, viewHand)(JNIEnv*, jobject, jlong h, jboolean left) { view(h).setLeftHanded(left); }
-FN(void, viewPickable)(JNIEnv*, jobject, jlong h, jint kinds, jboolean adding) { view(h).setPickable(unsigned(kinds)); view(h).setAdding(adding); }
+FN(void, viewPickable)(JNIEnv*, jobject, jlong h, jint kinds, jboolean adding, jboolean boxes) { view(h).setPickable(unsigned(kinds)); view(h).setAdding(adding); view(h).setBoxes(boxes); }
+FN(jboolean, viewBoxing)(JNIEnv*, jobject, jlong h) { return view(h).boxing(); }
 FN(jint, viewTouch)(JNIEnv* env, jobject, jlong h, jint action, jint tool, jfloatArray xy, jint count, jboolean button, jboolean add, jfloat contact, jlong ms) {
     float c[20];
     count = std::min(count, 10);
@@ -471,7 +569,8 @@ FN(jfloatArray, sketchMarks)(JNIEnv* env, jobject, jlong h, jobjectArray texts) 
     std::vector<float> v;
     std::string all;
     for (const auto& m : view(h).sketchMarks()) {
-        v.insert(v.end(), {float(m.kind), float(m.ink), float(m.points.size())});
+        v.insert(v.end(), {float(m.kind), float(m.ink), float(m.points.size() + (m.kind == Mark::Band))});
+        if (m.kind == Mark::Band) v.insert(v.end(), {float(m.width), 0.f}); // comes first, as if it were a point
         for (Dot p : m.points) { v.push_back(float(p.x)); v.push_back(float(p.y)); }
         if (m.kind == Mark::Text || m.kind == Mark::Spot) all += m.text + "\n";
     }
@@ -484,13 +583,14 @@ FN(jfloatArray, sketchMarks)(JNIEnv* env, jobject, jlong h, jobjectArray texts) 
 // placed points, news, a number that is different for every selection, selected areas, and the selected text
 FN(jintArray, sketchState)(JNIEnv* env, jobject, jlong h) {
     const SketchEditor* e = view(h).editor();
-    if (!e) return ints(env, std::vector<jint>(15));
+    if (!e) return ints(env, std::vector<jint>(18));
     std::uint32_t key = 0;
     for (int id : e->selection()) key = key * 31 + std::uint32_t(id);
+    key = key * 31 + std::uint32_t(e->axis() * 2 + e->picksAxis());
     const auto areas = e->pickedAreas();
     for (const auto& r : areas) key = key * 31 + std::uint32_t(std::hash<std::string>()(r.key));
     return ints(env, std::vector<jint>{jint(e->tool()), jint(e->rule()), jint(e->selection().size()), e->freedoms(), e->areas(), e->canUndo(), e->canRedo(),
-                                       e->construction(), e->version(), jint(e->sketch().curves.size() + e->sketch().points.size()) - 1, e->placed(), e->hasNews(), jint(key), jint(areas.size()), e->pickedText() ? e->pickedText()->id : 0});
+                                       e->construction(), e->version(), jint(e->sketch().curves.size() + e->sketch().points.size()) - 1, e->placed(), e->hasNews(), jint(key), jint(areas.size()), e->pickedText() ? e->pickedText()->id : 0, e->axis(), e->picksAxis(), e->centred()});
 }
 FN(jintArray, sketchPossible)(JNIEnv* env, jobject, jlong h) {
     std::vector<jint> v;
@@ -505,6 +605,11 @@ FN(jstring, sketchAreas)(JNIEnv* env, jobject, jlong h) {
     return text(env, all);
 }
 FN(jint, centreOf)(JNIEnv* env, jobject, jlong h, jintArray areas) { return jint(doc(h).centreOf(idList(env, areas))); }
+FN(jboolean, darken)(JNIEnv*, jobject, jlong h) {
+    bool was = false;
+    guarded([&] { was = doc(h).darken(); return std::string(); });
+    return was;
+}
 FN(jintArray, areaIds)(JNIEnv* env, jobject, jlong h, jint step, jstring areas) { return ints(env, doc(h).areaIds(step, str(env, areas))); }
 // The items of the view that belong to an entry of the browser
 FN(jintArray, idsOf)(JNIEnv* env, jobject, jlong h, jstring entry) { return ints(env, doc(h).idsOf(str(env, entry))); }
@@ -519,15 +624,61 @@ FN(void, sketchReplace)(JNIEnv* env, jobject, jlong h, jstring drawing) {
 FN(jint, sketchDimension)(JNIEnv* env, jobject, jlong h, jobjectArray out) {
     auto* e = view(h).editor();
     const int id = e ? e->takeDimension() : 0;
-    const auto* r = e ? e->sketch().rule(id) : nullptr;
-    if (!r) return 0;
-    put(env, out, r->driven ? std::string() : r->text);
+    if (!id || (id > 0 && !e->sketch().rule(id))) return 0;
+    put(env, out, e->sizeOf(id));
     return id;
 }
 FN(jstring, sketchSetDimension)(JNIEnv* env, jobject, jlong h, jint id, jstring expression) {
     auto* e = view(h).editor();
     return message(env, e ? e->setDimension(id, str(env, expression)) : "No sketch is open.");
 }
+// ---- pictures, any thread -----------------------------------------------------------
+
+// The outlines in a picture. options: shape, level, smooth, speck, left, top, right, bottom; strokes: erase, radius, count, x, y, ...
+// Returns how many points, x, y, ... for every outline; svg[0] gets the shapes, about: level, curves, outlines, 1 = too many
+FN(jfloatArray, trace)(JNIEnv* env, jobject, jobject bitmap, jdoubleArray options, jfloatArray strokes, jobjectArray svg, jdoubleArray about) {
+    std::vector<jfloat> v;
+    Traced t;
+    if (const std::string error = guarded([&]() -> std::string {
+        int w = 0, h = 0;
+        std::vector<std::uint8_t> rgba;
+        double o[8] = {};
+        env->GetDoubleArrayRegion(options, 0, 8, o);
+        if (!pixelsOf(env, bitmap, w, h, rgba)) return "This picture cannot be used.";
+        TraceOptions want{TraceOptions::Shape(int(o[0])), o[1], o[2], o[3], o[4], o[5], o[6], o[7], {}};
+        std::vector<jfloat> s(size_t(env->GetArrayLength(strokes)));
+        env->GetFloatArrayRegion(strokes, 0, jsize(s.size()), s.data());
+        for (size_t i = 0; i + 3 <= s.size();) {
+            TraceOptions::Stroke k{s[i] != 0, s[i + 1], {}};
+            const size_t n = size_t(std::max(s[i + 2], 0.f));
+            i += 3;
+            if (n > (s.size() - i) / 2) break;
+            for (size_t j = 0; j < n; ++j, i += 2) k.at.push_back({s[i], s[i + 1]});
+            want.strokes.push_back(std::move(k));
+        }
+        t = trace(rgba.data(), w, h, want);
+        for (const auto& path : t.outlines) {
+            const auto dots = sampled(path, 0.15);
+            v.push_back(float(dots.size()));
+            for (const Dot& p : dots) v.insert(v.end(), {float(p.x), float(p.y)});
+        }
+        return {};
+    }); !error.empty()) return nullptr;
+    put(env, svg, t.svg());
+    const double told[4] = {t.level, double(t.curves), double(t.outlines.size()), t.full ? 1. : 0.};
+    env->SetDoubleArrayRegion(about, 0, 4, told);
+    jfloatArray out = env->NewFloatArray(jsize(v.size()));
+    if (out) env->SetFloatArrayRegion(out, 0, jsize(v.size()), v.data());
+    return out;
+}
+FN(jboolean, transparent)(JNIEnv* env, jobject, jobject bitmap) {
+    int w = 0, h = 0;
+    std::vector<std::uint8_t> rgba;
+    return pixelsOf(env, bitmap, w, h, rgba) && transparent(rgba.data(), w, h);
+}
+
+// ---- the open sketch, UI thread -----------------------------------------------------
+
 // Sizes of the next shapes, empty ones are left to the pen
 FN(jstring, sketchSizes)(JNIEnv* env, jobject, jlong h, jstring first, jstring second) { auto* e = view(h).editor(); return message(env, e ? e->setSizes(str(env, first), str(env, second)) : ""); }
 // The selected text: font, style, centred, height, angle and the letters, one in a line
@@ -582,6 +733,9 @@ FN(void, sketchDo)(JNIEnv*, jobject, jlong h, jint what, jdouble value) {
     case 11: e->setWay(int(value)); break;
     case 12: e->sizesDone(); break;
     case 13: view(h).showBodies(value != 0); break;
+    case 14: e->setCopies(int(value)); break;
+    case 15: e->pickAxis(value != 0); break;
+    case 16: e->mirror(); break;
     default: break;
     }
 }

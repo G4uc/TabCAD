@@ -782,7 +782,7 @@ private:
         }
         TopoDS_Shape result = all[0];
         if (all.size() > 1) { TopoDS_Compound k; B.MakeCompound(k); for (const auto& s : all) B.Add(k, s); result = k; }
-        if (const BRepCheck_Analyzer check(result); !check.IsValid()) { fault = firstFault(check, result); return {}; }
+        if (const BRepCheck_Analyzer check(result, Standard_True, Standard_True); !check.IsValid()) { fault = firstFault(check, result); return {}; }
         double want = 0;
         for (const double v : size) want += v;
         const double got = volumeOf(result);

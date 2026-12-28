@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as Extent
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -41,9 +42,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.g4uc.tabcad.kt.Command
@@ -52,44 +56,27 @@ import io.github.g4uc.tabcad.kt.Format
 import io.github.g4uc.tabcad.kt.Letters
 import io.github.g4uc.tabcad.kt.Native
 import io.github.g4uc.tabcad.kt.Scene3D
+import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.SketchState
 import io.github.g4uc.tabcad.kt.Words
+import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.treeStyle
+import io.github.g4uc.tabcad.kt.treeWay
 
-private val DRAW = listOf(Command.Freehand, Command.Line, Command.Rectangle, Command.Circle, Command.Arc, Command.Polygon, Command.Slot, Command.Point, Command.Text, Command.Project)
-private val LINES = listOf(Command.Construction, Command.Centerline)
-private val MODIFY = listOf(Command.Dimension, Command.Trim, Command.Corner, Command.Mirror, Command.Delete)
-private val CONSTRAIN = Command.entries.filter { it.rule >= 0 }
-
-/** The toolbar while a sketch is open */
+/** Constraints; the ones that fit the selection stand out. */
 @Composable
-fun SketchRibbon(work: Workspace, actions: Actions, modifier: Modifier) {
+fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {
     val c = LocalPalette.current
     val possible = work.scene.possible
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Group("SELECT") { Tool(Command.Select, work, actions, 50) }
-        Divider()
-        Group("SOLID") { Tool(Command.Extrude, work, actions, 50) }
-        Divider()
-        Group("CREATE") { for (t in DRAW) Tool(t, work, actions, 48) }
-        Group("LINES") {
-            Column {
-                for (t in LINES) Pressable({ t.run(work, actions) }, Modifier.size(40.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (t.lit(work)) c.accent else Color.Transparent) { Glyph(t.glyph, c.text, c.accent, 20.dp) }
-            }
-        }
-        Divider()
-        Group("MODIFY") { for (t in MODIFY) Tool(t, work, actions, 48) }
-        Divider()
-        Group("CONSTRAINTS") {
-            Column {
-                for (row in CONSTRAIN.chunked((CONSTRAIN.size + 1) / 2)) Row {
-                    for (t in row) { // the ones that fit the selection stand out
-                        val fits = t.rule in possible
-                        Pressable({ t.run(work, actions) }, Modifier.size(38.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (fits) c.accent else Color.Transparent) {
-                            Glyph(t.glyph, if (possible.isEmpty() || fits) c.text else c.off, if (possible.isEmpty() || fits) c.accent else c.off, 20.dp)
-                        }
-                    }
+    Column {
+        for (row in tools.chunked(((tools.size + 1) / 2).coerceAtLeast(1))) Row {
+            for (t in row) {
+                val fits = t.rule in possible
+                val on = if (t.rule < 0) t.enabled(work) else work.scene.sketch != null && (possible.isEmpty() || fits) // tools of other sections can stand here, too
+                Pressable({ t.run(work, actions) }, Modifier.size(38.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (fits) c.accent else Color.Transparent) {
+                    Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 20.dp)
                 }
             }
         }
@@ -112,7 +99,7 @@ fun FinishButton(name: String, onClick: () -> Unit, modifier: Modifier) {
 
 /** Options at the side, like Fusion's sketch palette */
 @Composable
-fun SketchPalette(work: Workspace, modifier: Modifier) {
+fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
     val scene = work.scene
     val sketch = scene.sketch ?: return
     var sides by rememberSaveable { mutableStateOf("6") }
@@ -124,20 +111,30 @@ fun SketchPalette(work: Workspace, modifier: Modifier) {
     val shape = SHAPES[sketch.tool]
     val writing = sketch.tool == Command.Text.tool || sketch.text != 0
     Panel(modifier.width(224.dp)) {
-        Heading(if (writing) "TEXT" else if (shape != null) shape.name.uppercase() else "SKETCH PALETTE")
+        val command = if (scene.projecting) Command.Project else if (sketch.tool == Command.CONSTRAIN) Command.entries.firstOrNull { it.rule == sketch.rule } else Command.entries.firstOrNull { it.tool == sketch.tool && it != Command.Select }
+        val edits = !writing && shape == null && command != null && command != Command.Freehand // works on what is there
+        Heading(if (writing) "TEXT" else shape?.name?.uppercase() ?: command?.title?.uppercase() ?: if (treeStyle) "SKETCH" else "SKETCH PALETTE")
         Column(Modifier.verticalScroll(rememberScrollState())) {
-        if (writing) TextOptions(work, sketch.text)
+        if (writing) TextOptions(work, actions, sketch.text)
         else if (shape != null) key(sketch.tool, work.sketch) { ShapeOptions(work, shape, sketch) }
-        if (!writing) Toggle("Construction", sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
+        if (sketch.tool == Command.Mirror.tool) MirrorOptions(scene, sketch)
+        else if (edits) Label(scene.hint, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp), 12, LocalPalette.current.dim, lines = 4)
+        if (sketch.tool == Command.Corner.tool) Option(CORNER, radius, { focus.clearFocus() }) { t ->
+            radius = t
+            Form.number(t)?.takeIf { it > 0 }?.let { scene.sketchDo(Native.SKETCH_RADIUS, it) }
+        }
+        if (edits && sketch.tool != Command.Mirror.tool) DialogButton("Done", { focus.clearFocus(); scene.useTool(Command.Select.tool) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth(), primary = true)
+        if (sketch.tool == Command.Spline.tool) DialogButton("End Spline", { scene.sketchDo(Native.SKETCH_SIZES_DONE) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), enabled = sketch.placed > 1)
+        if (sketch.tool == Command.Line.tool || sketch.tool == Command.Centerline.tool) Toggle("Centerline", sketch.tool == Command.Centerline.tool) {
+            scene.useTool(if (sketch.tool == Command.Centerline.tool) Command.Line.tool else Command.Centerline.tool)
+        }
+        if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && sketch.centred > 0) Toggle("Centerline", sketch.centred == 2) { scene.useTool(Command.Centerline.tool) } // of the selected lines
+        if (!writing && !edits) Toggle("Construction", sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
         Toggle("Snap to grid", snaps) { snaps = !snaps; scene.sketchDo(Native.SKETCH_GRID, if (snaps) 1.0 else 0.0) }
         if (work.current?.hasBody == true) Toggle("Show bodies", scene.bodiesInSketch) { scene.showBodies(!scene.bodiesInSketch) }
         if (sketch.tool == Command.Polygon.tool) Option(SIDES, sides, { focus.clearFocus() }) { t ->
             sides = t
             Form.number(t)?.takeIf { it in 3.0..64.0 }?.let { scene.sketchDo(Native.SKETCH_SIDES, it) }
-        }
-        if (sketch.tool == Command.Corner.tool) Option(CORNER, radius, { focus.clearFocus() }) { t ->
-            radius = t
-            Form.number(t)?.takeIf { it > 0 }?.let { scene.sketchDo(Native.SKETCH_RADIUS, it) }
         }
         if (sketch.tool == Command.Freehand.tool) {
             fun setPen() {
@@ -155,7 +152,7 @@ fun SketchPalette(work: Workspace, modifier: Modifier) {
                     }
                 }
             }
-            Toggle("Join strokes", pen.joins) { pen.joins = !pen.joins; scene.sketchDo(Native.SKETCH_JOIN, if (pen.joins) 1.0 else 0.0) }
+            Toggle("Auto-connect", pen.joins) { pen.joins = !pen.joins; scene.sketchDo(Native.SKETCH_JOIN, if (pen.joins) 1.0 else 0.0) }
             Label(if (pen.erases) "Eraser width" else "Pen width", Modifier.padding(start = 12.dp, top = 6.dp))
             Option(PEN, width, { focus.clearFocus() }, if (pen.erases) 0.5 else 0.0, ::choose)
             Row(Modifier.padding(horizontal = 8.dp)) {
@@ -164,7 +161,7 @@ fun SketchPalette(work: Workspace, modifier: Modifier) {
                 }
             }
         }
-        DialogButton("Look At", scene::lookAtSketch, Modifier.padding(10.dp).fillMaxWidth())
+        DialogButton(Command.LookAt.title, scene::lookAtSketch, Modifier.padding(10.dp).fillMaxWidth())
         }
     }
     key(work.sketch) { // a new editor starts with its own values
@@ -179,16 +176,38 @@ fun SketchPalette(work: Workspace, modifier: Modifier) {
     }
 }
 
+/** What is mirrored, and over which line. A tap on a field makes the next taps go there. */
+@Composable
+private fun MirrorOptions(scene: Scene3D, sketch: SketchState) {
+    val c = LocalPalette.current
+    for (line in listOf(false, true)) {
+        val active = sketch.picksAxis == line
+        val text = if (line) if (sketch.axis != 0) "1 line" else "Tap a line" else if (sketch.selected > 0) "${sketch.selected} selected" else "Tap curves"
+        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label(if (line) "Mirror Line" else "Objects", Modifier.width(76.dp))
+            Pressable({ scene.sketchDo(Native.SKETCH_PICK_AXIS, if (line) 1.0 else 0.0) }, Modifier.weight(1f).height(34.dp), idle = if (if (line) sketch.axis == 0 else sketch.selected == 0) c.raised else c.hover,
+                border = if (active) c.accent else c.line, hint = "${if (line) "Mirror Line" else "Objects"}: $text") { Label(text, Modifier.padding(horizontal = 8.dp)) }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
+        DialogButton("OK", { scene.sketchDo(Native.SKETCH_MIRROR) }, primary = true, enabled = sketch.axis != 0 && sketch.selected > 0)
+        DialogButton("Cancel", { scene.useTool(Command.Select.tool) })
+    }
+}
+
 /** What can be chosen while a shape is drawn. The order of [ways] and the meaning of [sizes] are the ones of SketchEditor::setWay() in C++. */
 private class Shape(val name: String, val ways: List<Pair<String, String>>, val sizes: (way: Int) -> List<String>)
 private val SHAPES = mapOf(
     Command.Line.tool to Shape("Line", emptyList()) { listOf("Length", "Angle") },
-    Command.Centerline.tool to Shape("Centerline", emptyList()) { listOf("Length", "Angle") },
+    Command.Centerline.tool to Shape("Line", emptyList()) { listOf("Length", "Angle") },
     Command.Rectangle.tool to Shape("Rectangle", listOf("2 Points" to "rectangle", "Center" to "rectanglemiddle", "3 Points" to "rectangleturned")) { listOf("Width", "Height") },
     Command.Circle.tool to Shape("Circle", listOf("Center" to "circle", "2 Points" to "circle2", "3 Points" to "circle3")) { if (it == 2) emptyList() else listOf("Diameter") },
     Command.Arc.tool to Shape("Arc", listOf("3 Points" to "arc", "Center" to "arcmiddle")) { if (it == 1) listOf("Radius", "Angle") else listOf("Radius") },
     Command.Polygon.tool to Shape("Polygon", listOf("To corner" to "polygon", "To side" to "polygonside")) { if (it == 1) listOf("Across") else listOf("Diameter") },
     Command.Slot.tool to Shape("Slot", emptyList()) { listOf("Length", "Width") },
+    Command.Ellipse.tool to Shape("Ellipse", emptyList()) { listOf("Radius 1", "Radius 2") },
+    Command.Spline.tool to Shape("Spline", emptyList()) { emptyList() },
+    Command.Offset.tool to Shape("Offset", listOf("Chain" to "offset", "One curve" to "offsetone")) { listOf("Distance") },
 )
 
 @Composable
@@ -197,17 +216,24 @@ private fun ShapeOptions(work: Workspace, shape: Shape, sketch: SketchState) {
     val scene = work.scene
     val focus = LocalFocusManager.current
     val way = if (shape.ways.isEmpty()) 0 else work.ways[sketch.tool] ?: 0
-    val fields = shape.sizes(way)
+    val offset = sketch.tool == Command.Offset.tool
+    val fields = if (offset && work.copies == 1) listOf("Distance", "Distance 2") else shape.sizes(way)
     var typed by remember(way) { mutableStateOf(List(2) { "" }) }
     var error by remember(way) { mutableStateOf<String?>(null) }
     fun type(i: Int, text: String) { typed = typed.mapIndexed { k, t -> if (k == i) text else t }; error = scene.setSizes(typed[0], typed[1]) }
+    LaunchedEffect(work.copies) { if (offset) { scene.sketchDo(Native.SKETCH_COPIES, work.copies.toDouble()); if (work.copies != 1 && typed[1].isNotEmpty()) type(1, "") } }
     LaunchedEffect(way) { scene.sketchDo(Native.SKETCH_WAY, way.toDouble()); scene.setSizes(typed[0], typed[1]) }
-    LaunchedEffect(sketch.version) { if (shape.ways.isEmpty() && fields[1] == "Angle") { typed = List(2) { "" }; scene.setSizes("", "") } } // each line has its own length
+    LaunchedEffect(sketch.version) { if (shape.ways.isEmpty() && fields.getOrNull(1) == "Angle") { typed = List(2) { "" }; scene.setSizes("", "") } } // each line has its own length
     if (shape.ways.isNotEmpty()) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
         shape.ways.forEachIndexed { i, (name, glyph) ->
             Pressable({ focus.clearFocus(); work.ways[sketch.tool] = i }, Modifier.weight(1f).height(52.dp), lit = way == i, hint = "${shape.name} $name", border = if (way == i) c.accent else Color.Transparent) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Glyph(glyph, c.text, c.accent, 24.dp); Label(name, size = 11) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Glyph(glyph, c.text, c.accent, 24.dp); Label(treeWay(shape.name, name), size = 11) }
             }
+        }
+    }
+    if (offset) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
+        listOf("One Side", "Both Sides", "Symmetric").forEachIndexed { i, name ->
+            Pressable({ focus.clearFocus(); work.copies = i }, Modifier.weight(1f).height(34.dp), lit = work.copies == i, hint = "Offset $name", border = if (work.copies == i) c.accent else Color.Transparent) { Label(name, size = 11) }
         }
     }
     fields.forEachIndexed { i, name ->
@@ -223,26 +249,42 @@ private fun ShapeOptions(work: Workspace, shape: Shape, sketch: SketchState) {
     Spacer(Modifier.padding(vertical = 4.dp).height(1.dp).fillMaxWidth().background(c.line))
 }
 
+/** The letters of a font, so that its name shows what it looks like */
+@Composable
+private fun previewOf(font: String): FontFamily? = remember(font, Letters.fonts) { Letters.preview(font)?.let { FontFamily(it) } }
+
 /** The letters and sizes of the selected text, or of the next one */
 @Composable
-private fun TextOptions(work: Workspace, id: Int) {
+private fun TextOptions(work: Workspace, actions: Actions, id: Int) {
     val c = LocalPalette.current
     val scene = work.scene
     val focus = LocalFocusManager.current
     var words by remember { mutableStateOf(work.words) }
     var error by remember { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
-    fun change(w: Words) { words = w; if (w.text.isNotBlank()) work.words = w; error = scene.setWords(w) }
+    fun change(w: Words) { words = w; if (w.text.isNotBlank()) work.words = w; error = scene.setWords(w)
+        if (id != 0 && error == null) scene.words()?.let { words = w.copy(height = it.height, angle = it.angle) } // dimensions around the text may decide them
+    }
     LaunchedEffect(id) { if (id == 0) change(work.words) else scene.words()?.let { words = it; work.words = it } }
+    LaunchedEffect(work.newFont) { work.newFont?.let { work.newFont = null; change(words.copy(font = it)) } }
     TextBox(words.text, { change(words.copy(text = it.take(100))) }, "Text of the sketch", Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), "Text", { if (words.text.isBlank()) change(work.words) }, { focus.clearFocus() }, letters = true)
     Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
-            val name = Letters.FONTS.firstOrNull { it.first == words.font }?.second ?: words.font
+            val name = Letters.name(words.font)
             Pressable({ focus.clearFocus(); choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = c.line, hint = "Font: $name") {
-                Label(name, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
+                Label(name, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp), 15, font = previewOf(words.font))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
             }
-            MenuPopup(choosing, { choosing = false }) { for ((font, title) in Letters.FONTS) MenuItem(title) { choosing = false; change(words.copy(font = font)) } }
+            MenuPopup(choosing, { choosing = false }) {
+                for ((font, title) in Letters.fonts) key(font) {
+                    MenuRow({ choosing = false; change(words.copy(font = font)) }, picked = font == words.font, hint = "Font $title") {
+                        Label(title, Modifier.align(Alignment.CenterStart).padding(start = 14.dp, end = if (Letters.isOwn(font)) 48.dp else 14.dp), 18, font = previewOf(font))
+                        if (Letters.isOwn(font)) Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { IconButton("close", "Remove the font $title", { Letters.remove(font) }, size = 34.dp) }
+                    }
+                }
+                MenuLine()
+                PictureItem("Add Font…", true, "plus") { choosing = false; actions.addFont() }
+            }
         }
         for ((bit, name) in listOf(Letters.BOLD to "Bold", Letters.ITALIC to "Italic")) {
             val on = words.style and bit != 0
@@ -306,9 +348,9 @@ fun BoxScope.AskSize(work: Workspace) {
                 Box {
                     IconButton("fx", "Expression", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 34.dp)
                     MenuPopup(choosing, { choosing = false }) {
-                        for (p in parameters) MenuItem("${p.name} = ${p.value}") { choosing = false; text = if (Form.number(text) != null) p.name else text + p.name }
+                        for (p in parameters) PictureItem("${p.name} = ${p.value}", true, "fx") { choosing = false; text = if (Form.number(text) != null) p.name else text + p.name }
                         MenuLine()
-                        MenuItem("Use the keyboard") { choosing = false; letters = true }
+                        PictureItem("Use the keyboard", true, "text") { choosing = false; letters = true }
                     }
                 }
                 DialogButton("OK", ::done, primary = true)
@@ -327,12 +369,35 @@ private fun inks(c: Palette): List<Color> = when {
     c.contrast -> listOf(0xFF0033CC, 0xFF000000, 0xFF7A00B8, 0xFFB35900, 0xFFD00070, 0xFFFF5FB0, 0xFFD00070, 0xFF000000, 0xFF555555, 0x400033CC, 0xFFD05000, 0xFFC00000, 0xFF000000, 0xFF000000, 0x90D00070, 0x600033CC, 0xFFB35900)
     c.dark -> listOf(0xFF5EA8FF, 0xFFE8ECEF, 0xFFC98BF0, 0xFFF0A63C, 0xFF00C8FF, 0xFF8FE3FF, 0xFF38ABDF, 0xFFD5DBE1, 0xFF93A0AD, 0x3038ABDF, 0xFFFFB347, 0xFFFF5B5B, 0xFF8A97A5, 0xFFB4C0CC, 0x9000A8FF, 0x5038ABDF, 0xFFF0A63C)
     else -> listOf(0xFF1565D8, 0xFF1B1F24, 0xFF8E3FBF, 0xFFC77700, 0xFF00A2E8, 0xFF7CCBF2, 0xFF0B84BF, 0xFF30363D, 0xFF7A828C, 0x300B84BF, 0xFFE08A00, 0xFFE01B1B, 0xFF5B6570, 0xFF5B6570, 0x9000A2E8, 0x500B84BF, 0xFFC77700)
-}.map(::Color)
+}.map(::Color).let { usual ->
+    usual.toMutableList().also {
+        if (c.contrast) for (i in LINES) it[i] = c.text // which are black or white, or a colour of the user
+        if (c.contrast && c.warning != StrongLightError && c.warning != StrongDarkError) it[REMOVE] = c.warning
+        if (!c.own) return@also
+        it[SELECTED] = c.selected
+        it[HOVER] = lerp(c.accent, if (c.dark) Color.Black else Color.White, 0.3f)
+        it[DRAFT] = c.accent
+        it[AREA_INK] = c.accent.copy(alpha = 0.19f)
+        it[PICKED_AREA] = c.accent.copy(alpha = 0.56f)
+        it[HOVER_AREA] = c.accent.copy(alpha = 0.31f)
+        if (c.warning != LightPalette.warning) it[REMOVE] = c.warning // beside a red accent
+    }
+}
+private val LINES = listOf(1, 7, 12, 13)
+private val StrongLightError = Color(0xFFC00000)
+private val StrongDarkError = Color(0xFFFF6B6B)
+private const val SELECTED = 4
+private const val HOVER = 5
+private const val DRAFT = 6
+private const val AREA_INK = 9
+private const val REMOVE = 11
+private const val PICKED_AREA = 14
+private const val HOVER_AREA = 15
 
 /** Everything of the open sketch; the shapes and their places come from C++. It takes no touches. */
 @Composable
 fun SketchOverlay(scene: Scene3D) {
-    if (scene.sketch == null) return
+    if (scene.sketch == null && !scene.boxing) return
     val c = LocalPalette.current
     val colors = remember(c) { inks(c) }
     val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER } }
@@ -349,6 +414,7 @@ fun SketchOverlay(scene: Scene3D) {
         val axis = PathEffect.dashPathEffect(floatArrayOf(16.dp.toPx(), 4.dp.toPx(), 3.dp.toPx(), 4.dp.toPx()))
         var word = 0
         var i = 0
+        var layer = false
         while (i + 2 < m.size) {
             val kind = m[i].toInt()
             val ink = m[i + 1].toInt()
@@ -361,8 +427,17 @@ fun SketchOverlay(scene: Scene3D) {
                     path.reset()
                     path.fillType = PathFillType.EvenOdd
                     for (k in 0 until n) { val p = at(k); if (k == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
+                    if (kind == LINE && ink == SELECTED) c.halo?.let { drawPath(path, it, style = Stroke((if (it.alpha < 1) 10f else 6.4f).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
                     if (kind == AREA) drawPath(path, color)
                     else drawPath(path, color, style = Stroke((WIDTHS[ink] * wide).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (ink == CONSTRUCTION) dashes else if (ink == CENTRE) axis else null))
+                }
+                LAYER -> { drawContext.canvas.saveLayer(size.toRect(), LAYER_PAINT); layer = true }
+                BAND -> {
+                    path.reset()
+                    for (k in 1 until n) { val p = at(k); if (k == 1) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
+                    drawPath(path, color, style = Stroke(at(0).x, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = if (layer) BlendMode.Clear else BlendMode.SrcOver)
+                    if (layer) drawContext.canvas.restore()
+                    layer = false
                 }
                 SPOT -> {
                     val name = words.getOrElse(word++) { "" }
@@ -394,6 +469,9 @@ private const val LINE = 0
 private const val AREA = 1
 private const val SPOT = 2
 private const val TEXT = 3
+private const val BAND = 4
+private const val LAYER = 5
+private val LAYER_PAINT = androidx.compose.ui.graphics.Paint()
 private const val CONSTRUCTION = 3
 private const val SNAP = 10
 private const val CENTRE = 16

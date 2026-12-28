@@ -1,4 +1,6 @@
 #include "Document.h"
+#include "core/sketch/Svg.h"
+#include "core/sketch/Bent.h"
 #include "core/kernel/TestPart.h"
 #include <unordered_map>
 #include <set>
@@ -105,6 +107,7 @@ bool Document::visible(int step) const {
     const auto& s = *steps()[size_t(step)];
     if (s.isConstruction()) return s.stands() && s.feature->value("visible") != "0";
     if (!s.sketch) return false;
+    if (s.feature->id == m_lit) return true;
     if (const std::string v = s.feature->value("visible"); !v.empty()) return v == "1";
     for (size_t i = size_t(step) + 1; i < base(); ++i) if (model().uses(i, s.feature->id)) return false; // used: out of the way
     return true;
@@ -168,7 +171,7 @@ std::vector<Document::Entry> Document::browser() const {
         std::string around = home(id);
         for (size_t k = i + 1; s.isSketch() && k < base() && around.empty(); ++k) if (model().uses(k, s.feature->id)) // the first body that it made a part of
             for (const auto& b : bodies) if (std::binary_search(b.steps.begin(), b.steps.end(), steps()[k]->feature->id)) { around = b.key; break; }
-        inside[around].push_back({s.isSketch() ? "sketch" : s.isPlane() ? "plane" : "axis", id, title(int(i)), 0, visible(int(i)), int(i), ""});
+        inside[around].push_back({s.isSvg() ? "svg" : s.isSketch() ? "sketch" : s.isPlane() ? "plane" : s.isAxis() ? "axis" : "canvas", id, title(int(i)), 0, visible(int(i)), int(i), ""});
     }
     for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("group.", 0) == 0) {
         const std::string id = k.substr(6), name = look("name." + id);
@@ -202,7 +205,10 @@ std::string Document::arrange(const std::string& command) {
         while (!look("group.g" + std::to_string(n)).empty()) ++n;
         for (const auto& [k, v] : steps()[0]->feature->values) same += k.rfind("group.", 0) == 0 && v == id;
         const std::string g = "g" + std::to_string(n);
-        setLook(next, {{"group." + g, id}, {"name." + g, (id == "folder" ? "Folder" : "Component") + std::to_string(same)}});
+        std::map<std::string, std::string> values{{"group." + g, id}, {"name." + g, (id == "folder" ? "Folder" : "Component") + std::to_string(same)}};
+        std::istringstream keys(rest);
+        for (std::string k; keys >> k;) if (k[0] == 'b') values["in." + k] = g;
+        setLook(next, values);
         record(std::move(next));
         return {};
     }
@@ -275,6 +281,16 @@ void Document::addConstruction(const Step& s, std::uint32_t id, const Mesh& arou
         const double more = std::max(2., (high - low) * 0.12);
         return std::pair<double, double>(low - more, high + more);
     };
+    if (s.isOrigin()) { // a small cross, and a longer line where the part goes on
+        const gp_Pnt o = s.plane.Location();
+        double size = 0;
+        for (int k = 0; some && k < 3; ++k) size = std::max(size, double(around.max[k]) - around.min[k]);
+        size = std::max(1., (some ? size : 60) * 0.05);
+        const gp_Vec ways[3] = {gp_Vec(s.plane.XDirection()) * size, gp_Vec(s.plane.YDirection()) * size, gp_Vec(s.plane.Direction()) * size};
+        for (int k = 0; k < 3; ++k) border(k < 2 ? o.Translated(-ways[k]) : o, o.Translated(ways[k] * (k < 2 ? 1 : 2)));
+        for (int k = 0; k < 4; ++k) border(o.Translated(ways[k % 2] * (k < 2 ? 0.6 : -0.6)), o.Translated(ways[(k + 1) % 2] * (k == 0 || k == 3 ? 0.6 : -0.6)));
+        return;
+    }
     if (s.isAxis()) { // long and short dashes, like a centreline
         const gp_Pnt from = s.axis.Location();
         const gp_Vec way(s.axis.Direction());
@@ -286,12 +302,58 @@ void Document::addConstruction(const Step& s, std::uint32_t id, const Mesh& arou
     }
     const gp_Pnt from = s.plane.Location();
     const gp_Vec x(s.plane.XDirection()), y(s.plane.YDirection());
+    if (s.isCanvas()) {
+        CanvasMark m{{}, float(s.alpha), s.feature->picture};
+        for (int k = 0; k < 4; ++k) f(from.Translated(x * (s.wide * (k == 1 || k == 2 ? 0.5 : -0.5)) + y * (s.high * (k > 1 ? 0.5 : -0.5))), m.at[k]);
+        to.canvases.push_back(std::move(m));
+        return;
+    }
     const auto [left, right] = spread(from, s.plane.XDirection());
     const auto [bottom, top] = spread(from, s.plane.YDirection());
     const gp_Pnt c[4] = {from.Translated(x * left + y * bottom), from.Translated(x * right + y * bottom), from.Translated(x * right + y * top), from.Translated(x * left + y * top)};
     const gp_Dir up = s.plane.Direction();
     for (const int k : {0, 1, 2, 0, 2, 3}) { TriVertex v{{}, {float(up.X()), float(up.Y()), float(up.Z())}, id}; f(c[k], v.p); to.planes.push_back(v); }
     for (int k = 0; k < 4; ++k) border(c[k], c[(k + 1) % 4]);
+}
+
+static bool same(const gp_Ax3& a, const gp_Ax3& b) {
+    return a.Location().Distance(b.Location()) == 0 && a.XDirection().XYZ().IsEqual(b.XDirection().XYZ(), 0) && a.YDirection().XYZ().IsEqual(b.YDirection().XYZ(), 0);
+}
+static double fineness(const Sketch& s) { // for the straight ways of its curves, in mm
+    Dot lo{1e30, 1e30}, hi{-1e30, -1e30};
+    for (const auto& p : s.points) { lo = {std::min(lo.x, p.at.x), std::min(lo.y, p.at.y)}; hi = {std::max(hi.x, p.at.x), std::max(hi.y, p.at.y)}; }
+    for (const auto& c : s.curves) if (c.kind == CurveKind::Circle) hi.x = std::max(hi.x, lo.x + c.r);
+    return std::clamp(size(hi - lo) / 8000, 0.001, 0.02);
+}
+std::shared_ptr<const Document::Drawn> Document::draw(const Step& s) {
+    auto out = std::make_shared<Drawn>();
+    out->sketch = s.sketch;
+    out->regions = s.regions;
+    out->plane = s.plane;
+    const double fine = fineness(*s.sketch);
+    for (const auto& r : *s.regions) {
+        try { out->areas.push_back(buildMesh(profileFace(*s.sketch, r, s.plane).face)); }
+        catch (const Standard_Failure&) { out->areas.push_back(std::make_shared<Mesh>()); }
+    }
+    for (const auto& c : s.sketch->curves) {
+        const Track track(*s.sketch, c);
+        const double length = c.construction ? lengthOf(*s.sketch, c, 0, track.end) : 0;
+        const int dashes = c.construction ? std::clamp(int(length / 4), 3, 60) : 0; // 4 of each 6 parts are drawn, or 7 of 12 and 2 of 12
+        std::vector<Dot> p;
+        if (dashes) { const int parts = dashes * (c.centre ? 12 : 6) - (c.centre ? 5 : 2); for (int k = 0; k <= parts; ++k) p.push_back(track.at(track.end * k / parts)); }
+        else p = polyline(track, 0, track.end, fine);
+        Drawn::Curve to;
+        to.a = place(s.plane, track.at(0));
+        to.b = place(s.plane, track.at(track.end));
+        gp_Pnt a = to.a;
+        for (size_t k = 1; k < p.size(); ++k) {
+            const gp_Pnt b = place(s.plane, p[k]);
+            if (!dashes || (c.centre ? (k - 1) % 12 < 7 || (k - 1) % 12 == 9 : (k - 1) % 6 < 4)) to.lines.push_back({{float(a.X()), float(a.Y()), float(a.Z())}, {float(b.X()), float(b.Y()), float(b.Z())}, 0});
+            a = b;
+        }
+        out->curves.push_back(std::move(to));
+    }
+    return out;
 }
 
 // The body together with the sketches; ids of sketch items are positions in m_areas and m_curves.
@@ -301,22 +363,33 @@ std::shared_ptr<const Mesh> Document::mesh(const Body& body) {
     m_curves.clear();
     m_planes.clear();
     m_points.clear();
+    std::multimap<double, size_t> places; // along an odd direction, so that hardly two of them are at one place there
+    const auto place1 = [](const gp_Pnt& p) { return p.X() * 0.577 + p.Y() * 0.613 + p.Z() * 0.539; };
     const auto point = [&](const gp_Pnt& p, std::uint32_t on) {
-        for (size_t i = 0; i < m_points.size(); ++i) if (m_points[i].Distance(p) < 1e-7) { all->points[i].on.push_back(on); return; }
+        const double key = place1(p);
+        for (auto k = places.lower_bound(key - 1e-6); k != places.end() && k->first < key + 1e-6; ++k) if (m_points[k->second].Distance(p) < 1e-7) { all->points[k->second].on.push_back(on); return; }
+        places.insert({key, m_points.size()});
         m_points.push_back(p);
         all->points.push_back({{float(p.X()), float(p.Y()), float(p.Z())}, kPointBit | std::uint32_t(m_points.size()), {on}});
     };
     corners(body, *all, m_points);
+    for (size_t i = 0; i < m_points.size(); ++i) places.insert({place1(m_points[i]), i});
+    std::map<int, std::shared_ptr<const Drawn>> drawn;
     std::vector<TriVertex> used;
+    std::map<std::string, size_t> users; // the last step that uses each item
+    for (size_t k = 0; k < base(); ++k) if (const auto& f = *steps()[k]->feature; !f.suppressed) for (const auto& i : f.items) users[i.name] = k;
     const auto isUsed = [&](size_t from, const std::string& name) {
-        for (size_t k = from; k < base(); ++k) if (const auto& f = *steps()[k]->feature; !f.suppressed) for (const auto& i : f.items) if (i.name == name) return true;
-        return false;
+        const auto last = users.find(name);
+        return last != users.end() && last->second >= from;
     };
     for (size_t i = 0; i < base(); ++i) {
         const Step& s = *steps()[i];
         if (!s.sketch || !visible(int(i)) || int(i) == m_draftStep || folded("s" + std::to_string(s.feature->id))) continue;
         const std::string id = std::to_string(s.feature->id);
         try {
+            auto& look = drawn[s.feature->id] = m_drawn[s.feature->id];
+            if (!look || look->sketch != s.sketch || look->regions != s.regions || !same(look->plane, s.plane)) look = draw(s);
+            size_t region = 0;
             std::map<std::string, std::uint32_t> texts; // all parts of a text are one area
             for (const auto& r : *s.regions) {
                 const bool text = r.key[0] == 't';
@@ -324,41 +397,28 @@ std::shared_ptr<const Mesh> Document::mesh(const Body& body) {
                 if (known == texts.end()) m_areas.push_back({{}, "r:" + id + ":" + r.key, gp_Pnt(r.inside.x, r.inside.y, 0)});
                 const std::uint32_t area = kAreaBit | (known == texts.end() ? std::uint32_t(m_areas.size()) : known->second);
                 if (text) texts[r.key] = area & ~kAreaBit;
-                const auto flatMesh = buildMesh(profileFace(*s.sketch, r, s.plane).face);
+                const auto& flatMesh = look->areas[region++];
                 auto& to = isUsed(i + 1, m_areas[(area & ~kAreaBit) - 1].name) ? used : all->areas;
                 for (auto v : flatMesh->triangles) { v.id = area; to.push_back(v); }
             }
-            for (const auto& c : s.sketch->curves) {
+            for (size_t k = 0; k < look->curves.size(); ++k) {
+                const auto& c = s.sketch->curves[k];
+                std::uint32_t own;
                 if (c.text) { // it cannot be picked alone
                     const auto area = texts.find("t" + std::to_string(c.text));
                     if (area == texts.end()) continue;
-                    const double end = c.kind == CurveKind::Line ? 1 : sweep(*s.sketch, c);
-                    const int parts = c.kind == CurveKind::Line ? 1 : std::max(1, int(std::ceil(end / 15)));
-                    gp_Pnt a = place(s.plane, along(*s.sketch, c, 0));
-                    for (int k = 1; k <= parts; ++k) {
-                        const gp_Pnt b = place(s.plane, along(*s.sketch, c, end * k / parts));
-                        all->curves.push_back({{float(a.X()), float(a.Y()), float(a.Z())}, {float(b.X()), float(b.Y()), float(b.Z())}, kAreaBit | area->second});
-                        a = b;
-                    }
-                    continue;
+                    own = kAreaBit | area->second;
+                } else {
+                    m_curves.push_back({{}, "c:" + id + ":" + std::to_string(c.id), {}});
+                    own = kCurveBit | std::uint32_t(m_curves.size());
+                    if (!isClosed(c)) { point(look->curves[k].a, own); point(look->curves[k].b, own); }
                 }
-                m_curves.push_back({{}, "c:" + id + ":" + std::to_string(c.id), {}});
-                const double end = c.kind == CurveKind::Line ? 1 : sweep(*s.sketch, c);
-                const double length = c.kind == CurveKind::Line ? size(s.sketch->at(c.b) - s.sketch->at(c.a)) : c.r * end * M_PI / 180;
-                const int dashes = c.construction ? std::clamp(int(length / 4), 3, 60) : 0; // 4 of each 6 parts are drawn, or 7 of 12 and 2 of 12
-                const int parts = dashes ? dashes * (c.centre ? 12 : 6) - (c.centre ? 5 : 2) : c.kind == CurveKind::Line ? 1 : std::max(8, int(end / 5));
-                const auto drawn = [&](int k) { return !dashes || (c.centre ? k % 12 < 7 || k % 12 == 9 : k % 6 < 4); };
-                gp_Pnt a = place(s.plane, along(*s.sketch, c, 0));
-                if (c.kind != CurveKind::Circle) for (const double t : {0., end}) point(place(s.plane, along(*s.sketch, c, t)), kCurveBit | std::uint32_t(m_curves.size()));
-                for (int k = 1; k <= parts; ++k) {
-                    const gp_Pnt b = place(s.plane, along(*s.sketch, c, end * k / parts));
-                    if (drawn(k - 1)) all->curves.push_back({{float(a.X()), float(a.Y()), float(a.Z())}, {float(b.X()), float(b.Y()), float(b.Z())}, kCurveBit | std::uint32_t(m_curves.size())});
-                    a = b;
-                }
+                for (auto l : look->curves[k].lines) { l.id = own; all->curves.push_back(l); }
             }
         } catch (const Standard_Failure&) { // an area that cannot be shown can still be missing
         }
     }
+    m_drawn = std::move(drawn);
     all->freeAreas = int(all->areas.size());
     all->areas.insert(all->areas.end(), used.begin(), used.end());
     if (body.empty() && !all->curves.empty()) { // the camera fits what there is
@@ -368,11 +428,17 @@ std::shared_ptr<const Mesh> Document::mesh(const Body& body) {
     for (size_t i = 0; i < base(); ++i) { // hidden ones keep their numbers, so that a step that uses one can be edited
         const Step& s = *steps()[i];
         if (!s.isConstruction() || !s.stands()) continue;
+        if (s.isCanvas()) { if (visible(int(i)) && !folded("s" + std::to_string(s.feature->id))) addConstruction(s, 0, *all, *all); continue; }
         auto& list = s.isPlane() ? m_planes : m_curves;
         list.push_back({{}, (s.isPlane() ? "w:" : "x:") + std::to_string(s.feature->id) + ":", {}});
-        if (visible(int(i)) && !folded("s" + std::to_string(s.feature->id))) addConstruction(s, (s.isPlane() ? kPlaneBit : kCurveBit) | std::uint32_t(list.size()), *all, *all);
+        Step here = s;
+        if (Mount m; s.isOrigin() && model().originOf(*s.feature, steps()[base() - 1]->body, m).empty()) here.plane = m.frame; // it went with its part
+        if (visible(int(i)) && !folded("s" + std::to_string(s.feature->id))) addConstruction(here, (s.isPlane() ? kPlaneBit : kCurveBit) | std::uint32_t(list.size()), *all, *all);
     }
-    if (all->triangles.empty() && all->curves.empty() && !all->frames.empty()) { // the camera looks at the first plane
+    if (all->triangles.empty() && !all->canvases.empty()) { // a picture alone, or with sketches
+        if (all->curves.empty()) for (int k = 0; k < 3; ++k) { all->min[k] = 1e30f; all->max[k] = -1e30f; }
+        for (const auto& c : all->canvases) for (const auto& p : c.at) for (int k = 0; k < 3; ++k) { all->min[k] = std::min(all->min[k], p[k]); all->max[k] = std::max(all->max[k], p[k]); }
+    } else if (all->triangles.empty() && all->curves.empty() && !all->frames.empty()) { // the camera looks at the first plane
         for (int k = 0; k < 3; ++k) { all->min[k] = 1e30f; all->max[k] = -1e30f; }
         for (const auto& c : all->frames) for (int k = 0; k < 3; ++k) { all->min[k] = std::min({all->min[k], c.a[k], c.b[k]}); all->max[k] = std::max({all->max[k], c.a[k], c.b[k]}); }
     }
@@ -433,6 +499,7 @@ TopoDS_Shape Document::shapeOf(std::uint32_t id) const {
         const int at = model().find(std::atoi(on->name.c_str() + 2));
         if (at < 0) return {};
         const Step& s = *steps()[size_t(at)];
+        if (Mount m; s.isOrigin() && model().originOf(*s.feature, steps()[base() - 1]->body, m).empty()) return BRepBuilderAPI_MakeEdge(gp_Lin(m.frame.Axis()), -kEndless, kEndless).Edge();
         if (s.isAxis()) return BRepBuilderAPI_MakeEdge(gp_Lin(s.axis), -kEndless, kEndless).Edge();
         return BRepBuilderAPI_MakeFace(gp_Pln(s.plane), -kEndless, kEndless, -kEndless, kEndless).Face();
     }
@@ -464,14 +531,16 @@ TopoDS_Shape Document::shapeOf(std::uint32_t id) const {
     TopExp::MapShapes(b.shape, id & kEdgeBit ? TopAbs_EDGE : TopAbs_FACE, map);
     return int(i) > map.Extent() ? TopoDS_Shape() : map(int(i));
 }
+bool Document::stepPlane(int step, gp_Dir& up, double& at) const {
+    if (meshOnly() || step < 0 || size_t(step) >= steps().size() || !steps()[size_t(step)]->isPlane() || !steps()[size_t(step)]->stands()) return false;
+    up = steps()[size_t(step)]->plane.Direction();
+    at = gp_Vec(gp_Pnt(), steps()[size_t(step)]->plane.Location()).Dot(gp_Vec(up));
+    return true;
+}
 bool Document::facePlane(std::uint32_t id, int revision, gp_Dir& up, double& at) const {
     if (meshOnly() || revision != m_scene->content().revision || (id & (kEdgeBit | kAreaBit | kCurveBit | kPointBit))) return false;
     if (Item on; isPlaneId(id)) {
-        const int step = item(id, on) ? model().find(std::atoi(on.name.c_str() + 2)) : -1;
-        if (step < 0) return false;
-        up = steps()[size_t(step)]->plane.Direction();
-        at = gp_Vec(gp_Pnt(), steps()[size_t(step)]->plane.Location()).Dot(gp_Vec(up));
-        return true;
+        return item(id, on) && stepPlane(model().find(std::atoi(on.name.c_str() + 2)), up, at);
     }
     const TopoDS_Shape s = shapeOf(id);
     ProfileFace p;
@@ -487,9 +556,13 @@ Measured Document::measured(const std::vector<std::uint32_t>& ids, int revision)
     return measure(items);
 }
 
-std::vector<std::uint32_t> Document::areaIds(int step, const std::string& text) const {
+std::vector<std::uint32_t> Document::areaIds(int step, const std::string& text) {
     std::vector<std::uint32_t> ids;
     if (meshOnly() || step < 1 || step >= int(steps().size())) return ids;
+    if (!visible(step)) { // hidden, because an earlier step was made from it; now the next one is
+        m_lit = steps()[size_t(step)]->feature->id;
+        refresh();
+    }
     std::istringstream in(text);
     std::string key;
     double x, y;
@@ -618,7 +691,7 @@ std::string Document::offer(const std::string& data, const std::string& name, do
     if (other->meshOnly()) return other->note().empty() ? "This file can only be looked at." : other->note();
     const Body& body = other->shown();
     if (body.empty()) return "There is no body in this file.";
-    Offer o{std::make_shared<const Body>(body), name.empty() ? "Part" : name, {}};
+    Offer o{std::make_shared<const Body>(body), name.empty() ? "Part" : name, {}, {}, {}, {}};
     for (char& c : o.name) if ((unsigned char)c < 32) c = ' '; // the name becomes a line of the file
     const auto tree = other->browser();
     for (const auto& k : other->shownBodies()) {
@@ -633,6 +706,44 @@ std::string Document::offer(const std::string& data, const std::string& name, do
         return right ? box.CornerMax().X() : box.CornerMin().X();
     };
     if (!shown().empty()) beside = std::ceil((side(shown(), true) - side(body, false)) / 5 + 1) * 5;
+    return {};
+}
+std::string Document::offerPicture(int width, int height, std::vector<std::uint8_t> rgba) {
+    if (meshOnly()) return kNoMesh;
+    Offer o;
+    o.picture = Picture::make(width, height, std::move(rgba));
+    if (!o.picture) return "This picture cannot be used.";
+    m_offer = std::move(o);
+    m_last = {};
+    return {};
+}
+std::string Document::offerSvg(const std::string& file, const std::string& name, Dot& size, bool* texts) {
+    if (meshOnly()) return kNoMesh;
+    SvgDrawing svg;
+    if (const auto e = readSvg(file, svg); !e.empty()) return e;
+    if (texts) *texts = svg.texts;
+    Offer o;
+    o.name = name.empty() ? "SVG" : name;
+    for (char& c : o.name) if ((unsigned char)c < 32) c = ' ';
+    o.svg = std::make_shared<const Sketch>(std::move(svg.sketch));
+    o.size = size = svg.size;
+    if (o.size.x < 1e-6) o.size.x = o.size.y; // an upright line: its height is what can be changed
+    size = o.size;
+    m_offer = std::move(o);
+    m_last = {};
+    return {};
+}
+std::string Document::loosen(int step) {
+    if (meshOnly() || step < 1 || step >= int(steps().size()) || !steps()[size_t(step)]->isSvg()) return "This is not an SVG.";
+    const Step& s = *steps()[size_t(step)];
+    if (!s.sketch) return s.error.empty() ? "This SVG is suppressed." : s.error;
+    auto f = std::make_shared<Feature>(*s.feature);
+    f->kind = "sketch";
+    f->sketch = *s.sketch;
+    for (const char* k : {"name", "size", "width", "x", "y", "angle", "flip"}) f->values.erase(k);
+    Step next = model().compute(f, size_t(step));
+    if (!next.error.empty()) return next.error;
+    commit(changed(step, std::make_shared<const Step>(std::move(next))));
     return {};
 }
 void Document::nameParts(State& s, const Step& inserted) const {
@@ -662,30 +773,9 @@ void Document::nameParts(State& s, const Step& inserted) const {
     setLook(s, values);
 }
 void Document::withComponent(Feature& f) const {
-    const Body& b = model().steps[base() - 1]->body;
     f.items.erase(std::remove_if(f.items.begin(), f.items.end(), [](const Item& i) { return i.role == "body"; }), f.items.end());
     const auto from = f.with("from");
-    if (from.empty() || b.empty() || (from[0]->name[0] != 'f' && from[0]->name[0] != 'e')) return;
-    const std::string name = from[0]->name.substr(2);
-    const TopoDS_Shape picked = from[0]->name[0] == 'f' ? TopoDS_Shape(findFace(b, name, from[0]->near)) : TopoDS_Shape(findEdge(b, name, from[0]->near));
-    if (picked.IsNull()) return;
-    const auto own = bodiesAt(b, picked);
-    const auto around = [&](std::string id) { // the largest component that it is in
-        std::string found;
-        for (int k = 0; k < 10 && !(id = home(id)).empty(); ++k) if (look("group." + id) == "component") found = id;
-        return found;
-    };
-    const std::string component = own.empty() ? "" : around(own[0]);
-    const auto keys = bodyKeys(b);
-    TopTools_IndexedMapOfShape solids, faces;
-    TopExp::MapShapes(b.shape, TopAbs_SOLID, solids);
-    TopExp::MapShapes(b.shape, TopAbs_FACE, faces);
-    for (int i = 1; i <= solids.Extent(); ++i) {
-        const std::string& k = keys[size_t(i - 1)];
-        if (std::find(own.begin(), own.end(), k) == own.end() && (component.empty() || around(k) != component)) continue;
-        const TopoDS_Face face = TopoDS::Face(TopExp_Explorer(solids(i), TopAbs_FACE).Current());
-        f.items.push_back({"body", "f:" + b.names[size_t(faces.FindIndex(face) - 1)], middle(face)});
-    }
+    if (!from.empty()) for (auto& i : wholeComponent(pickedOf(*from[0]))) f.items.push_back(std::move(i));
 }
 
 std::string Document::feature(int step, const std::string& spec, int revision, std::shared_ptr<Feature>& out) const {
@@ -700,7 +790,7 @@ std::string Document::feature(int step, const std::string& spec, int revision, s
         if (is == std::string::npos) continue;
         const std::string key = line.substr(0, is), value = line.substr(is + 1);
         if (key == "kind") { out->kind = value; continue; }
-        if (key == "offer") { if (value == "1" && m_offer.body) { out->part = m_offer.body; out->values["name"] = m_offer.name; } continue; }
+        if (key == "offer") { if (value == "1" && m_offer.body) { out->part = m_offer.body; out->values["name"] = m_offer.name; } else if (value == "1" && m_offer.svg) { out->sketch = *m_offer.svg; out->values["name"] = m_offer.name; out->values["size"] = std::to_string(m_offer.size.x); } else if (value == "1" && m_offer.picture) out->picture = m_offer.picture; continue; }
         if (key[0] != '@') { out->values[key] = value; continue; }
         const std::string role = key.substr(1);
         const std::vector<Item> old = out->items;
@@ -718,6 +808,7 @@ std::string Document::feature(int step, const std::string& spec, int revision, s
         }
     }
     if (out->kind == "align" && spec.find("@from=") != std::string::npos) withComponent(*out);
+    if (Step now; now.feature = out, now.isAssembly()) if (const auto why = assembled(step, *out); !why.empty()) return why;
     if (step < 0 && !out->value("operation").empty()) { // hidden bodies are left alone
         std::string skip;
         for (const auto& k : hiddenBodies()) skip += (skip.empty() ? "" : " ") + k;
@@ -752,6 +843,7 @@ std::string Document::apply(int step, const std::string& spec, int revision, boo
             auto mesh = std::make_shared<Mesh>(*buildMesh(now.shape));
             mesh->bodies = painted(*mesh, keysOf(m_last.step.body, hiddenBodies()));
             if (m_last.step.isConstruction()) addConstruction(m_last.step, 0, m_scene->content().mesh ? *m_scene->content().mesh : *mesh, *mesh);
+            if (m_last.step.isSvg()) addCurves(m_last.step, *mesh);
             m_last.mesh = mesh;
             if (!now.empty() && m_last.mesh->triangles.empty()) m_last.step.error = "The result cannot be displayed. The part is unchanged.";
         }
@@ -763,17 +855,109 @@ std::string Document::apply(int step, const std::string& spec, int revision, boo
     const auto next = std::make_shared<const Step>(std::move(m_last.step));
     State state = changed(step, next);
     if (step < 0 && next->feature->part) nameParts(state, *next);
-    if (next->feature->part) m_offer = {};
+    if (next->feature->part || next->feature->picture || next->isSvg()) m_offer = {};
     commit(std::move(state));
+    return {};
+}
+void Document::addCurves(const Step& s, Mesh& to) const {
+    if (!s.sketch) return;
+    const double fine = fineness(*s.sketch) * 2;
+    to.through = true;
+    if (to.triangles.empty()) for (int k = 0; k < 3; ++k) { to.min[k] = 1e30f; to.max[k] = -1e30f; }
+    for (const auto& c : s.sketch->curves) {
+        const Track track(*s.sketch, c);
+        Segment l{};
+        const auto row = polyline(track, 0, track.end, fine);
+        for (size_t i = 0; i < row.size(); ++i) {
+            const gp_Pnt p = place(s.plane, row[i]);
+            std::copy(l.b, l.b + 3, l.a);
+            l.b[0] = float(p.X()); l.b[1] = float(p.Y()); l.b[2] = float(p.Z());
+            for (int k = 0; k < 3; ++k) { to.min[k] = std::min(to.min[k], l.b[k]); to.max[k] = std::max(to.max[k], l.b[k]); }
+            if (i) to.frames.push_back(l);
+        }
+    }
+}
+std::string Document::pulled(int step, const std::string& spec, int revision) {
+    std::shared_ptr<Feature> f;
+    if (const auto e = feature(step, spec, revision, f); !e.empty()) return e;
+    const auto on = m_scene->content().mesh;
+    if (!on) return kNoMesh;
+    const auto fresh = [&] {
+        auto mesh = std::make_shared<Mesh>();
+        mesh->through = true; // a cut goes into the body
+        mesh->ofModel = true;
+        mesh->bodies = on->bodies;
+        std::copy(on->min, on->min + 3, mesh->min);
+        std::copy(on->max, on->max + 3, mesh->max);
+        return mesh;
+    };
+    if (f->kind == "svg") {
+        const size_t count = step < 0 ? base() : size_t(step);
+        Step s;
+        s.feature = f;
+        if (const auto e = model().placeSvg(*f, model().steps[count - 1]->body, count, s); !e.empty()) return e;
+        auto mesh = fresh();
+        addCurves(s, *mesh);
+        m_scene->setPreview(mesh);
+        return {};
+    }
+    if (f->kind != "extrude" || f->value("extent") == "all") return "Only an extrusion with a distance can be shown soon.";
+    std::string key = std::to_string(step) + "|" + std::to_string(revision);
+    std::istringstream lines(spec);
+    for (std::string line; std::getline(lines, line);) if (line[0] == '@') key += "\n" + line;
+    if (key != m_flatsKey) {
+        m_flats.clear();
+        m_flatsKey.clear();
+        std::vector<ProfileFace> faces;
+        const size_t count = step < 0 ? base() : size_t(step);
+        if (const auto e = model().profiles(*f, model().steps[count - 1]->body, count, false, faces); !e.empty()) return e;
+        for (const auto& p : faces) m_flats.push_back({buildMesh(p.face), p.up});
+        m_flatsKey = key;
+    }
+    const std::string way = f->value("direction", "one");
+    const Value d = parameters().value(f->value("distance")), other = way == "two" ? parameters().value(f->value("distance2")) : Value{};
+    if (!d.ok() || !other.ok() || std::abs(d.number) > 1e5 || std::abs(other.number) > 1e5) return "Enter a distance.";
+    const double to = way == "symmetric" ? d.number / 2 : d.number, from = way == "symmetric" ? -to : way == "two" ? -other.number : 0;
+    auto mesh = fresh();
+    const bool none = on->triangles.empty() && on->curves.empty();
+    if (none) for (int k = 0; k < 3; ++k) { mesh->min[k] = 1e30f; mesh->max[k] = -1e30f; }
+    for (const auto& flat : m_flats) {
+        const float up[3] = {float(flat.up.X()), float(flat.up.Y()), float(flat.up.Z())};
+        const auto at = [&](const float* p, double h, float* q) { for (int k = 0; k < 3; ++k) { q[k] = p[k] + up[k] * float(h); mesh->min[k] = std::min(mesh->min[k], q[k]); mesh->max[k] = std::max(mesh->max[k], q[k]); } };
+        for (const double h : {from, to}) {
+            for (auto v : flat.mesh->triangles) { at(v.p, h, v.p); v.id = 0; mesh->planes.push_back(v); }
+            for (auto s : flat.mesh->segments) { at(s.a, h, s.a); at(s.b, h, s.b); s.id = 0; mesh->frames.push_back(s); }
+        }
+        for (const auto& s : flat.mesh->segments) {
+            float c[4][3];
+            at(s.a, from, c[0]); at(s.b, from, c[1]); at(s.b, to, c[2]); at(s.a, to, c[3]);
+            const float x = s.b[0] - s.a[0], y = s.b[1] - s.a[1], z = s.b[2] - s.a[2];
+            for (const int k : {0, 1, 2, 0, 2, 3}) mesh->planes.push_back({{c[k][0], c[k][1], c[k][2]}, {y * up[2] - z * up[1], z * up[0] - x * up[2], x * up[1] - y * up[0]}, 0});
+        }
+    }
+    m_scene->setPreview(mesh);
     return {};
 }
 bool Document::works(int step, const std::string& spec, int revision) const {
     std::shared_ptr<Feature> f;
     return feature(step, spec, revision, f).empty() && model().compute(f, step < 0 ? base() : size_t(step)).error.empty();
 }
+std::vector<double> Document::shellLimits(int step) const {
+    const size_t count = step < 0 ? base() : size_t(step);
+    return count ? tabcad::shellLimits(model().steps[count - 1]->body.shape) : std::vector<double>();
+}
+bool Document::darken() {
+    if (!m_lit) return false;
+    m_lit = 0;
+    refresh();
+    return true;
+}
 void Document::endPreview() {
     m_scene->setPreview(nullptr);
     m_last = {};
+    m_driven = {};
+    m_flats.clear();
+    m_flatsKey.clear();
 }
 
 Document::State Document::changed(int step, StepPtr next) const {
@@ -794,6 +978,7 @@ void Document::commit(State state) {
     refresh();
 }
 void Document::record(State state) {
+    m_lit = 0;
     m_history.resize(m_now + 1);
     m_history.push_back(std::move(state));
     if (m_history.size() > kMaxHistory) m_history.erase(m_history.begin());
@@ -922,7 +1107,7 @@ std::string Document::beginSketch(const std::string& spec, int revision, std::st
     return {};
 }
 std::string Document::editSketch(int step, std::string& text) {
-    if (meshOnly() || step < 1 || step >= int(steps().size()) || !steps()[size_t(step)]->isSketch()) return "This is not a sketch.";
+    if (meshOnly() || step < 1 || step >= int(steps().size()) || steps()[size_t(step)]->feature->kind != "sketch") return "This is not a sketch.";
     const Step& s = *steps()[size_t(step)];
     if (!s.sketch) return s.error.empty() ? "This sketch is suppressed." : s.error;
     m_draft = std::make_shared<Feature>(*s.feature);
@@ -993,11 +1178,15 @@ std::string Document::draw(const std::string& command) {
     const std::string what = command.substr(0, space), rest = space == std::string::npos ? "" : command.substr(space + 1);
     State next = m_history[m_now];
     const auto keep = [&](Drawing d) { next.drawing = std::make_shared<const Drawing>(std::move(d)); record(std::move(next)); return std::string(); };
-    if (what == "open") { // "open 2026-12-24|Title"; an existing drawing stays as it is
+    if (what == "open") { // "open 2026-12-24|Title", and lines of a title block to begin with; an existing drawing stays as it is
         if (hasDrawing()) return {};
-        const size_t bar = rest.find('|');
-        Drawing d = Drawing::standard(bar == std::string::npos ? rest : rest.substr(bar + 1));
-        if (bar != std::string::npos) d.date = rest.substr(0, bar);
+        std::istringstream lines(rest);
+        std::string first;
+        std::getline(lines, first);
+        const size_t bar = first.find('|');
+        Drawing d = Drawing::standard(bar == std::string::npos ? first : first.substr(bar + 1));
+        if (bar != std::string::npos) d.words["date"] = first.substr(0, bar);
+        for (std::string l; std::getline(lines, l);) if (const size_t at = l.find(' '); at != std::string::npos) d.readBlock(l.substr(0, at), l.substr(at + 1));
         return keep(std::move(d));
     }
     if (!hasDrawing()) return "There is no drawing yet.";
@@ -1076,10 +1265,12 @@ std::string Document::draw(const std::string& command) {
         d.views.push_back(v);
         return keep(std::move(d));
     }
-    if (what == "title") d.title = rest;
-    else if (what == "author") d.author = rest;
-    else if (what == "date") d.date = rest;
-    else if (what == "material") d.material = rest;
+    if (rest.find('\n') != std::string::npos) return "This is more than one line.";
+    if (what == "add" || what == "remove") { // a field of the title block
+        if (!blockField(rest)) return "There is no such field.";
+        d.block.erase(std::remove(d.block.begin(), d.block.end(), rest), d.block.end());
+        if (what == "add") d.block.push_back(rest);
+    } else if (what == "standard") d.block = Drawing::standardBlock();
     else if (what == "paper") d.paper = rest;
     else if (what == "landscape") d.landscape = rest == "1";
     else if (what == "first") { // the views change sides
@@ -1090,7 +1281,7 @@ std::string Document::draw(const std::string& command) {
     else if (what == "overall") d.setOverall(rest == "1");
     else if (what == "arrange") for (auto& v : d.views) v.moved = {};
     else if (what == "scale") { double s = 0; if (!(in >> s) || !(s >= 0 && s <= 1000)) return "This is not a scale."; d.scale = s; }
-    else return "Unknown command.";
+    else if (what == "block" || !d.readBlock(what, rest)) return "Unknown command.";
     if (d.text() == drawing()->text()) return {};
     return keep(std::move(d));
 }

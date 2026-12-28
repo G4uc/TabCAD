@@ -16,7 +16,7 @@ class Choice(key: String, label: String, val options: List<Pair<String, String>>
     fun named(values: Map<String, String>): List<Pair<String, String>> {
         if (key != "pitch") return options
         val (usual, fine) = PITCH_OF[values["size"]] ?: return options
-        return listOf("0" to "Standard, ${Format.number(usual)} mm", "fine" to "Fine, ${Format.number(fine)} mm")
+        return listOf("0" to "Standard, ${Format.number(usual)} mm", "fine" to "Fine, ${Format.number(fine)} mm") + options.drop(2)
     }
 }
 
@@ -30,14 +30,33 @@ private fun flat(key: String, label: String, prompt: String = "A plane or flat f
 private val STRAIGHT = Native.ALL and Native.AREAS.inv() // edges and lines; a round face stands for its axis
 private val COPIES = Choice("operation", "Operation", listOf("new" to "New Body", "join" to "Join"))
 private val THREADS = listOf("0" to "Automatic") + listOf("2", "2.5", "3", "4", "5", "6", "8", "10", "12", "14", "16", "18", "20", "24", "30", "36").map { it to "M$it" }
-private val PITCHES = listOf("0" to "Standard", "fine" to "Fine")
+private val PITCHES = listOf("0" to "Standard", "fine" to "Fine", "turns" to "Number of Turns", "own" to "Own Pitch")
 /** Millimetres from one turn to the next: standard and fine. The same as in core/model/Thread.cpp */
 private val PITCH_OF = mapOf("2" to (0.4 to 0.25), "2.5" to (0.45 to 0.35), "3" to (0.5 to 0.35), "4" to (0.7 to 0.5), "5" to (0.8 to 0.5), "6" to (1.0 to 0.75), "8" to (1.25 to 1.0), "10" to (1.5 to 1.25), "12" to (1.75 to 1.25),
     "14" to (2.0 to 1.5), "16" to (2.0 to 1.5), "18" to (2.5 to 1.5), "20" to (2.5 to 1.5), "24" to (3.0 to 2.0), "30" to (3.5 to 2.0), "36" to (4.0 to 3.0))
+private val JOINTS = listOf("rigid" to "Rigid", "revolute" to "Revolute", "slider" to "Slider", "cylindrical" to "Cylindrical", "pinslot" to "Pin-Slot", "planar" to "Planar", "ball" to "Ball")
+private fun moves(vararg types: String): (Map<String, String>) -> Boolean = { it["type"] in types }
+private fun limited(vararg types: String): (Map<String, String>) -> Boolean = { it["limits"] == "1" && it["type"] in types }
+/** How far a joint is moved, and between which limits. The keys are those of movesOf() in core/model/Assembly.cpp */
+private val MOTION = listOf(
+    Size("turn", "Rotate", "0", 15.0, "°", flips = true, shown = moves("revolute", "cylindrical", "pinslot", "planar", "ball")),
+    Size("slide", "Slide", "0", 1.0, flips = true, shown = moves("slider", "cylindrical", "pinslot", "planar")),
+    Size("slide2", "Slide 2", "0", 1.0, flips = true, shown = moves("planar")),
+    Size("turnx", "Tilt X", "0", 15.0, "°", flips = true, shown = moves("ball")),
+    Size("turny", "Tilt Y", "0", 15.0, "°", flips = true, shown = moves("ball")),
+    Size("way", "Slide Way", "0", 15.0, "°", flips = true, shown = moves("pinslot", "planar")),
+    Choice("limits", "Limits", listOf("0" to "None", "1" to "Set Limits"), shown = { it["type"] != "rigid" }),
+    Size("turnlow", "Rotate Min", "-90", 15.0, "°", flips = true, shown = limited("revolute", "cylindrical", "pinslot", "planar", "ball")),
+    Size("turnhigh", "Rotate Max", "90", 15.0, "°", flips = true, shown = limited("revolute", "cylindrical", "pinslot", "planar", "ball")),
+    Size("slidelow", "Slide Min", "0", 1.0, flips = true, shown = limited("slider", "cylindrical", "pinslot", "planar")),
+    Size("slidehigh", "Slide Max", "50", 1.0, flips = true, shown = limited("slider", "cylindrical", "pinslot", "planar")),
+    Size("slide2low", "Slide 2 Min", "0", 1.0, flips = true, shown = limited("planar")),
+    Size("slide2high", "Slide 2 Max", "50", 1.0, flips = true, shown = limited("planar")),
+    Size("tilt", "Tilt Max", "45", 5.0, "°", shown = limited("ball")))
 private val OPERATION = Choice("operation", "Operation", JOINING)
 
 /** The steps of the timeline that have a window. Keys and values are those of Document::apply() in C++. */
-enum class Kind(val id: String, val title: String, val glyph: String, val roles: List<Role>, val fields: List<Field>, val limit: String? = null) {
+enum class Kind(val id: String, private val usual: String, val glyph: String, val roles: List<Role>, val fields: List<Field>, val limit: String? = null) {
     Sketch("sketch", "Sketch", "sketch",
         listOf(flat("plane", "Plane", "Select a plane or flat face")),
         listOf(Size("offset", "Offset", "0", 1.0, flips = true))),
@@ -90,6 +109,10 @@ enum class Kind(val id: String, val title: String, val glyph: String, val roles:
     Thread("thread", "Thread", "thread", listOf(Role("face", "Face", "Select a round face", Native.FACES)), listOf(
         Choice("size", "Size", THREADS),
         Choice("pitch", "Pitch", PITCHES),
+        Size("turns", "Turns", "10", 1.0, "") { it["pitch"] == "turns" },
+        Size("rise", "Own Pitch", "2", 0.25) { it["pitch"] == "own" },
+        Choice("groove", "Groove", listOf("0" to "Standard", "own" to "Own Width")),
+        Size("groovewidth", "Width", "1", 0.1) { it["groove"] == "own" },
         Choice("hand", "Direction", listOf("right" to "Right Hand", "left" to "Left Hand")),
         Choice("extent", "Extent", listOf("all" to "Full Length", "part" to "Length")),
         Size("length", "Length", "10", 1.0) { it["extent"] == "part" },
@@ -119,17 +142,50 @@ enum class Kind(val id: String, val title: String, val glyph: String, val roles:
     TangentPlane("tangentplane", "Tangent Plane", "tangentplane", listOf(Role("face", "Face", "A cylinder or cone", Native.FACES)), listOf(Size("angle", "Angle", "0", 15.0, "°", flips = true))),
     Axis("axis", "Axis Along Edge", "axis", listOf(Role("axis", "Edge", "An edge, line or round face", STRAIGHT)), emptyList()),
     CrossAxis("crossaxis", "Axis of Two Planes", "crossaxis", listOf(flat("plane", "First"), flat("plane2", "Second")), emptyList()),
-    NormalAxis("normalaxis", "Upright Axis", "normalaxis", listOf(flat("plane", "Face", "A flat face or plane")), emptyList());
+    NormalAxis("normalaxis", "Upright Axis", "normalaxis", listOf(flat("plane", "Face", "A flat face or plane")), emptyList()),
+    Canvas("canvas", "Canvas", "picture", listOf(flat("plane", "Plane")), listOf(
+        Size("width", "Width", "100", 5.0),
+        Size("x", "X Distance", "0", 1.0, flips = true),
+        Size("y", "Y Distance", "0", 1.0, flips = true),
+        Size("angle", "Angle", "0", 15.0, "°", flips = true),
+        Size("opacity", "Opacity", "60", 10.0, "%"))),
+    Svg("svg", "SVG", "importsvg", listOf(flat("plane", "Plane", "Select a plane or flat face")), listOf(
+        Size("width", "Width", "100", 5.0),
+        Size("x", "X Distance", "0", 1.0, flips = true),
+        Size("y", "Y Distance", "0", 1.0, flips = true),
+        Size("angle", "Angle", "0", 15.0, "°", flips = true),
+        Choice("flip", "Flip", listOf("0" to "None", "1" to "Horizontal", "2" to "Vertical", "3" to "Both")),
+        Size("offset", "Offset", "0", 1.0, flips = true))),
+    Joint("joint", "Joint", "joint", listOf(
+        Role("from", "Moves", "On the part that moves", Native.FACES or Native.EDGES or Native.CURVES),
+        Role("to", "Goes To", "Where it should go", Native.FACES or Native.EDGES or Native.PLANES or Native.CURVES, PLANES)), listOf(
+        Choice("type", "Type", JOINTS),
+        Choice("flip", "Side", listOf("0" to "Facing", "1" to "Turned Over")),
+        Size("offset", "Offset", "0", 1.0, flips = true),
+        Size("angle", "Angle", "0", 15.0, "°", flips = true)) + MOTION),
+    AsBuilt("asbuilt", "As-Built Joint", "asbuilt", listOf(
+        Role("from", "Moves", "The joint, on its part", Native.FACES or Native.EDGES or Native.CURVES),
+        Role("to", "Stays", "On the other part", Native.FACES or Native.EDGES or Native.PLANES or Native.CURVES)), listOf(Choice("type", "Type", JOINTS)) + MOTION),
+    RigidGroup("rigidgroup", "Rigid Group", "rigidgroup", listOf(Role("body", "Parts", "Tap two or more", Native.FACES, adds = true)), emptyList()),
+    Ground("ground", "Ground", "ground", listOf(Role("body", "Parts", "Tap a part", Native.FACES, adds = true)), emptyList()),
+    Contact("contact", "Contact Set", "contact", listOf(Role("body", "Parts", "Tap two or more", Native.FACES, adds = true)), emptyList()),
+    JointOrigin("jointorigin", "Joint Origin", "jointorigin", listOf(Role("at", "Place", "A face or an edge", Native.FACES or Native.EDGES)), listOf(
+        Size("x", "X Distance", "0", 1.0, flips = true),
+        Size("y", "Y Distance", "0", 1.0, flips = true),
+        Size("z", "Z Distance", "0", 1.0, flips = true),
+        Size("angle", "Angle", "0", 15.0, "°", flips = true),
+        Choice("flip", "Side", listOf("0" to "Outwards", "1" to "Inwards"))));
 
+    val title get() = if (treeStyle) TREE_KINDS[this] ?: usual else usual
     /** Has arrows in the view that change its sizes */
-    val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align
-    /** Makes a plane or an axis, no body. */
-    val constructs get() = this in OffsetPlane..NormalAxis
+    val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align || this == Joint || this == Canvas || this == Svg
+    /** Makes a plane or an axis, or lays a picture there; no body. */
+    val constructs get() = this in OffsetPlane..Canvas || this == JointOrigin
 
     companion object { fun of(id: String) = entries.firstOrNull { it.id == id } }
 }
 
-/** What is entered in the window of a command. [step] is the one that is edited, or -1 for a new one. [offered]: it takes the part that Native.offer() read. */
+/** What is entered in the window of a command. [step] is the one that is edited, or -1 for a new one. [offered]: it takes the part that Native.offer() read, the picture of Native.offerPicture() or the drawing of Native.offerSvg(). */
 class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     val values = mutableStateMapOf<String, String>().apply { for (f in kind.fields) put(f.key, f.first) }
     /** Ids of the view or names, by role. */
@@ -138,6 +194,10 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     /** What the expressions gave, for those that are more than a number. */
     var results by mutableStateOf(emptyMap<String, Double>())
 
+    /** A new cut that has not found out yet on which side of its sketch the body is */
+    var searches = false
+
+    val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") "Cut-Extrude" else kind.title
     val ready get() = kind.roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
 
     fun spec(with: Pair<String, String>? = null, only: Pair<String, String>? = null) = buildString {
@@ -164,5 +224,7 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
         fun ids(picks: List<String>?): List<Int> = picks.orEmpty().mapNotNull { it.toIntOrNull() }
         /** "12,5" is a number too; a comma between arguments of a function is not. */
         fun number(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+        /** The same size to the other side */
+        fun flipped(text: String) = if (text.startsWith("-")) text.drop(1).removeSurrounding("(", ")") else if (number(text) != null) "-$text" else "-($text)"
     }
 }

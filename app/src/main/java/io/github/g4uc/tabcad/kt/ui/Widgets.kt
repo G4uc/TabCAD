@@ -72,6 +72,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.g4uc.tabcad.kt.debug
+import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
 
 val Rounded = RoundedCornerShape(4.dp)
@@ -79,7 +81,7 @@ val Rounded = RoundedCornerShape(4.dp)
 @Composable
 fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null) {
     BasicText(text, modifier, TextStyle(color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontFamily = font, textAlign = align),
-        overflow = TextOverflow.Ellipsis, maxLines = lines)
+        onTextLayout = if (debug) { l -> if (l.hasVisualOverflow) trace("cut off: $text") } else null, overflow = TextOverflow.Ellipsis, maxLines = lines)
 }
 
 /** Something to press, with the state colours all controls share. */

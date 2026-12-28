@@ -66,7 +66,7 @@ object Texts {
 
     internal fun text(text: String, with: Array<out Any>): String {
         val b = book
-        val found = b.words.find(text) ?: text.substringBefore('§')
+        val found = b.words.find(text) ?: text.substringBefore('§').also { if (debug && b.language != Language.English) trace("no words for $text") }
         return if (with.isEmpty()) found else fill(b, found, with.map(Any::toString))
     }
 
@@ -84,7 +84,7 @@ object Texts {
         b.found[key]?.let { return it }
         val made = b.said.find(text) ?: b.shapes.firstNotNullOfOrNull { (shape, name) ->
             shape.matchEntire(text)?.let { m -> fill(b, b.said.find(name) ?: name, m.groupValues.drop(1).map { if ('"' in name) it else core(it) }) }
-        } ?: number(text, b)
+        } ?: number(text, b).also { if (debug) trace("core says $text") }
         if (b.found.size > 2000) b.found.clear()
         b.found[key] = made
         return made

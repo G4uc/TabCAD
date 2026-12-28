@@ -201,8 +201,8 @@ Lofted Boss/Base | Pridanie spojením profilov | Přidání spojením profilů |
 Linear Pattern | Lineárne pole | Lineární pole | Lineares Muster | Répétition linéaire
 Insert Components | Vložiť komponenty | Vložit součásti | Komponenten einfügen | Insérer des composants
 Equations | Rovnice | Rovnice | Gleichungen | Équations
-Section View | Pohľad v reze | Pohled v řezu | Schnittansicht | Vue en coupe
-Interference Detection | Detekcia kolízií | Detekce přesahů | Interferenzprüfung | Détection des interférences
+Section View | Pohľad v reze | Pohled v řezu | Schnitt­ansicht | Vue en coupe
+Interference Detection | Detekcia kolízií | Detekce přesahů | Interferenz­prüfung | Détection des interférences
 Bill of Materials | Kusovník | Kusovník | Stückliste | Nomenclature
 Smart Dimension | Inteligentná kóta | Inteligentní kóta | Intelligente Bemaßung | Cotation intelligente
 Convert Entities | Previesť entity | Převést entity | Elemente übernehmen | Convertir les entités

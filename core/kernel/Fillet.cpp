@@ -1,9 +1,9 @@
 #include "Fillet.h"
+#include "Checked.h"
 
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBuilderAPI_Copy.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
-#include <BRepCheck_Analyzer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <BRepGProp.hxx>
 #include <BRepTools_ReShape.hxx>
@@ -28,11 +28,6 @@
 namespace tabcad {
 namespace {
 
-double volumeOf(const TopoDS_Shape& s) {
-    GProp_GProps p;
-    BRepGProp::VolumeProperties(s, p);
-    return p.Mass();
-}
 double areaOf(const TopoDS_Shape& s) {
     GProp_GProps p;
     BRepGProp::SurfaceProperties(s, p);
@@ -41,11 +36,12 @@ double areaOf(const TopoDS_Shape& s) {
 
 bool tryFillet(const TopoDS_Shape& body, const std::vector<TopoDS_Edge>& edges, double r, TopoDS_Shape& out) {
     try {
+        const FlatLines lines(body);
         BRepFilletAPI_MakeFillet mk(body);
         for (const auto& e : edges) mk.Add(r, e);
         mk.Build();
         if (!mk.IsDone() || mk.Shape().IsNull()) return false;
-        if (!BRepCheck_Analyzer(mk.Shape(), Standard_True, Standard_True).IsValid() || volumeOf(mk.Shape()) <= 0.0) return false;
+        if (!wellFormed(mk.Shape()) || volumeOf(mk.Shape()) <= 0.0) return false;
         out = mk.Shape();
         return true;
     } catch (const Standard_Failure&) {
@@ -134,7 +130,7 @@ OpResult filletEdges(const TopoDS_Shape& body, const std::vector<TopoDS_Edge>& e
             ShapeUpgrade_UnifySameDomain unify(reseamed, Standard_True, Standard_False, Standard_False);
             unify.Build();
             const TopoDS_Shape fixed = unify.Shape();
-            if (!BRepCheck_Analyzer(fixed, Standard_True, Standard_True).IsValid() ||
+            if (!wellFormed(fixed) ||
                 std::abs(volumeOf(fixed) - volume) > 1e-5 * std::abs(volume)) continue;
 
             TopTools_IndexedMapOfShape after;

@@ -1,4 +1,5 @@
 #pragma once
+#include "core/kernel/Checked.h"
 #include <TopTools_DataMapOfShapeInteger.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <TopoDS_Edge.hxx>
@@ -52,7 +53,7 @@ Body together(const Body& a, const Body& b); // the solids of both, each one of 
 // The body without the solids that have these keys
 Body without(const Body& body, const std::vector<std::string>& keys);
 
-double volumeOf(const TopoDS_Shape& shape);
+
 // One solid, or a compound of solids; null when there is none.
 TopoDS_Shape onlySolids(const TopoDS_Shape& shape);
 

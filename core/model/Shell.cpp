@@ -9,7 +9,6 @@
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepBuilderAPI_MakeVertex.hxx>
-#include <BRepCheck_Analyzer.hxx>
 #include <BRepClass_FaceClassifier.hxx>
 #include <BRepGProp.hxx>
 #include <BRepOffset_MakeOffset.hxx>
@@ -190,7 +189,7 @@ TopoDS_Shape slab(const TopoDS_Face& face, double t) {
     const gp_Pnt inner = p.Translated(in.Normalized() * (t * 0.1));
     const auto fits = [&](const TopoDS_Shape& s) {
         const TopoDS_Shape one = onlySolids(s);
-        if (one.IsNull() || std::abs(volumeOf(one)) < 0.3 * wanted || !BRepCheck_Analyzer(one, Standard_True, Standard_True).IsValid()) return false;
+        if (one.IsNull() || std::abs(volumeOf(one)) < 0.3 * wanted || !wellFormed(one)) return false;
         for (TopExp_Explorer x(one, TopAbs_SOLID); x.More(); x.Next()) {
             TopoDS_Shape part = x.Current();
             if (volumeOf(part) < 0) part.Reverse();
@@ -224,7 +223,7 @@ bool addSolid(const TopoDS_Shape& s, TopTools_ListOfShape& to) {
     const double v = volumeOf(one);
     if (std::abs(v) < 1e-12) return true; // nothing there
     if (v < 0) one.Reverse();
-    if (!BRepCheck_Analyzer(one, Standard_True, Standard_True).IsValid()) return false;
+    if (!wellFormed(one)) return false;
     for (TopExp_Explorer x(one, TopAbs_SOLID); x.More(); x.Next()) to.Append(x.Current());
     return true;
 }
@@ -356,7 +355,7 @@ TopoDS_Shape wallsOf(const TopoDS_Shape& solid, const TopTools_ListOfShape& open
             volume = now;
             if (left.IsNull()) break;
         }
-        return left.IsNull() || BRepCheck_Analyzer(left, Standard_True, Standard_True).IsValid();
+        return left.IsNull() || wellFormed(left);
     };
     TopoDS_Shape inside, result;
     bool done = false;

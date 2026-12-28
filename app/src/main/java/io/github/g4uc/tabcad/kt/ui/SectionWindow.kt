@@ -52,11 +52,11 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
     Panel(modifier.width(286.dp)) {
         Heading(tr("SECTION ANALYSIS"))
         Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Label(tr("Plane"), Modifier.width(76.dp))
+            Label(tr("Plane"), Modifier.width(76.dp), fit = true)
             for (name in listOf("XY", "XZ", "YZ")) Pressable({ work.cutAlong(name) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = section?.plane == name, border = c.line, hint = tr("Cut along {0}", name)) { Label(name) }
         }
         if (planes.isNotEmpty()) Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(tr("Own plane"), Modifier.width(82.dp))
+            Label(tr("Own plane"), Modifier.width(82.dp), fit = true)
             Box(Modifier.weight(1f)) {
                 val own = planes.firstOrNull { it.name == section?.plane }
                 Pressable({ choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, lit = own != null, border = c.line, hint = tr("Cut along a construction plane")) {

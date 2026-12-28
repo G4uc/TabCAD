@@ -189,9 +189,9 @@ private fun MirrorOptions(scene: Scene3D, sketch: SketchState) {
         val active = sketch.picksAxis == line
         val text = if (line) if (sketch.axis != 0) tr("1 line") else tr("Tap a line") else if (sketch.selected > 0) tr("{0} selected", sketch.selected) else tr("Tap curves")
         Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(if (line) tr("Mirror Line") else tr("Objects"), Modifier.width(76.dp))
+            Label(if (line) tr("Mirror Line") else tr("Objects"), Modifier.width(92.dp).padding(end = 4.dp), fit = true)
             Pressable({ scene.sketchDo(Native.SKETCH_PICK_AXIS, if (line) 1.0 else 0.0) }, Modifier.weight(1f).height(34.dp), idle = if (if (line) sketch.axis == 0 else sketch.selected == 0) c.raised else c.hover,
-                border = if (active) c.accent else c.line, hint = "${tr(if (line) "Mirror Line" else "Objects")}: $text") { Label(text, Modifier.padding(horizontal = 8.dp)) }
+                border = if (active) c.accent else c.line, hint = "${tr(if (line) "Mirror Line" else "Objects")}: $text") { Label(text, Modifier.padding(horizontal = 8.dp), fit = true) }
         }
     }
     Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -243,7 +243,7 @@ private fun ShapeOptions(work: Workspace, shape: Shape, sketch: SketchState) {
     }
     fields.forEachIndexed { i, name ->
         Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(tr(name), Modifier.width(66.dp))
+            Label(tr(name), Modifier.width(80.dp).padding(end = 4.dp), fit = true)
             ValueField(typed[i], { type(i, it) }, tr("{0} of the shape", tr(name)), Modifier.weight(1f), if (name == "Angle") "°" else "mm", error != null && typed[i].isNotEmpty(), parameters = work.current?.parameters.orEmpty().map { it.name },
                 onDone = { focus.clearFocus(); scene.sketchDo(Native.SKETCH_SIZES_DONE) })
             IconButton("close", tr("Leave the {0} to the pen", inside(tr(name))), { focus.clearFocus(); type(i, "") }, enabled = typed[i].isNotEmpty(), size = 34.dp)
@@ -297,7 +297,7 @@ private fun TextOptions(work: Workspace, actions: Actions, id: Int) {
         }
     }
     for (high in listOf(true, false)) Row(Modifier.padding(start = 12.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(if (high) tr("Height") else tr("Angle"), Modifier.width(66.dp))
+        Label(if (high) tr("Height") else tr("Angle"), Modifier.width(66.dp), fit = true)
         ValueField(if (high) words.height else words.angle, { change(if (high) words.copy(height = it) else words.copy(angle = it)) }, if (high) tr("Height of the text") else tr("Angle of the text"), Modifier.weight(1f), if (high) "mm" else "°", error != null,
             parameters = work.current?.parameters.orEmpty().map { it.name }, onDone = { focus.clearFocus() })
     }
@@ -314,7 +314,7 @@ private val RUBBERS = listOf("1", "2", "5", "10", "20")
 private fun Option(field: Size, text: String, onDone: () -> Unit, least: Double = field.step, onText: (String) -> Unit) {
     val number = Form.number(text)
     Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(tr(field.label), Modifier.width(52.dp).padding(start = 6.dp))
+        Label(tr(field.label), Modifier.width(52.dp).padding(start = 6.dp), fit = true)
         IconButton("minus", tr("Smaller {0}", inside(tr(field.label))), { number?.let { onText(Format.number((it - field.step).coerceAtLeast(least))) } }, size = 34.dp)
         ValueField(text, onText, tr("{0} value", tr(field.label)), Modifier.weight(1f), field.unit, number == null, onDone = onDone)
         IconButton("plus", tr("Larger {0}", inside(tr(field.label))), { number?.let { onText(Format.number(it + field.step)) } }, size = 34.dp)

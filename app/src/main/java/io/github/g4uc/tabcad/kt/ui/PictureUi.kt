@@ -292,7 +292,7 @@ private fun SizeField(label: String, name: String, now: Double, picture: Picture
     var text by remember(shown, picture.edit) { mutableStateOf(shown) }
     val value = Form.number(text)?.takeIf { it in 0.1..10000.0 }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(label, Modifier.width(80.dp))
+        Label(label, Modifier.width(80.dp), fit = true)
         ValueField(text, { text = it }, name, Modifier.weight(1f), "mm", value == null, onDone = { if (value != null && text != shown) onChange(value) })
     }
 }

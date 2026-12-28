@@ -602,6 +602,8 @@ Outcome shell(const Body& in, const std::vector<TopoDS_Face>& open, double thick
             }
             const auto good = [&](const TopoDS_Shape& walls) { return !walls.IsNull() && sound(walls) && wallsAreRight(s.Current(), removed, walls, thickness); };
             if (!plain) if (hollow = wallsOf(s.Current(), removed, thickness); !good(hollow)) hollow = {};
+            if (hollow.IsNull()) for (int i = 1; i <= faces.Extent(); ++i) // the kernel would never come to an end with it
+                if (const auto* n = old.find(faces(i)); n && n->find(":thread") != std::string::npos) return failed("Make the shell before the thread.");
             for (const auto join : {GeomAbs_Intersection, GeomAbs_Arc}) {
                 if (!hollow.IsNull()) break;
                 try {
@@ -956,7 +958,7 @@ Outcome repeat(const Body& in, const std::vector<TopoDS_Face>& of, const std::ve
             for (TopExp_Explorer s(moved.Shape(), TopAbs_SOLID); s.More(); s.Next()) {
                 Solid copy{s.Current(), {}};
                 if (!same && volumeOf(copy.shape) < 0) copy.shape.Reverse(); // a mirrored one
-                if (!same && !sound(copy.shape)) return failed(sorry);
+                if (!same && !join && !sound(copy.shape)) return failed(sorry); // when joined, the whole is checked
                 if (join) for (int i = 1; i <= faces.Extent(); ++i) copy.names.set(moved.ModifiedShape(faces(i)), called(i));
                 builder.Add(all, copy.shape);
                 copies.push_back(std::move(copy));

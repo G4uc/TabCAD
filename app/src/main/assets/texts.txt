@@ -115,6 +115,7 @@ Finish Sketch | Dokončiť skicu | Dokončit skicu | Skizze beenden | Terminer l
 Undo | Späť | Zpět | Rückgängig | Annuler
 Redo | Znova | Znovu | Wiederholen | Rétablir
 Clear | Zrušiť výber | Zrušit výběr | Aufheben | Effacer
+Clear§section | Zrušiť rez | Zrušit řez | Aufheben | Effacer
 Fit | Celý pohľad | Celý pohled | Einpassen | Ajuster la vue
 Top | Zhora | Shora | Oben | Dessus
 Front | Spredu | Zepředu | Vorne | Avant

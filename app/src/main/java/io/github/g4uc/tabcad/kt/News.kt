@@ -1,0 +1,21 @@
+package io.github.g4uc.tabcad.kt
+
+import android.content.Context
+
+/**
+ * What is new in every version since 6.1, for the window that opens after an update. texts/check.py stops the build when
+ * the version that is built has no entry here. The newest one is the first, each tells only what is new against the one before it.
+ */
+object News {
+    private val all get() = listOf(
+        "6.1" to listOf(
+            tr("A new drawing of a complicated part is ready several times sooner."),
+            tr("The names that you give to bodies, folders and components are not translated any more."),
+            tr("Calibration has the button Save, for a scale that is right from the start."),
+            tr("After every update this window shows what is new.")))
+
+    /** The versions after [seen] up to [now], each with its changes. The app does not know what was [seen] before 6.1: null. */
+    fun since(seen: String?, now: String) = all.filter { (version, _) -> (seen == null || Updates.isNewer(version, seen)) && !Updates.isNewer(version, now) }
+
+    fun version(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+}

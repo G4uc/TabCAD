@@ -611,6 +611,7 @@ long side of a card | dlhá strana karty | dlouhá strana karty | lange Seite ei
 short side of a card | krátka strana karty | krátká strana karty | kurze Seite einer Karte | petit côté d'une carte
 Calibrated | Skalibrované | Zkalibrováno | Kalibriert | Calibré
 Not calibrated yet | Ešte neskalibrované | Ještě nezkalibrováno | Noch nicht kalibriert | Pas encore calibré
+If it matches already, press Save. | Ak už sedí, stlačte Uložiť. | Pokud už sedí, stiskněte Uložit. | Wenn sie schon passt, drücken Sie Speichern. | Si elle correspond déjà, appuyez sur Enregistrer.
 Shorter scale | Kratšia stupnica | Kratší stupnice | Kürzere Skala | Échelle plus courte
 Longer scale | Dlhšia stupnica | Delší stupnice | Längere Skala | Échelle plus longue
 Reset | Obnoviť | Obnovit | Zurücksetzen | Réinitialiser
@@ -1070,6 +1071,15 @@ You find this again in Settings, Tutorial. | Nájdete to aj v Nastaveniach, Náv
 Tutorial {0} | Návod: {0} | Návod: {0} | Anleitung: {0} | Guide : {0}
 It describes how your pen, hand and menu are set now. | Popisuje, ako máte teraz nastavené pero, ruku a ponuku. | Popisuje, jak máte teď nastavené pero, ruku a nabídku. | Es beschreibt, wie Stift, Hand und Menü gerade eingestellt sind. | Il décrit vos réglages actuels de stylet, de main et de menu.
 Step {0} of {1} | Krok {0} z {1} | Krok {0} z {1} | Schritt {0} von {1} | Étape {0} sur {1}
+# news after an update
+What is new in version {0} | Čo je nové vo verzii {0} | Co je nového ve verzi {0} | Neu in Version {0} | Nouveautés de la version {0}
+Compared with version {0}, which you had before. | V porovnaní s verziou {0}, ktorú ste mali predtým. | Ve srovnání s verzí {0}, kterou jste měli předtím. | Im Vergleich zu Version {0}, die Sie vorher hatten. | Par rapport à la version {0}, que vous aviez avant.
+Compared with the version before. | V porovnaní s predchádzajúcou verziou. | Ve srovnání s předchozí verzí. | Im Vergleich zur vorherigen Version. | Par rapport à la version précédente.
+Version {0} | Verzia {0} | Verze {0} | Version {0} | Version {0}
+A new drawing of a complicated part is ready several times sooner. | Nový výkres zložitého dielu je hotový niekoľkonásobne rýchlejšie. | Nový výkres složitého dílu je hotový několikanásobně rychleji. | Eine neue Zeichnung eines komplizierten Teils ist um ein Mehrfaches schneller fertig. | Une nouvelle mise en plan d'une pièce complexe est prête plusieurs fois plus vite.
+The names that you give to bodies, folders and components are not translated any more. | Názvy, ktoré dáte telesám, priečinkom a komponentom, sa už neprekladajú. | Názvy, které dáte tělesům, složkám a komponentám, se už nepřekládají. | Namen, die Sie Körpern, Ordnern und Komponenten geben, werden nicht mehr übersetzt. | Les noms que vous donnez aux corps, dossiers et composants ne sont plus traduits.
+Calibration has the button Save, for a scale that is right from the start. | Kalibrácia má tlačidlo Uložiť pre stupnicu, ktorá sedí hneď od začiatku. | Kalibrace má tlačítko Uložit pro stupnici, která sedí hned od začátku. | Die Kalibrierung hat die Taste Speichern für eine Skala, die von Anfang an passt. | Le calibrage a le bouton Enregistrer, pour une échelle juste dès le départ.
+After every update this window shows what is new. | Po každej aktualizácii toto okno ukáže, čo je nové. | Po každé aktualizaci toto okno ukáže, co je nového. | Nach jeder Aktualisierung zeigt dieses Fenster, was neu ist. | Après chaque mise à jour, cette fenêtre montre les nouveautés.
 # core: what the C++ core says, and the names that it gives. {0} stands for a value, and the first line that fits is taken.
 Body{0} | Teleso{0} | Těleso{0} | Körper{0} | Corps{0}
 Body | Teleso | Těleso | Körper | Corps

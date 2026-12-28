@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Glass
+import io.github.g4uc.tabcad.kt.News
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Part
@@ -152,7 +153,15 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
         ExportWindow(work, actions)
         FilesWindow(work, actions)
         Questions(work, actions)
-        if (!actions.settings.introduced && work.reopen == null) TutorialWindow(actions.settings) { actions.settings.introduced = true }
+        val settings = actions.settings
+        val version = remember { News.version(context) }
+        if (!settings.introduced) { // a first start: nothing is new for somebody who has seen nothing yet
+            LaunchedEffect(Unit) { settings.newsOf = version }
+            if (work.reopen == null) TutorialWindow(settings) { settings.introduced = true }
+        } else if (settings.newsOf != version && work.reopen == null) {
+            val news = News.since(settings.newsOf, version)
+            if (news.isEmpty()) LaunchedEffect(Unit) { settings.newsOf = version } else NewsWindow(news, settings.newsOf) { settings.newsOf = version }
+        }
     }
 }
 

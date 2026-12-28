@@ -113,11 +113,11 @@ fun TutorialWindow(settings: Settings, onClose: () -> Unit) {
     }
 }
 
-/** The same in the settings, where every part can be chosen */
+/** The same in the settings, where every part can be chosen. The screen is calibrated on the page General. */
 @Composable
 internal fun TutorialPage(settings: Settings) {
     val c = LocalPalette.current
-    val all = lessons(settings)
+    val all = lessons(settings).filter { it.picture != null }
     var at by rememberSaveable { mutableIntStateOf(0) }
     Spacer(Modifier.height(10.dp))
     LessonView(all[at], at, settings)
@@ -147,7 +147,7 @@ private fun LessonView(lesson: Lesson, at: Int, settings: Settings) {
     val c = LocalPalette.current
     LaunchedEffect(at, lesson.text) { trace("tutorial ${at + 1} ${lesson.title}: ${lesson.text}") }
     val picture = lesson.picture
-    if (picture == null) Box(Modifier.padding(top = 10.dp)) { Calibration(settings) }
+    if (picture == null) Box(Modifier.padding(top = 10.dp)) { Calibration(settings, saves = false) }
     else key(at) { // each one begins at its start
         val time = rememberInfiniteTransition(label = "tutorial").animateFloat(0f, 1f, infiniteRepeatable(tween(PERIOD, easing = LinearEasing), RepeatMode.Restart), label = "time")
         val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER } }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsEndWidth
 import androidx.compose.foundation.layout.windowInsetsStartWidth
@@ -125,16 +126,19 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     MeasuredLines(work)
                     if (pane == 0) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
                     NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                    // On a phone on its side only a heading would fit under the cube, so the window goes beside it
+                    val tight = pane == 0 && maxWidth >= 600.dp && maxHeight < 420.dp && (work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null)
                     val tool = work.scene.sketch?.tool
                     val notice = when {
                         !work.scene.holding -> work.scene.hint
                         tool in STRAIGHT -> tr("Steps of 45°")
                         else -> tr("Selecting several: {0}", inside(work.scene.selection))
                     }
-                    if (notice.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
-                        Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding)
+                    if (notice.isNotEmpty()) Panel(if (tight) Modifier.align(Alignment.TopStart).padding(start = 200.dp, top = 8.dp).widthIn(max = (maxWidth - 634.dp).coerceAtLeast(150.dp)) // between the browser and the cube
+                        else Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
+                        Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding, lines = if (tight) 3 else 1)
                     }
-                    CubeAndCommand(work, actions, pane > 0, maxWidth >= 600.dp && maxHeight < 420.dp) // over the others, because its window can be moved
+                    CubeAndCommand(work, actions, pane > 0, tight) // over the others, because its window can be moved
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }
@@ -312,13 +316,12 @@ fun Group(title: String, tools: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean, low: Boolean) {
+private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean, tight: Boolean) {
     val settings = actions.settings
     val scene = work.scene
     val place = remember { WindowPlace(settings) }
     val wide = LocalConfiguration.current.screenWidthDp >= 600 // not on a phone
     val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
-    val tight = low && !docked && (scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null) // a phone on its side: under the cube only a heading would fit
     val beside = tall || tight
     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))

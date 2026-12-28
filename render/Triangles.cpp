@@ -1,10 +1,10 @@
 #include "Triangles.h"
+#include "Delabella.h"
 #include <BRepMesh_Context.hxx>
 #include <BRepMesh_DataStructureOfDelaun.hxx> // before the templates that need them
 #include <BRepMesh_Delaun.hxx>
 #include <BRepMesh_CustomDelaunayBaseMeshAlgo.hxx>
 #include <BRepMesh_DefaultRangeSplitter.hxx>
-#include <BRepMesh_DelabellaBaseMeshAlgo.hxx>
 #include <BRepMesh_DelaunayBaseMeshAlgo.hxx>
 #include <BRepMesh_DelaunayDeflectionControlMeshAlgo.hxx>
 #include <BRepMesh_DelaunayNodeInsertionMeshAlgo.hxx>
@@ -48,8 +48,8 @@ protected:
     }
 };
 template <class Splitter> class Curved : public IMeshTools_MeshAlgo {
-    class All : public BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo> {
-        using Base = BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo>;
+    class All : public BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, Delabella> {
+        using Base = BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, Delabella>;
     public:
         All() { this->SetPreProcessSurfaceNodes(Standard_True); }
     protected:
@@ -68,13 +68,13 @@ protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
 };
 // With many points this one is far quicker.
-class Many : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelabellaBaseMeshAlgo> {
+class Many : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, Delabella> {
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
 };
 // A round face gets all its points at once instead of one after the other.
 template <class Splitter> class Round : public IMeshTools_MeshAlgo {
-    class All : public BRepMesh_DelaunayNodeInsertionMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo> {
+    class All : public BRepMesh_DelaunayNodeInsertionMeshAlgo<Splitter, Delabella> {
     public:
         All() { this->SetPreProcessSurfaceNodes(Standard_True); }
     protected:

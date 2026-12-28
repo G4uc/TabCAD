@@ -241,7 +241,7 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
 private fun Rename(item: BrowserItem, onClose: () -> Unit, onName: (String) -> Unit) {
     var name by remember { mutableStateOf(item.name) }
     val first = remember { FocusRequester() }
-    fun done() { if (name.isNotBlank()) onName(name.trim()) }
+    fun done() { if (name.trim() == item.name) onClose() else if (name.isNotBlank()) onName(name.trim()) } // else the name in this language would be kept as one that was given
     MessageBox(tr("Rename {0}", item.name), onClose) {
         Column {
             TextBox(name, { name = it.take(60) }, tr("New name"), Modifier.fillMaxWidth().focusRequester(first), tr("Name"), {}, ::done, letters = true)

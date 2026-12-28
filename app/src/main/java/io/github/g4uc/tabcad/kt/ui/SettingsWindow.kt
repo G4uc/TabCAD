@@ -154,7 +154,7 @@ private fun General(settings: Settings, work: Workspace) {
     val c = LocalPalette.current
     Title(tr("LANGUAGE"))
     var choosing by remember { mutableStateOf(false) }
-    val languages = listOf("" to tr("Like the device ({0})", Texts.ofDevice.title)) + Language.entries.map { it.code to it.title }
+    val languages = listOf("" to tr("Same as device ({0})", Texts.ofDevice.title)) + Language.entries.map { it.code to it.title }
     Box {
         val now = languages.firstOrNull { it.first == settings.language } ?: languages[0]
         Pressable({ choosing = true }, Modifier.widthIn(max = 340.dp).fillMaxWidth().height(40.dp), idle = c.raised, border = if (choosing) c.accent else c.line, hint = "${tr("Language")}: ${now.second}") {

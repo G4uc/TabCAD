@@ -73,10 +73,11 @@ object Texts {
     /** For the tests: a text of the app that is shown as it stands in the code */
     fun missed(text: String) { if (!english && book.words.find(text).let { it != null && it != text }) trace("left in English: $text") }
 
+    /** The values stand as they are: a name or a version is no number that needs a comma. */
     private fun fill(b: Book, text: String, with: List<String>): String {
         val forms = text.split(" ~ ")
         val one = if (forms.size == 1) text else forms[(with.firstNotNullOfOrNull { it.toDoubleOrNull() } ?: 1.0).let(b.language::form).coerceAtMost(forms.lastIndex)]
-        return HOLE.replace(one) { m -> with.getOrNull(m.groupValues[1].toInt())?.let { number(it, b) } ?: m.value }
+        return HOLE.replace(one) { m -> with.getOrNull(m.groupValues[1].toInt()) ?: m.value }
     }
 
     /** A message of the core. Its values are put into the sentence of the other language; what stands in quotes is a name that the user gave. */

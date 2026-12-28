@@ -876,7 +876,7 @@ Apply | Použiť | Použít | Anwenden | Appliquer
 Save Changes | Uložiť zmeny | Uložit změny | Änderungen speichern | Enregistrer
 Language | Jazyk | Jazyk | Sprache | Langue
 LANGUAGE | JAZYK | JAZYK | SPRACHE | LANGUE
-Like the device ({0}) | Podľa zariadenia ({0}) | Podle zařízení ({0}) | Wie das Gerät ({0}) | Comme l'appareil ({0})
+Same as device ({0}) | Rovnaký ako zariadenie ({0}) | Stejný jako zařízení ({0}) | Wie das Gerät ({0}) | Identique à l'appareil ({0})
 Names of the tools follow the layout that you choose in Theme. Your files are the same in every language. | Názvy nástrojov sa riadia rozložením, ktoré si vyberiete vo Vzhľade. Súbory sú v každom jazyku rovnaké. | Názvy nástrojů se řídí rozložením, které si vyberete ve Vzhledu. Soubory jsou v každém jazyce stejné. | Die Namen der Werkzeuge richten sich nach dem Layout, das Sie unter Design wählen. Ihre Dateien sind in jeder Sprache gleich. | Les noms des outils suivent la disposition choisie dans Thème. Vos fichiers sont les mêmes dans toutes les langues.
 FILES | SÚBORY | SOUBORY | DATEIEN | FICHIERS
 Autosave after | Automaticky uložiť po | Automaticky uložit po | Automatisch speichern nach | Enregistrer après

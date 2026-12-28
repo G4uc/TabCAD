@@ -274,10 +274,10 @@ FN(jobjectArray, steps)(JNIEnv* env, jobject, jlong h) {
     }
     return strings(env, l);
 }
-// kind, id, depth, visible, step, paint and name of every line in the browser, separated by tabs
+// kind, id, depth, visible, step, paint, whether somebody gave the name, and the name of every line in the browser, separated by tabs
 FN(jobjectArray, browser)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
-    for (const auto& e : doc(h).browser()) l.push_back(e.kind + "\t" + e.id + "\t" + std::to_string(e.depth) + (e.visible ? "\t1\t" : "\t0\t") + std::to_string(e.step) + "\t" + e.paint + "\t" + e.name);
+    for (const auto& e : doc(h).browser()) l.push_back(e.kind + "\t" + e.id + "\t" + std::to_string(e.depth) + (e.visible ? "\t1\t" : "\t0\t") + std::to_string(e.step) + "\t" + e.paint + (e.given ? "\t1\t" : "\t0\t") + e.name);
     return strings(env, l);
 }
 FN(jstring, render)(JNIEnv* env, jobject, jlong h, jstring command) {

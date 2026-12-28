@@ -16,7 +16,7 @@ class Choice(key: String, label: String, val options: List<Pair<String, String>>
     fun named(values: Map<String, String>): List<Pair<String, String>> {
         if (key != "pitch") return options
         val (usual, fine) = PITCH_OF[values["size"]] ?: return options
-        return listOf("0" to tr("Standard, {0} mm", Format.number(usual)), "fine" to tr("Fine, {0} mm", Format.number(fine))) + options.drop(2)
+        return listOf("0" to tr("Standard, {0} mm", Texts.typed(Format.number(usual))), "fine" to tr("Fine, {0} mm", Texts.typed(Format.number(fine)))) + options.drop(2)
     }
 }
 

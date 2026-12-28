@@ -151,6 +151,12 @@ std::string Document::title(int step) const {
     const std::string name = s.isSketch() || s.isConstruction() ? look("name.s" + std::to_string(s.feature->id)) : "";
     return name.empty() ? s.label : name;
 }
+// Is this kept name one that somebody gave? New folders keep the name that they get here, and so do the bodies of an inserted part.
+static bool isGiven(const std::string& name) {
+    for (const std::string own : {"Body", "Folder", "Component"})
+        if (name.size() > own.size() && name.rfind(own, 0) == 0 && name.find_first_not_of("0123456789", own.size()) == std::string::npos) return false;
+    return !name.empty();
+}
 std::vector<Document::Entry> Document::browser() const {
     std::vector<Entry> out;
     if (meshOnly()) return out;
@@ -162,7 +168,7 @@ std::vector<Document::Entry> Document::browser() const {
     std::map<std::string, std::vector<Entry>> inside; // by what is around them
     for (const auto& b : bodies) {
         const std::string name = look("name." + b.key);
-        inside[home(b.key)].push_back({"body", b.key, name.empty() ? "Body" + std::to_string(place(b) + 1) : name, 0, look("hide." + b.key) != "1", -1, look("paint." + b.key)});
+        inside[home(b.key)].push_back({"body", b.key, name.empty() ? "Body" + std::to_string(place(b) + 1) : name, 0, look("hide." + b.key) != "1", -1, look("paint." + b.key), isGiven(name)});
     }
     for (size_t i = 1; i < base(); ++i) {
         const auto& s = *steps()[i];
@@ -171,11 +177,11 @@ std::vector<Document::Entry> Document::browser() const {
         std::string around = home(id);
         for (size_t k = i + 1; s.isSketch() && k < base() && around.empty(); ++k) if (model().uses(k, s.feature->id)) // the first body that it made a part of
             for (const auto& b : bodies) if (std::binary_search(b.steps.begin(), b.steps.end(), steps()[k]->feature->id)) { around = b.key; break; }
-        inside[around].push_back({s.isSvg() ? "svg" : s.isSketch() ? "sketch" : s.isPlane() ? "plane" : s.isAxis() ? "axis" : "canvas", id, title(int(i)), 0, visible(int(i)), int(i), ""});
+        inside[around].push_back({s.isSvg() ? "svg" : s.isSketch() ? "sketch" : s.isPlane() ? "plane" : s.isAxis() ? "axis" : "canvas", id, title(int(i)), 0, visible(int(i)), int(i), "", s.isSvg() || title(int(i)) != s.label});
     }
     for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("group.", 0) == 0) {
         const std::string id = k.substr(6), name = look("name." + id);
-        inside[home(id)].push_back({v, id, name.empty() ? v == "folder" ? "Folder" : "Component" : name, 0, look("hide." + id) != "1", -1, ""});
+        inside[home(id)].push_back({v, id, name.empty() ? v == "folder" ? "Folder" : "Component" : name, 0, look("hide." + id) != "1", -1, "", isGiven(name)});
     }
     const std::function<void(const std::string&, int)> add = [&](const std::string& around, int depth) {
         if (depth > 8) return;

@@ -189,6 +189,8 @@ private class Icon {
             "minus" -> line(5f, 12f, 19f, 12f)
             "close" -> { line(7f, 7f, 17f, 17f); line(17f, 7f, 7f, 17f) }
             "fit" -> { line(4f, 9f, 4f, 4f, 9f, 4f); line(15f, 4f, 20f, 4f, 20f, 9f); line(20f, 15f, 20f, 20f, 15f, 20f); line(9f, 20f, 4f, 20f, 4f, 15f); shape(9f, 9f, 15f, 9f, 15f, 15f, 9f, 15f, filled = true) }
+            "realsize" -> { shape(5f, 3f, 16f, 3f, 16f, 11f, 5f, 11f, filled = true); line(3f, 15f, 21f, 15f, 21f, 21f, 3f, 21f, 3f, 15f); for (i in 1..5) line(3f + 3f * i, 15f, 3f + 3f * i, if (i % 2 == 0) 18.5f else 17.2f) }
+            "ball" -> { circle(12f, 12f, 8.5f, fill); circle(12f, 12f, 8.5f); circle(9f, 8.5f, 1.6f, solid) }
             "home" -> { shape(4f, 11f, 12f, 4f, 20f, 11f, 20f, 20f, 4f, 20f); shape(10f, 14f, 14f, 14f, 14f, 20f, 10f, 20f, filled = true) }
             "origin" -> { line(9f, 15f, 9f, 4f); line(9f, 15f, 20f, 15f); line(9f, 15f, 3f, 21f); circle(9f, 15f, 2f, solid) }
             "grid" -> for (i in listOf(4f, 12f, 20f)) { line(i, 4f, i, 20f); line(4f, i, 20f, i) }

@@ -49,8 +49,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.Format
-import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Material
 import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Settings
@@ -62,38 +62,20 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 
-/** The toolbar of the Render mode */
+/** A material or a background as it looks */
 @Composable
-fun RenderRibbon(work: Workspace, studio: Studio, actions: Actions, modifier: Modifier) {
-    val c = LocalPalette.current
-    val now = studio.paint()
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Group("MATERIAL") {
-            for (m in Material.entries) Swatch(m.title, now?.material == m, !studio.part.busy, { work.paint(Paint(m)) }) { Ball(m, m.color, 32.dp) }
-        }
-        Divider()
-        Group("BACKGROUND") {
-            Studio.BACKDROPS.forEachIndexed { i, (name, rgb) ->
-                Swatch(name, studio.backdrop == i, true, { studio.backdrop = i; work.studioChanged("backdrop $i") }) {
-                    Canvas(Modifier.size(38.dp, 28.dp).border(1.dp, c.line, Rounded)) {
-                        if (rgb >= 0) drawRect(solid(rgb))
-                        else { for (x in 0..5) for (y in 0..3) drawRect(if ((x + y) % 2 == 0) Color(0xFFEEEEEE) else Color(0xFFC8C8C8), Offset(size.width * x / 6, size.height * y / 4), Size(size.width / 6, size.height / 4)) }
-                    }
-                }
-            }
-        }
-        Divider()
-        Group("INSPECT") { RibbonTool("section", "Section", work::toggleSection, !studio.part.busy, studio.part.section != null, 54.dp) }
-        Divider()
-        Group("PICTURE") {
-            RibbonTool("picture", "Save", { work.savePicture() }, !studio.making, studio.making, 54.dp)
-            RibbonTool("share", "Share", { work.sharePicture(actions::sharePicture) }, !studio.making, width = 54.dp)
-        }
+internal fun SwatchPicture(command: Command, small: Boolean = false) {
+    val material = command.material
+    if (material != null) { Ball(material, material.color, if (small) 28.dp else 32.dp); return }
+    val rgb = Studio.BACKDROPS[command.nr].second
+    Canvas((if (small) Modifier.size(32.dp, 24.dp) else Modifier.size(38.dp, 28.dp)).border(1.dp, LocalPalette.current.line, Rounded)) {
+        if (rgb >= 0) drawRect(solid(rgb))
+        else { for (x in 0..5) for (y in 0..3) drawRect(if ((x + y) % 2 == 0) Color(0xFFEEEEEE) else Color(0xFFC8C8C8), Offset(size.width * x / 6, size.height * y / 4), Size(size.width / 6, size.height / 4)) }
     }
 }
 
 @Composable
-private fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+internal fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
     val c = LocalPalette.current
     Pressable(onClick, Modifier.size(58.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -158,12 +140,6 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
             Label("Brightness", Modifier.padding(start = 12.dp, top = 2.dp))
             Slider(studio.bright, 0.4f..1.8f, "Brightness", { work.studioChanged("bright ${Format.number(studio.bright.toDouble())}") }) { studio.bright = Math.round(it * 20) / 20f; work.showStudio() }
             Toggle("Shadow on the ground", studio.floor) { studio.floor = !studio.floor; work.studioChanged("floor ${if (studio.floor) 1 else 0}") }
-            val context = LocalContext.current
-            val glass = remember(LocalConfiguration.current) { Glass.of(context) }
-            val pxPerMm = settings.pxPerMm(glass)
-            LaunchedEffect(pxPerMm) { work.scene.keepReal(pxPerMm) } // calibrated meanwhile
-            Toggle("Real size", work.scene.real) { work.toggleRealSize(pxPerMm) }
-            Label(if (settings.isMeasured(glass)) "1 cm of the part is 1 cm on the screen." else "To be exact, calibrate the screen in Settings, General.", Modifier.padding(horizontal = 12.dp), 11, c.dim, lines = 2)
             Spacer(Modifier.height(6.dp))
         }
     }

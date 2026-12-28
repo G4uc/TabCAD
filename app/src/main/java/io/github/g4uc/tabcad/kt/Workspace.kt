@@ -634,14 +634,18 @@ class Workspace(private val context: Context, private val settings: Settings) {
             trace("painted $bodies $paint")
         }
     }
-    /** Keeps light, shadow or background in the file, see Document::render() in C++. */
+    /** Pixels in a millimetre of this screen, and whether the user has calibrated that */
+    private var glass = 1f to false
+    fun useGlass(pxPerMm: Float, measured: Boolean) { glass = pxPerMm to measured; scene.keepReal(pxPerMm) }
     /** The part as large as it is, when the screen has room for it */
-    fun toggleRealSize(pxPerMm: Float) {
+    fun toggleRealSize() {
+        val (pxPerMm, measured) = glass
         if (scene.real) { scene.fit(); return }
         val (w, h, roomW, roomH) = scene.room(pxPerMm)
         if (w > roomW || h > roomH) problem = "The part does not fit on this screen in its real size. From here it is ${Math.round(w)} x ${Math.round(h)} mm, and there is room for ${roomW.toInt()} x ${roomH.toInt()} mm."
-        else scene.showReal(pxPerMm)
+        else { scene.showReal(pxPerMm); current?.say(if (measured) "1 cm of the part is 1 cm on the screen" else "To be exact, calibrate the screen in Settings, General") }
     }
+    /** Keeps light, shadow or background in the file, see Document::render() in C++. */
     fun studioChanged(command: String) {
         val s = studio ?: return
         showStudio()

@@ -35,7 +35,7 @@ import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.trace
 
-internal const val CALIBRATE = "Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Render can show a part in its real size."
+internal const val CALIBRATE = "Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Real Size can show a part as large as it is."
 
 /** A ruler on the glass that the user pulls until it is right */
 @Composable

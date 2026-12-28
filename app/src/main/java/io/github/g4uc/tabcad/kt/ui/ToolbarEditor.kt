@@ -155,7 +155,7 @@ private fun Block(command: Command, shown: Boolean, lit: Boolean, modifier: Modi
     val hovered by source.collectIsHoveredAsState()
     Box(modifier.size(CELL.dp).padding(3.dp).background(if (lit) c.hover else c.panel, Rounded).border(1.dp, if (lit) c.accent else c.line, Rounded).hoverable(source)
         .semantics { contentDescription = "${command.title} in the ${if (shown) "toolbar" else "menu"}" }, Alignment.Center) {
-        Glyph(command.glyph, if (shown) c.text else c.dim, if (shown) c.accent else c.dim, 26.dp)
+        if (command.isSwatch) SwatchPicture(command, small = true) else Glyph(command.glyph, if (shown) c.text else c.dim, if (shown) c.accent else c.dim, 26.dp)
         Hint(command.title, hovered && !lit) // a tapped one already shows its name
     }
 }

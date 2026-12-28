@@ -57,6 +57,8 @@ import io.github.g4uc.tabcad.kt.Part
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
+import io.github.g4uc.tabcad.kt.Where
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.scaledDensity
 import io.github.g4uc.tabcad.kt.treeStyle
@@ -90,7 +92,12 @@ enum class CloseAnswer { Save, Discard, Cancel }
 
 @Composable
 fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
-    LocalConfiguration.current // the size of the window can change
+    val screen = LocalConfiguration.current // the size of the window can change
+    val context = LocalContext.current
+    val glass = remember(screen) { Glass.of(context) }
+    val pxPerMm = actions.settings.pxPerMm(glass)
+    val measured = actions.settings.isMeasured(glass)
+    LaunchedEffect(pxPerMm, measured) { work.useGlass(pxPerMm, measured) }
     val density = Density(LocalContext.current.resources.scaledDensity(), LocalDensity.current.fontScale)
     // The bars have a fixed height, so very large text settings are followed only up to here.
     CompositionLocalProvider(LocalPalette provides palette, LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
@@ -220,16 +227,16 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
         if (sheet != null) {
-            DrawingRibbon(work, sheet, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Drawing, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton("Finish Drawing", work::closeDrawing, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (picture != null) {
-            PictureRibbon(work, picture, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Picture, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton("Finish Picture", work::closePicture, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (studio != null) {
-            RenderRibbon(work, studio, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Render, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton("Finish Render", work::closeRender, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (sketching) {
-            SketchRibbon(work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
+            ModeRibbon(ToolTab.Sketch, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton(Command.Finish.title, work::finishSketch, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else {
             Box(Modifier.at(8.dp, 30.dp)) {
@@ -252,33 +259,44 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     }
 }
 
+@Composable
+private fun ModeRibbon(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions, modifier: Modifier) =
+    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Sections(tab, work, settings, actions) }
+
 /** The sections of the toolbar with what the user wants to see of them; the rest of each is in a menu at its end. */
 @Composable
 fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions) {
     var first = true
     for (section in ToolGroup.entries) {
-        val tools = settings.tools[section] ?: section.first
+        val tools = settings.shownTools[section] ?: section.first
         if (section.tab == tab && (tools.shown.isNotEmpty() || tools.more.isNotEmpty())) key(section) { // an empty one stands in other sections
             if (!first) Divider()
             first = false
             Group(section.title) {
-                if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, if (tab == ToolTab.Sketch) 48 else if (tab == ToolTab.Assemble) 62 else NARROW, t.brief)
-                if (tools.more.isNotEmpty()) Box {
-                    var open by remember { mutableStateOf(false) }
-                    val lit = tools.more.any { it.lit(work) }
-                    Pressable({ open = true }, Modifier.size(28.dp, 60.dp), lit = lit, hint = "More of ${section.title}", border = if (lit) LocalPalette.current.accent else Color.Transparent) {
-                        Glyph("down", LocalPalette.current.text, LocalPalette.current.accent, 18.dp)
-                    }
-                    MenuPopup(open, { open = false }, 62.dp) { for (t in tools.more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
-                }
+                if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
+                MoreTools(section, tools.more, work, actions, 60)
             }
         }
     }
 }
 
+/** The menu at the end of a section; [height] in dp */
+@Composable
+internal fun MoreTools(section: ToolGroup, more: List<Command>, work: Workspace, actions: Actions, height: Int) {
+    if (more.isEmpty()) return
+    val c = LocalPalette.current
+    Box {
+        var open by remember { mutableStateOf(false) }
+        val lit = more.any { it.lit(work) }
+        Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = "More of ${section.title}", border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
+        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
+    }
+}
+
 @Composable
 fun Tool(command: Command, work: Workspace, actions: Actions, width: Int, title: String = command.title) =
-    RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp)
+    if (command.isSwatch) Swatch(title, command.lit(work), command.enabled(work), { command.run(work, actions) }) { SwatchPicture(command) }
+    else RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp)
 
 @Composable
 fun Group(title: String, tools: @Composable () -> Unit) {

@@ -64,6 +64,7 @@ private:
         GLint mvp = -1, ids = -1, alpha = -1, eye = -1, up = -1, viewport = -1, width = -1, color = -1, bias = -1;
         GLint origin = -1, dx = -1, dy = -1, depth = -1, base = -1, pixel = -1, step = -1, minor = -1, alongX = -1, alongY = -1; // endless grid
         GLint cut = -1, hatch = -1;                    // section
+        GLint dot = -1;                                // a line that is a round dot
     };
     struct Buffer { GLuint vao = 0, vbo = 0, ebo = 0; int count = 0; }; // corners of triangles through `ebo`: each is worked out once
     struct Range { int first = 0, count = 0; };
@@ -87,7 +88,7 @@ private:
     void drawCanvases(const Frame& f, const std::vector<CanvasMark>& all);
     void placeOrigin(const Camera& cam, Vec2 px, float density);
     void drawUp(const Camera& cam, const Frame& f, float density);
-    void drawAxes(const Camera& cam, const Frame& f, float density);
+    void drawAxes(const Camera& cam, const Frame& f, float density, Vec3 dot, Vec3 rim);
     void drawEndlessGrid(const Camera& cam, const Frame& f, float density, Vec3 color, const GridPlane& plane);
     static void begin(const Frame& f);
     static Frame whole(Frame f);

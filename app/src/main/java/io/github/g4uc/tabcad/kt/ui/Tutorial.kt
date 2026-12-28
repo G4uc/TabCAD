@@ -33,6 +33,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.trace
@@ -86,22 +89,25 @@ private fun lessons(settings: Settings): List<Lesson> {
         Lesson("Calibrate the screen", "$CALIBRATE You find this again in Settings, General.", null))
 }
 
-/** The instructions at the first start. Every way out of them counts as seen. */
+/** The instructions at the first start. They can be skipped up to the calibration of the screen, which has to be confirmed. */
 @Composable
 fun TutorialWindow(settings: Settings, onClose: () -> Unit) {
     val c = LocalPalette.current
     val shape = RoundedCornerShape(6.dp)
     val all = lessons(settings)
     var at by rememberSaveable { mutableIntStateOf(0) }
-    ScaledDialog(onClose, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
+    val context = LocalContext.current
+    val glass = remember(LocalConfiguration.current) { Glass.of(context) }
+    fun skip() { at = all.lastIndex }
+    ScaledDialog(::skip, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         Column(Modifier.padding(12.dp).widthIn(max = 520.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label("How TabCAD works", Modifier.weight(1f), 17, bold = true)
-                if (at < all.lastIndex) DialogButton("Skip", onClose)
+                if (at < all.lastIndex) DialogButton("Skip", ::skip)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) { LessonView(all[at], at, settings) }
-            Steps(at, all.size, { at = it }) { if (at == all.lastIndex) DialogButton("Start", onClose, primary = true) else DialogButton("Next", { ++at }, primary = true) }
-            Label("You find this again in Settings, Tutorial.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), 12, c.dim)
+            Steps(at, all.size, { at = it }) { if (at == all.lastIndex) DialogButton("Confirm", { settings.measure(glass, settings.pxPerMm(glass)); onClose() }, primary = true) else DialogButton("Next", { ++at }, primary = true) }
+            Label(if (at == all.lastIndex) "Press Confirm when the scale matches. You can change it later in Settings, General." else "You find this again in Settings, Tutorial.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), 12, c.dim)
         }
     }
 }

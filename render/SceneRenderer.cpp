@@ -129,6 +129,7 @@ const char* kLineFrag = R"(
 flat in uint vId;
 uniform bool uIds;
 uniform vec3 uColor;
+uniform vec3 uDot; // its middle and radius in pixels; 0: a line
 #ifdef SECTION
 in float vOver;
 #endif
@@ -137,6 +138,7 @@ void main() {
 #ifdef SECTION
     if (vOver > 0.001) discard;
 #endif
+    if (uDot.z > 0.0 && distance(gl_FragCoord.xy, uDot.xy) > uDot.z) discard;
     if (uIds) color = vec4(float(vId & 255u), float((vId >> 8) & 255u), float((vId >> 16) & 255u), 255.0) / 255.0;
     else color = vec4(uColor, 1.0);
 }
@@ -296,6 +298,7 @@ SceneRenderer::Program SceneRenderer::build(const char* vertex, const char* frag
     p.minor = glGetUniformLocation(id, "uMinor");
     p.cut = glGetUniformLocation(id, "uCut");
     p.hatch = glGetUniformLocation(id, "uHatch");
+    p.dot = glGetUniformLocation(id, "uDot");
     p.alongX = glGetUniformLocation(id, "uAlongX");
     p.alongY = glGetUniformLocation(id, "uAlongY");
     return p;
@@ -670,16 +673,23 @@ void SceneRenderer::drawUp(const Camera& cam, const Frame& f, float density) {
     drawLines(whole(f), kAxis[2], 1.6f * density, 0.0013f, m_upBuffer, {0, m_upBuffer.count});
 }
 
-// The origin: short thick pieces of the three axes, always as long on the screen, and seen through the part
-void SceneRenderer::drawAxes(const Camera& cam, const Frame& f, float density) {
+// The origin: short thick pieces of the three axes and a round dot where they meet, always as large on the screen, and seen through the part
+void SceneRenderer::drawAxes(const Camera& cam, const Frame& f, float density, Vec3 dot, Vec3 rim) {
     const float s = 44 * 2 * cam.halfHeight * density / std::max(1.f, f.px.y);
-    if (s != m_axesLong) { m_axesLong = s; uploadLines(m_axesBuffer, {{{0, 0, 0}, {s, 0, 0}, 0}, {{0, 0, 0}, {0, s, 0}, 0}, {{0, 0, 0}, {0, 0, s}, 0}}); }
+    if (s != m_axesLong) { m_axesLong = s; uploadLines(m_axesBuffer, {{{0, 0, 0}, {s, 0, 0}, 0}, {{0, 0, 0}, {0, s, 0}, 0}, {{0, 0, 0}, {0, 0, s}, 0}, {{0, 0, 0}, {0, 0, 0}, 0}}); }
     const Vec3 d = cam.direction();
     const float toward[3] = {d.x, d.y, d.z};
     int order[3] = {0, 1, 2};
     std::sort(order, order + 3, [&](int a, int b) { return toward[a] < toward[b]; }); // the one that points to the viewer comes last
     glDisable(GL_DEPTH_TEST);
     for (int i : order) drawLines(whole(f), kAxis[i], 4 * density, 0, m_axesBuffer, {i, 1});
+    const Vec2 at = cam.project({0, 0, 0}, f.px); // y goes down in it, and up in the shader
+    for (const auto& [color, r] : {std::pair<Vec3, float>{rim, 7 * density}, {dot, 5.5f * density}}) {
+        glUseProgram(m_lines.id);
+        glUniform3f(m_lines.dot, at.x, f.px.y - at.y, r);
+        drawLines(whole(f), color, 2 * r + 2, 0, m_axesBuffer, {3, 1});
+    }
+    glUniform3f(m_lines.dot, 0, 0, 0);
     glEnable(GL_DEPTH_TEST);
 }
 
@@ -761,7 +771,7 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
     else if (origin && isOriginId(marks.hover)) { Marks only; only.hover = marks.hover; drawMarks(f, density, only, style); }
     if (plane.sketch || (style.grid && style.endless)) drawEndlessGrid(cam, f, density, l.grid, plane);
     else if (style.grid) drawLines(whole(f), l.grid, 0.7f * density, -0.0004f, m_gridBuffer, {0, m_gridBuffer.count});
-    if (style.axes) drawAxes(cam, f, density);
+    if (style.axes) drawAxes(cam, f, density, l.selected, l.back);
 }
 
 Studio::View SceneRenderer::studioView(const Camera& cam, Vec2 px, const StudioLook& look, const Section& section) const {

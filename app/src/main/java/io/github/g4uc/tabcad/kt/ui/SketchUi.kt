@@ -65,11 +65,6 @@ import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWay
 
-/** The toolbar while a sketch is open */
-@Composable
-fun SketchRibbon(work: Workspace, settings: Settings, actions: Actions, modifier: Modifier) =
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Sections(ToolTab.Sketch, work, settings, actions) }
-
 /** Constraints; the ones that fit the selection stand out. */
 @Composable
 fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {

@@ -56,31 +56,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 
-/** The toolbar of the Picture tab */
-@Composable
-fun PictureRibbon(work: Workspace, picture: Picture, actions: Actions, modifier: Modifier) {
-    val has = picture.bitmap != null
-    val free = has && !picture.part.busy
-    @Composable fun tool(t: Picture.Tool, glyph: String, name: String) = RibbonTool(glyph, name, { picture.tool = t }, has, has && picture.tool == t, 54.dp)
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Group("PICTURE") { RibbonTool("folder", "Open", actions::pickPicture, width = 54.dp) }
-        Divider()
-        Group("EDIT") {
-            tool(Picture.Tool.Look, "select", "Look")
-            tool(Picture.Tool.Crop, "rectangle", "Crop")
-            tool(Picture.Tool.Erase, "delete", "Erase")
-            tool(Picture.Tool.Draw, "freehand", "Draw")
-            tool(Picture.Tool.Measure, "measure", "Scale")
-            RibbonTool("circular", "Rotate", { picture.turn(); work.trace(picture) }, has, width = 54.dp)
-        }
-        Divider()
-        Group("USE") {
-            RibbonTool("sketch", "To Sketch", work::pictureToSketch, free && !picture.tracing && (picture.outlines?.count ?: 0) > 0, width = 66.dp)
-            RibbonTool("offsetplane", "On Plane", work::pictureOnPlane, free, width = 66.dp)
-        }
-    }
-}
-
 /** The picture in place of the 3D view, with the outlines that a sketch would get. The pen uses the tool, fingers move the picture; without the pen mode one finger uses the tool too. */
 @Composable
 fun BoxScope.PictureView(work: Workspace, picture: Picture, settings: Settings, actions: Actions) {

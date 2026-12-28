@@ -97,8 +97,12 @@ class Settings(context: Context) {
     /** null = as Android says */
     fun measure(glass: Glass, pxPerMm: Float?) { measured = if (pxPerMm == null) measured - glass.name else measured + (glass.name to pxPerMm.coerceIn(glass.pxPerMm / 2, glass.pxPerMm * 2)) }
 
-    /** What stands in the toolbar, for every section of it */
-    var tools by saved(Tools.read { store.getString("tools${it.name}", null) }) { all -> for ((section, t) in all) if (t == section.first) remove("tools${section.name}") else putString("tools${section.name}", t.text()) }
+    /** What stands in the toolbar, for every section of it. Each layout keeps its own, also for the modes that both have. */
+    var tools by saved(Tools.read(false) { store.getString("tools${it.name}", null) }) { keep("tools", it) }
+    var treeTools by saved(Tools.read(true) { store.getString("treeTools${it.name}", null) }) { keep("treeTools", it) }
+    /** Of the layout that is shown */
+    val shownTools get() = if (treeStyle) treeTools else tools
+    private fun SharedPreferences.Editor.keep(key: String, all: Map<ToolGroup, Tools>) { for ((section, t) in all) if (t == section.first) remove(key + section.name) else putString(key + section.name, t.text()) }
 
     private fun readColor(key: String) = store.getString(key, null)?.toIntOrNull(16)
     private fun readAccent(key: String) = store.getString(key, null).let { name -> Accent.entries.firstOrNull { it.name == name } ?: Accent.Blue }

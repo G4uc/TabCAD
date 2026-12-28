@@ -36,58 +36,56 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.ToolGroup
+import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
 
-private enum class TreeTab(val title: String) { Features("Features"), Sketch("Sketch"), Evaluate("Evaluate"), Assembly("Assembly") }
-
-private val REFERENCE = listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis)
+/** They are large, all others stand in stacks. */
+private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
+    Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.InsertPart, Command.Joint, Command.NewComponent, Command.ExplodedView, Command.PartsList)
 
 /** The toolbar of the layout with the tree: large tools and stacks of small ones, with the tabs below them. */
 @Composable
 fun TreeRibbon(work: Workspace, actions: Actions) {
     val c = LocalPalette.current
     val sketching = work.scene.sketch != null
-    var tab by rememberSaveable { mutableStateOf(TreeTab.Features) }
-    LaunchedEffect(sketching) { if (sketching) tab = TreeTab.Sketch else if (tab == TreeTab.Sketch) tab = TreeTab.Features }
-    @Composable fun big(command: Command) = BigTool(command, work, actions)
-    @Composable fun stack(vararg commands: Command) = Stack(commands.toList(), work, actions, if (tab == TreeTab.Sketch) 112.dp else if (Command.Move in commands) 148.dp else 128.dp)
+    var tab by rememberSaveable { mutableStateOf(ToolTab.TreeFeatures) }
+    LaunchedEffect(sketching) { if (sketching) tab = ToolTab.TreeSketch else if (tab == ToolTab.TreeSketch) tab = ToolTab.TreeFeatures }
     Column(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         key(tab) {
             Row(Modifier.fillMaxWidth().height(83.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
-                when (tab) {
-                    TreeTab.Features -> {
-                        big(Command.Extrude); big(Command.Revolve); stack(Command.Sweep, Command.Loft, Command.Box); Bar()
-                        big(Command.Cut); big(Command.Thread); Bar()
-                        big(Command.Fillet); big(Command.RectangularPattern); stack(Command.Chamfer, Command.Shell, Command.CircularPattern); stack(Command.MirrorBody, Command.Combine, Command.SplitBody); Bar()
-                        ReferenceGeometry(work, actions); stack(Command.Move, Command.ImportSvg, Command.Parameters)
-                    }
-                    TreeTab.Sketch -> {
-                        big(if (sketching) Command.Finish else Command.Sketch); big(Command.Dimension); Bar()
-                        stack(Command.Line, Command.Rectangle, Command.Slot); stack(Command.Circle, Command.Arc, Command.Polygon); stack(Command.Spline, Command.Ellipse, Command.Text); stack(Command.Corner, Command.Point, Command.Freehand); Bar()
-                        big(Command.Trim); big(Command.Project); stack(Command.Offset, Command.Mirror, Command.Construction); Bar()
-                        SmallTools(ToolGroup.SketchConstraints.commands, work, actions); Bar()
-                        stack(Command.Select, Command.Delete, Command.LookAt)
-                    }
-                    TreeTab.Evaluate -> {
-                        big(Command.Measure); big(Command.Section); big(Command.Interference); Bar()
-                        big(Command.Render); big(Command.Drawing); big(Command.Picture); big(Command.Print)
-                    }
-                    TreeTab.Assembly -> {
-                        big(Command.InsertPart); big(Command.Joint); stack(Command.AsBuiltJoint, Command.JointOrigin, Command.Align); Bar()
-                        big(Command.NewComponent); stack(Command.Move, Command.Ground, Command.RigidGroup); Bar()
-                        stack(Command.DriveJoints, Command.MotionLink, Command.ContactSet); Bar()
-                        big(Command.ExplodedView); big(Command.PartsList); big(Command.Interference)
-                    }
-                }
+                if (tab == ToolTab.TreeSketch) BigTool(if (sketching) Command.Finish else Command.Sketch, work, actions) // always there, because nothing else ends a sketch
+                TreeSections(tab, work, actions)
             }
         }
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         Row(Modifier.fillMaxWidth().height(27.dp).background(c.bar)) {
-            for (t in TreeTab.entries) Pressable({ tab = t }, Modifier.height(27.dp), idle = if (t == tab) c.panel else Color.Transparent, hint = "${t.title} tab") {
+            for (t in ToolTab.entries) if (t.tree == true) Pressable({ tab = t }, Modifier.height(27.dp), idle = if (t == tab) c.panel else Color.Transparent, hint = "${t.title} tab") {
                 Label(t.title, Modifier.padding(horizontal = 16.dp), 13, if (t == tab) c.accent else c.text, bold = t == tab)
             }
         }
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+    }
+}
+
+/** The sections of a tab, as the user wants them: large tools, and up to three small ones below each other where they follow one another */
+@Composable
+private fun TreeSections(tab: ToolTab, work: Workspace, actions: Actions) {
+    var first = true
+    for (section in ToolGroup.entries) {
+        val tools = actions.settings.treeTools[section] ?: section.first
+        if (section.tab != tab || tools.shown.isEmpty() && tools.more.isEmpty()) continue
+        key(section) {
+            if (!first) Bar()
+            first = false
+            if (section == ToolGroup.TreeReference && tools.more.isNotEmpty()) ReferenceGeometry(tools.more, work, actions)
+            if (section.small) { if (tools.shown.isNotEmpty()) SmallTools(tools.shown, work, actions) }
+            else {
+                val row = ArrayList<List<Command>>()
+                for (t in tools.shown) if (t in LARGE || row.isEmpty() || row.last().size == 3 || row.last()[0] in LARGE) row.add(listOf(t)) else row[row.lastIndex] = row.last() + t
+                for (some in row) if (some[0] in LARGE) BigTool(some[0], work, actions) else Stack(some, work, actions, some.maxOf { it.title.length }.let { if (it > 18) 176.dp else if (it > 16 || Command.Move in some) 148.dp else if (tab == ToolTab.TreeSketch) 112.dp else 128.dp })
+            }
+            if (section != ToolGroup.TreeReference) MoreTools(section, tools.more, work, actions, 78)
+        }
     }
 }
 
@@ -128,11 +126,11 @@ private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, wi
 }
 
 @Composable
-private fun ReferenceGeometry(work: Workspace, actions: Actions) {
+private fun ReferenceGeometry(more: List<Command>, work: Workspace, actions: Actions) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Big("offsetplane", "Reference Geometry", REFERENCE.any { it.enabled(work) }, REFERENCE.any { it.lit(work) }) { open = true }
-        MenuPopup(open, { open = false }, 80.dp) { for (t in REFERENCE) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
+        Big("offsetplane", "Reference Geometry", more.any { it.enabled(work) }, more.any { it.lit(work) }) { open = true }
+        MenuPopup(open, { open = false }, 80.dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
     }
 }
 

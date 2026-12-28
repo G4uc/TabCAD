@@ -64,39 +64,6 @@ import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
 
-// The numbers of Side in core/drawing/Drawing.h
-private const val FRONT = 0
-private const val TOP = 1
-private const val BOTTOM = 4
-private const val ISO = 6
-private val VIEWS = listOf(FRONT to "Front", TOP to "Top", 2 to "Left", 3 to "Right", BOTTOM to "Bottom", 5 to "Back", ISO to "Iso")
-
-/** The toolbar while a drawing is shown */
-@Composable
-fun DrawingRibbon(work: Workspace, sheet: Sheet, actions: Actions, modifier: Modifier) {
-    val paper = sheet.paper
-    val free = paper != null && !sheet.part.busy
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Group("ANNOTATE") {
-            RibbonTool("select", "Select", { sheet.dimensioning = false; work.draw("clear") }, free, !sheet.dimensioning, 50.dp)
-            RibbonTool("dimension", "Dimension", { sheet.dimensioning = true; work.draw("clear") }, free, sheet.dimensioning, 50.dp)
-            RibbonTool("block", "Overall", { work.draw("overall ${if (paper?.overall == true) 0 else 1}") }, free, paper?.overall == true, 50.dp)
-            RibbonTool("delete", "Delete", { work.draw("delete") }, free && paper != null && (paper.view >= 0 || paper.dimension >= 0), width = 50.dp)
-        }
-        Divider()
-        Group("VIEWS") {
-            for ((side, name) in VIEWS) RibbonTool("cube", name, { work.draw("view $side") }, free && (paper?.views != setOf(side)), paper != null && side in paper.views, 50.dp)
-            RibbonTool("fit", "Arrange", { work.draw("arrange") }, free, width = 50.dp)
-        }
-        Divider()
-        Group("OUTPUT") {
-            RibbonTool("paper", "PDF", { actions.export(sheet.part, Output.Pdf) }, free, width = 50.dp)
-            RibbonTool("paper", "DXF", { actions.export(sheet.part, Output.Dxf) }, free, width = 50.dp)
-            RibbonTool("share", "Share PDF", { actions.share(sheet.part, Output.Pdf) }, free, width = 50.dp)
-        }
-    }
-}
-
 /** The paper in place of the 3D view: the pen selects and moves what is on it, fingers move the paper. Without the pen mode a pen moves it too. */
 @Composable
 fun BoxScope.DrawingView(work: Workspace, sheet: Sheet, settings: Settings) {

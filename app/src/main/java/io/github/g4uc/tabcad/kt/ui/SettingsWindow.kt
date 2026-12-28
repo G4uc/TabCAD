@@ -10,6 +10,7 @@ import io.github.g4uc.tabcad.kt.HomeIcon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,12 +78,15 @@ fun SettingsWindow(settings: Settings, work: Workspace, onClose: () -> Unit) {
     var look by remember(settings.look) { mutableStateOf(settings.look) }
     var input by remember(settings.input) { mutableStateOf(settings.input) }
     var tools by remember(settings.tools) { mutableStateOf(settings.tools) }
+    var treeTools by remember(settings.treeTools) { mutableStateOf(settings.treeTools) }
+    var tab by remember(treeStyle) { mutableStateOf(ToolTab.now(work, treeStyle)) } // the toolbar that is on the screen comes first
+    fun keepTools() { if (tools != settings.tools) settings.tools = tools; if (treeTools != settings.treeTools) settings.treeTools = treeTools }
     var leaving by remember { mutableStateOf(false) }
     val dark = if (look.theme.isEmpty()) isSystemInDarkTheme() else look.theme == "dark"
     // Also the colours of the style that is not shown now have to be fine before they are kept
     val problem = (if (look.contrast) look.strong(dark).problem(dark) else null)
         ?: listOf(true, false).firstNotNullOfOrNull { d -> look.strong(d).takeIf { it != settings.look.strong(d) }?.problem(d)?.let { "High contrast, ${if (d) "Black" else "White"}: $it" } }
-    val changed = listOfNotNull(Page.Theme.takeIf { look != settings.look }, Page.Input.takeIf { input != settings.input }, Page.Toolbar.takeIf { tools != settings.tools })
+    val changed = listOfNotNull(Page.Theme.takeIf { look != settings.look }, Page.Input.takeIf { input != settings.input }, Page.Toolbar.takeIf { tools != settings.tools || treeTools != settings.treeTools })
     fun close() { if (changed.isEmpty()) onClose() else leaving = true }
     ScaledDialog(::close, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.padding(12.dp).widthIn(max = 600.dp).heightIn(max = 720.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
@@ -104,14 +108,14 @@ fun SettingsWindow(settings: Settings, work: Workspace, onClose: () -> Unit) {
                         Page.General -> General(settings, work)
                         Page.Theme -> ThemePage(look, dark) { look = it }
                         Page.Input -> InputPage(settings, input) { input = it }
-                        Page.Toolbar -> ToolbarPage(tools, scroll) { tools = it }
+                        Page.Toolbar -> if (treeStyle) ToolbarPage(treeTools, tab, { tab = it }, scroll) { treeTools = it } else ToolbarPage(tools, tab, { tab = it }, scroll) { tools = it }
                         Page.Tutorial -> TutorialPage(settings)
                     }
                 }
             }
             if (leaving) Bar("Some changes were not saved") {
                 DialogButton("Discard", onClose)
-                DialogButton("Save", { if (look != settings.look) settings.look = look; settings.input = input; settings.tools = tools; onClose() }, primary = true, enabled = problem == null)
+                DialogButton("Save", { if (look != settings.look) settings.look = look; settings.input = input; keepTools(); onClose() }, primary = true, enabled = problem == null)
             } else when (page) {
                 Page.General, Page.Tutorial -> Unit
                 // The first press gives up what is not applied yet, the next one also what this window has applied: a size that is too large can be taken back
@@ -124,8 +128,8 @@ fun SettingsWindow(settings: Settings, work: Workspace, onClose: () -> Unit) {
                     DialogButton("Apply", { settings.input = input }, primary = true, enabled = Page.Input in changed)
                 }
                 Page.Toolbar -> Bar("") {
-                    DialogButton("Revert", { tools = settings.tools }, enabled = Page.Toolbar in changed)
-                    DialogButton("Save Changes", { settings.tools = tools }, primary = true, enabled = Page.Toolbar in changed)
+                    DialogButton("Revert", { tools = settings.tools; treeTools = settings.treeTools }, enabled = Page.Toolbar in changed)
+                    DialogButton("Save Changes", ::keepTools, primary = true, enabled = Page.Toolbar in changed)
                 }
             }
         }
@@ -314,10 +318,17 @@ private fun InputPage(settings: Settings, input: InputChoice, onChange: (InputCh
 }
 
 @Composable
-private fun ToolbarPage(tools: Map<ToolGroup, Tools>, scroll: ScrollState, onChange: (Map<ToolGroup, Tools>) -> Unit) {
-    var tab by remember { mutableStateOf(ToolTab.Solid) }
-    if (treeStyle) Label("The layout with the feature tree has a toolbar of its own. What you change here is for the layout with the timeline.", Modifier.padding(top = 10.dp), 12, LocalPalette.current.dim, lines = 3)
-    Switcher("Toolbar for", ToolTab.entries.map { it to it.title }, tab) { tab = it }
+private fun ToolbarPage(tools: Map<ToolGroup, Tools>, tab: ToolTab, onTab: (ToolTab) -> Unit, scroll: ScrollState, onChange: (Map<ToolGroup, Tools>) -> Unit) {
+    val c = LocalPalette.current
+    Label("Toolbar of", Modifier.padding(top = 10.dp, bottom = 6.dp), 14)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        Row(Modifier.background(c.raised, Rounded).border(1.dp, c.line, Rounded)) {
+            for (t in ToolTab.of(treeStyle)) Pressable({ onTab(t) }, Modifier.widthIn(min = 48.dp).height(36.dp), idle = if (t == tab) c.accent else c.raised, hint = "Toolbar of ${t.title}") {
+                Label(t.title, Modifier.padding(horizontal = 11.dp), color = if (t == tab) c.onAccent else c.text, bold = t == tab)
+            }
+        }
+    }
+    Label("This is for the layout ${if (treeStyle) "Feature tree" else "Timeline"}. The layout ${if (treeStyle) "Timeline" else "Feature tree"} keeps toolbars of its own; you choose the layout in Theme.", Modifier.padding(top = 8.dp), 12, c.dim, lines = 3)
     key(tab) { ToolbarEditor(tools, tab, scroll, onChange) }
     val usual = ToolGroup.entries.filter { it.tab == tab }.associateWith { it.first }
     Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { DialogButton("Reset toolbar", { onChange(tools + usual) }, Modifier.align(Alignment.CenterEnd), enabled = (tools + usual) != tools) }

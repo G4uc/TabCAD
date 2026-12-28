@@ -1,15 +1,16 @@
 package io.github.g4uc.tabcad.kt
 
+import io.github.g4uc.tabcad.kt.Picture.Tool as PictureTool
 import io.github.g4uc.tabcad.kt.ui.Actions
 
-/** Where a command makes sense. */
-enum class Where { Model, Sketch, Both }
+/** Where a command makes sense. The last three are modes with tools of their own, which no marking menu holds. */
+enum class Where { Model, Sketch, Both, Studio, Paper, Image }
 
 /**
  * Everything the marking menus and the toolbars can hold. The names are stored in the settings, so they must not
- * change. [tool] and [rule] are the numbers of SketchTool and Rule in C++.
+ * change. [tool] and [rule] are the numbers of SketchTool and Rule in C++, [nr] says which material, background or side it is.
  */
-enum class Command(private val usual: String, val glyph: String, val place: Where = Where.Model, val kind: Kind? = null, val tool: Int = -1, val rule: Int = -1, private val short: String = usual) {
+enum class Command(private val usual: String, val glyph: String, val place: Where = Where.Model, val kind: Kind? = null, val tool: Int = -1, val rule: Int = -1, private val short: String = usual, val nr: Int = 0) {
     None("Empty", "", Where.Both),
     Sketch("Create Sketch", "sketch", kind = Kind.Sketch),
     Extrude("Extrude", "extrude", kind = Kind.Extrude),
@@ -50,6 +51,8 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     ExplodedView("Exploded View", "exploded", short = "Exploded"),
     Measure("Measure", "measure"),
     Section("Section Analysis", "section", Where.Both, short = "Section"),
+    /** On until somebody zooms */
+    RealSize("Real Size", "realsize"),
     Parameters("Parameters", "fx"),
     Render("Render", "render"),
     Drawing("Drawing", "drawing"),
@@ -107,15 +110,55 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     NewFile("New File", "file"),
     Open("Open", "folder"),
     /** An Extrude that begins as a cut; only the layout with the tree shows it. */
-    Cut("Extruded Cut", "cut", kind = Kind.Extrude);
+    Cut("Extruded Cut", "cut", kind = Kind.Extrude),
 
-    val title get() = if (treeStyle) TREE_COMMANDS[this] ?: usual else usual
+    // The tools of the modes, in the order of their enums and of Side in core/drawing/Drawing.h
+    MaterialPlastic("Plastic", "ball", Where.Studio, nr = 0), MaterialGlossy("Glossy", "ball", Where.Studio, nr = 1), MaterialRubber("Rubber", "ball", Where.Studio, nr = 2), MaterialAluminium("Aluminium", "ball", Where.Studio, nr = 3), MaterialSteel("Steel", "ball", Where.Studio, nr = 4),
+    MaterialBrass("Brass", "ball", Where.Studio, nr = 5), MaterialCopper("Copper", "ball", Where.Studio, nr = 6), MaterialGold("Gold", "ball", Where.Studio, nr = 7), MaterialGlass("Glass", "ball", Where.Studio, nr = 8), MaterialWood("Wood", "ball", Where.Studio, nr = 9),
+    BackdropStudio("Studio", "paper", Where.Studio, nr = 0), BackdropWhite("White", "paper", Where.Studio, nr = 1), BackdropDark("Dark", "paper", Where.Studio, nr = 2),
+    BackdropSky("Sky", "paper", Where.Studio, nr = 3), BackdropWarm("Warm", "paper", Where.Studio, nr = 4), BackdropNone("None", "paper", Where.Studio, nr = 5),
+    SavePicture("Save", "picture", Where.Studio), SharePicture("Share", "share", Where.Studio),
+    PaperSelect("Select", "select", Where.Paper), PaperDimension("Dimension", "dimension", Where.Paper), PaperOverall("Overall", "block", Where.Paper), PaperDelete("Delete", "delete", Where.Paper),
+    ViewFront("Front", "cube", Where.Paper, nr = 0), ViewTop("Top", "cube", Where.Paper, nr = 1), ViewLeft("Left", "cube", Where.Paper, nr = 2), ViewRight("Right", "cube", Where.Paper, nr = 3),
+    ViewBottom("Bottom", "cube", Where.Paper, nr = 4), ViewBack("Back", "cube", Where.Paper, nr = 5), ViewIso("Iso", "cube", Where.Paper, nr = 6), ArrangeViews("Arrange", "fit", Where.Paper),
+    SavePdf("PDF", "paper", Where.Paper), SaveDxf("DXF", "paper", Where.Paper), SharePdf("Share PDF", "share", Where.Paper),
+    ImageOpen("Open", "folder", Where.Image), ImageLook("Look", "select", Where.Image), ImageCrop("Crop", "rectangle", Where.Image), ImageErase("Erase", "delete", Where.Image), ImageDraw("Draw", "freehand", Where.Image),
+    ImageScale("Scale", "measure", Where.Image), ImageRotate("Rotate", "circular", Where.Image), ImageToSketch("To Sketch", "sketch", Where.Image), ImageOnPlane("On Plane", "offsetplane", Where.Image);
+
+    val title get() = titleIn(treeStyle)
+    fun titleIn(tree: Boolean) = if (tree) TREE_COMMANDS[this] ?: usual else usual
     val brief get() = if (treeStyle) TREE_BRIEF[this] ?: title else short
+
+    /** What it paints with, or null */
+    val material get() = if (this in MATERIALS) Material.entries[nr] else null
+    /** The background it chooses, a place in [Studio.BACKDROPS], or -1 */
+    val backdrop get() = if (this in BACKDROPS) nr else -1
+    /** It is shown as what it gives and not as an icon. */
+    val isSwatch get() = material != null || backdrop >= 0
+    /** What the pen then does on a picture */
+    private val pictureTool get() = when (this) { ImageLook -> PictureTool.Look; ImageCrop -> PictureTool.Crop; ImageErase -> PictureTool.Erase; ImageDraw -> PictureTool.Draw; ImageScale -> PictureTool.Measure; else -> null }
 
     fun fits(sketching: Boolean) = place == Where.Both || place == if (sketching) Where.Sketch else Where.Model
 
     fun enabled(work: Workspace): Boolean {
         val part = work.current ?: return this == NewFile || this == Open
+        when (place) {
+            Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture || this == SharePicture) !s.making else backdrop >= 0 || !s.part.busy }
+            Where.Paper -> {
+                val sheet = work.sheet ?: return false
+                val paper = sheet.paper ?: return false
+                return !sheet.part.busy && if (this == PaperDelete) paper.view >= 0 || paper.dimension >= 0 else this !in VIEWS || paper.views != setOf(nr)
+            }
+            Where.Image -> {
+                val picture = work.picture ?: return false
+                return this == ImageOpen || picture.bitmap != null && when (this) {
+                    ImageToSketch -> !picture.part.busy && !picture.tracing && (picture.outlines?.count ?: 0) > 0
+                    ImageOnPlane -> !picture.part.busy
+                    else -> true
+                }
+            }
+            else -> Unit
+        }
         val sketch = work.scene.sketch
         if (sketch != null && (this == Extrude || this == Cut && part.hasBody || this == Revolve || this == Sweep || this == Loft)) return !part.busy && sketch.pickedAreas > 0 // it finishes the sketch
         if (!fits(sketch != null) || (work.sheet != null || work.picture != null) && this !in ON_PAPER || work.studio != null && this !in IN_STUDIO) return false
@@ -137,6 +180,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Drawing -> part.canEdit && part.hasBody
             Measure -> !part.busy && !part.isMesh && (part.hasBody || part.areas > 0)
             Print, Render -> !part.busy && part.hasBody
+            RealSize -> part.hasBody
             Section -> if (sketch != null) part.section != null else !part.busy && part.hasBody
             Undo -> work.picture?.run { before.isNotEmpty() } ?: sketch?.canUndo ?: part.canUndo
             Redo -> work.picture?.run { after.isNotEmpty() } ?: sketch?.canRedo ?: part.canRedo
@@ -150,6 +194,12 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
 
     /** Highlighted in the toolbar */
     fun lit(work: Workspace): Boolean {
+        when (place) {
+            Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture) s.making else if (backdrop >= 0) s.backdrop == nr else material != null && s.paint()?.material == material }
+            Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
+            Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
+            else -> if (this == RealSize) return work.scene.real
+        }
         val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
         return when {
             work.scene.projecting -> this == Project
@@ -162,8 +212,25 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     fun run(work: Workspace, actions: Actions) {
         if (!enabled(work)) return
         val scene = work.scene
+        material?.let { work.paint(Paint(it)); return }
+        pictureTool?.let { work.picture?.tool = it; return }
+        if (backdrop >= 0) { work.studio?.backdrop = nr; work.studioChanged("backdrop $nr"); return }
+        if (this in VIEWS) { work.draw("view $nr"); return }
         when (this) {
             None -> Unit
+            RealSize -> work.toggleRealSize()
+            SavePicture -> work.savePicture()
+            SharePicture -> work.sharePicture(actions::sharePicture)
+            PaperSelect, PaperDimension -> { work.sheet?.dimensioning = this == PaperDimension; work.draw("clear") }
+            PaperOverall -> work.draw("overall ${if (work.sheet?.paper?.overall == true) 0 else 1}")
+            PaperDelete -> work.draw("delete")
+            ArrangeViews -> work.draw("arrange")
+            SavePdf, SaveDxf -> work.sheet?.let { actions.export(it.part, if (this == SavePdf) Output.Pdf else Output.Dxf) }
+            SharePdf -> work.sheet?.let { actions.share(it.part, Output.Pdf) }
+            ImageOpen -> actions.pickPicture()
+            ImageRotate -> work.picture?.let { it.turn(); work.trace(it) }
+            ImageToSketch -> work.pictureToSketch()
+            ImageOnPlane -> work.pictureOnPlane()
             Parameters -> work.parametersOpen = true
             NewComponent -> work.newComponent()
             DriveJoints, MotionLink, Interference, PartsList, ExplodedView -> work.toggleBench(this)
@@ -205,6 +272,9 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     companion object {
         const val CONSTRAIN = 12
         private val ON_PAPER = setOf(Undo, Redo, Save, NewFile, Open) // while a drawing or a picture is shown
-        private val IN_STUDIO = ON_PAPER + setOf(Fit, Top, Front, Right, Clear, Section) // in the Render mode
+        private val IN_STUDIO = ON_PAPER + setOf(Fit, Top, Front, Right, Clear, Section, RealSize) // in the Render mode
+        val MATERIALS = entries.filter { it.name.startsWith("Material") }
+        val BACKDROPS = entries.filter { it.name.startsWith("Backdrop") }
+        val VIEWS = listOf(ViewFront, ViewTop, ViewLeft, ViewRight, ViewBottom, ViewBack, ViewIso)
     }
 }

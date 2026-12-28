@@ -1,6 +1,6 @@
 # TabCAD
 
-A lightweight, open-source CAD app for Android tablets. Draw a sketch with the
+A lightweight, open-source CAD app for Android tablets and phones. Draw a sketch with the
 pen, pull it into a solid, round its edges, join parts that move, and get a
 drawing, a file for the 3D printer or a rendered picture. If you know Fusion 360, the ribbon, the
 browser and the timeline will feel familiar.
@@ -114,6 +114,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 | `.tabcad` with timeline, sketches and drawing | yes | yes |
 | `.brep` | yes | |
 | `.stl`, `.obj`, `.3mf` | yes | yes |
+| `.png`, `.jpg` as outlines for a sketch or on a plane, `.svg` as a sketch | yes | |
+| `.csv` of the parts list | | yes |
 | `.pdf`, `.dxf` of the drawing | | yes |
 | `.png` of the Render mode | | yes |
 
@@ -135,6 +137,7 @@ which stands at the bottom of the settings. A better word in one of the language
 | `scripts/` | builds OpenCASCADE for Android |
 
 The geometry comes from [OpenCASCADE](https://github.com/Open-Cascade-SAS/OCCT) 7.9 (LGPL-2.1 with exception).
+A changed copy of [Delabella](https://github.com/msokalski/delabella) (MIT) makes the triangles of flat faces.
 
 To build the APK, run `scripts/build-occt-android.sh` once for each ABI, then
 `gradle :app:assembleRelease` with `TABCAD_OCCT_ROOT` set (it also needs `python3`); the exact steps are in

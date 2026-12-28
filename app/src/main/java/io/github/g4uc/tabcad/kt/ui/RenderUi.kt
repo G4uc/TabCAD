@@ -77,7 +77,7 @@ internal fun SwatchPicture(command: Command, small: Boolean = false) {
 @Composable
 internal fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
     val c = LocalPalette.current
-    Pressable(onClick, Modifier.size(58.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent) {
+    Pressable(onClick, Modifier.size(55.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(36.dp), Alignment.Center) { picture() }
             Label(name, size = 11, color = if (enabled) c.text else c.off)

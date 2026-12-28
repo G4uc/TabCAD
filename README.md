@@ -101,7 +101,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Short instructions with moving pictures at the first start, and again any time in the settings; they follow your pen and your settings
 - Two layouts: a timeline at the bottom, or a feature tree at the left with the command beside your part and names such as Extruded Boss/Base
 - Several parts open in tabs, automatic backup, autosave, folders for your files
-- A toolbar of your own: drag the tools to where you want them, the others are in menus
+- A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
+- Real Size shows a part as large as it is, on a screen that you calibrate with a ruler or a bank card
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
 - The size of the interface and the colour of the icon can be chosen; for right- and left-handed people
 

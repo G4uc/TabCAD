@@ -687,7 +687,7 @@ void SceneRenderer::drawAxes(const Camera& cam, const Frame& f, float density, V
     for (const auto& [color, r] : {std::pair<Vec3, float>{rim, 7 * density}, {dot, 5.5f * density}}) {
         glUseProgram(m_lines.id);
         glUniform3f(m_lines.dot, at.x, f.px.y - at.y, r);
-        drawLines(whole(f), color, 2 * r + 2, 0, m_axesBuffer, {3, 1});
+        drawLines(whole(f), color, 4 * r + 4, 0, m_axesBuffer, {3, 1}); // a line without a length is half as long as it is wide, and the circle has to fit into it
     }
     glUniform3f(m_lines.dot, 0, 0, 0);
     glEnable(GL_DEPTH_TEST);

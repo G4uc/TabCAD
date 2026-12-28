@@ -130,7 +130,7 @@ New File | Nový súbor | Nový soubor | Neue Datei | Nouveau fichier
 Open | Otvoriť | Otevřít | Öffnen | Ouvrir
 Extruded Cut | Odobratie vysunutím | Odebrání vysunutím | Linear ausgetragener Schnitt | Enlèvement de matière extrudé
 Plastic | Plast | Plast | Kunststoff | Plastique
-Glossy | Lesklý plast | Lesklý plast | Glänzend | Brillant
+Glossy | Lesklý | Lesklý | Glänzend | Brillant
 Rubber | Guma | Guma | Gummi | Caoutchouc
 Aluminium | Hliník | Hliník | Aluminium | Aluminium
 Steel | Oceľ | Ocel | Stahl | Acier
@@ -203,7 +203,7 @@ Insert Components | Vložiť komponenty | Vložit součásti | Komponenten einf�
 Equations | Rovnice | Rovnice | Gleichungen | Équations
 Section View | Pohľad v reze | Pohled v řezu | Schnitt­ansicht | Vue en coupe
 Interference Detection | Detekcia kolízií | Detekce přesahů | Interferenz­prüfung | Détection des interférences
-Bill of Materials | Kusovník | Kusovník | Stückliste | Nomenclature
+Bill of Materials | Kusovník | Kusovník | Stückliste | Nomencla­ture
 Smart Dimension | Inteligentná kóta | Inteligentní kóta | Intelligente Bemaßung | Cotation intelligente
 Convert Entities | Previesť entity | Převést entity | Elemente übernehmen | Convertir les entités
 Trim Entities | Orezať entity | Oříznout entity | Elemente trimmen | Ajuster les entités
@@ -1539,7 +1539,7 @@ This cannot be measured. | Toto sa nedá zmerať. | Tohle nelze změřit. | Das 
 {0} items | {0} položka ~ {0} položky ~ {0} položiek | {0} položka ~ {0} položky ~ {0} položek | {0} Element ~ {0} Elemente | {0} élément ~ {0} éléments
 # core: materials, for the parts list
 Plastic | Plast | Plast | Kunststoff | Plastique
-Glossy | Lesklý plast | Lesklý plast | Glänzend | Brillant
+Glossy | Lesklý | Lesklý | Glänzend | Brillant
 Rubber | Guma | Guma | Gummi | Caoutchouc
 Aluminium | Hliník | Hliník | Aluminium | Aluminium
 Steel | Oceľ | Ocel | Stahl | Acier

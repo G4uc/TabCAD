@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.FileWindow
@@ -71,7 +72,8 @@ fun Timeline(work: Workspace) {
             LazyRow(Modifier.weight(1f), steps, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 itemsIndexed(part?.steps.orEmpty().drop(hidden)) { k, step -> (k + hidden).let { i -> StepButton(work, i, step, i == now, i > now, free) } }
             }
-            Label(part?.message ?: "", Modifier.widthIn(max = 330.dp), 12, c.dim)
+            val narrow = LocalConfiguration.current.screenWidthDp < 600 // on a phone what is selected needs its place too
+            Label(part?.message ?: "", Modifier.widthIn(max = if (narrow) 150.dp else 330.dp), if (narrow) 11 else 12, c.dim, lines = if (narrow) 2 else 1, fit = narrow)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
             Label(work.scene.selection, size = 12)
             if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, size = 12, color = c.dim)

@@ -26,10 +26,14 @@
 #include <TopoDS_Shell.hxx>
 #include <TopoDS_Solid.hxx>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <gp_Circ.hxx>
 #include <gp_Cylinder.hxx>
 #include <gp_Pln.hxx>
+#include <list>
+#include <mutex>
+#include <utility>
 #include <vector>
 
 namespace tabcad {
@@ -83,7 +87,8 @@ ThreadSize threadFor(double diameter, bool hole, double pitch, bool fine, double
 // Four strips wind around the axis: the crest, a flank, the root and the other flank. They are straight from one
 // helix to the next, and a horizontal cut through one is a straight line in its parameters. So the ends are exact
 // without any boolean operation on these surfaces.
-ThreadSides threadSides(double major, double minor, double crest, double pitch, double length, bool left) {
+namespace {
+ThreadSides makeSides(double major, double minor, double crest, double pitch, double length, bool left) {
     if (!(minor > 0) || !(major > minor) || !(crest > 0) || !(pitch > 0) || !(length > 0) || length / pitch > 300) return {};
     const double flank = (major - minor) / std::sqrt(3.), root = pitch - crest - 2 * flank;
     if (root < 0.03 * (major - minor)) return {};
@@ -155,9 +160,29 @@ ThreadSides threadSides(double major, double minor, double crest, double pitch, 
     }
     return out;
 }
+} // namespace
+
+// The same thread comes again with the preview, with OK and with every change of the part before it. Nobody changes what is kept: it is copied to its place.
+ThreadSides threadSides(double major, double minor, double crest, double pitch, double length, bool left) {
+    using Key = std::array<double, 6>;
+    static std::mutex lock;
+    static std::list<std::pair<Key, ThreadSides>> kept;
+    const Key key{major, minor, crest, pitch, length, left ? 1. : 0.};
+    {
+        const std::lock_guard<std::mutex> l(lock);
+        for (auto k = kept.begin(); k != kept.end(); ++k) if (k->first == key) { kept.splice(kept.begin(), kept, k); return k->second; }
+    }
+    const ThreadSides made = makeSides(major, minor, crest, pitch, length, left);
+    if (made.ok()) {
+        const std::lock_guard<std::mutex> l(lock);
+        kept.push_front({key, made});
+        if (kept.size() > 8) kept.pop_back();
+    }
+    return made;
+}
 
 TopoDS_Shape threadRing(double major, double minor, double flat, double smooth, double pitch, double length, bool left) {
-    const ThreadSides sides = smooth > 0 ? threadSides(major, minor, flat, pitch, length, left) : ThreadSides();
+    const ThreadSides sides = smooth > 0 ? makeSides(major, minor, flat, pitch, length, left) : ThreadSides();
     if (!sides.ok()) return {};
     BRepBuilderAPI_Sewing sew(1e-4);
     sew.Add(sides.shell);

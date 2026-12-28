@@ -282,7 +282,7 @@ class Scene3D {
         sketchOpen = false
         sketch = null
         asking = null
-        hint = ""
+        hinted = ""
         possible = emptySet()
         perform(Native.viewCloseSketch(handle))
         ++drawing

@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <set>
 #include <unordered_map>
 
 // Triangles become a body. Neighbours in one plane are one face, and strips of narrow flat faces around an
@@ -267,6 +268,7 @@ private:
         }
         std::vector<char> used(flats.size());
         atCircles(sides, used);
+        std::set<std::array<size_t, 4>> fruitless;
         for (const bool rings : {true, false}) for (size_t f = 0; f < flats.size(); ++f) for (int way = 0; way < 2 && !used[f] && !flats[f].sides.empty(); ++way) {
             std::vector<int> row{int(f)};
             std::vector<Ruling> lines{{flats[f].sides[size_t(way)].from, flats[f].sides[size_t(way)].to}, {flats[f].sides[size_t(way) + 2].to, flats[f].sides[size_t(way) + 2].from}};
@@ -292,7 +294,8 @@ private:
                 row = std::move(back);
                 lines = std::move(others);
             }
-            arcs(row, lines, used);
+            const std::array<size_t, 4> start{size_t(row[0]), lines[0].low, lines[0].high, row.size()};
+            if (!fruitless.count(start) && !arcs(row, lines, used)) fruitless.insert(start); // the same row comes again from each of its faces
         }
         settle();
     }
@@ -414,7 +417,8 @@ private:
         r.z = canonical(unit(up));
         return add(r);
     }
-    void arcs(const std::vector<int>& row, const std::vector<Ruling>& lines, std::vector<char>& used) {
+    bool arcs(const std::vector<int>& row, const std::vector<Ruling>& lines, std::vector<char>& used) { // false: there are none
+        bool any = false;
         const auto direction = [&](size_t i) { return unit(P[lines[i].high] - P[lines[i].low]); };
         for (size_t i = 0; i + 3 < lines.size();) {
             const V z = direction(i);
@@ -422,21 +426,28 @@ private:
             V o;
             double radius = 0;
             size_t j = i;
-            for (; j < lines.size(); ++j) {
-                if ((direction(j) ^ z).Modulus() * (P[lines[j].high] - P[lines[j].low]).Modulus() > close) break;
+            double lean = 2e-4; // how far the axis may be from z at the end
+            bool climbs = false; // like a thread: all on one cylinder, but measure() will not take it. Its thousands of lines need not be tried.
+            for (; j < lines.size() && !climbs; ++j) {
+                const double off = (direction(j) ^ z).Modulus();
+                if (off * (P[lines[j].high] - P[lines[j].low]).Modulus() > close) break;
+                lean = std::max(lean, 2 * off + 2e-4);
+                const V d = P[lines[j].low] - P[lines[i].low];
+                climbs = std::abs(d * z) - d.Modulus() * lean > 3 * close;
                 points.push_back(lines[j].low);
                 if (points.size() > 2 && !circle(points, z, o, radius)) break;
             }
-            if (j >= i + 4) { // four lines on one circle are no accident
+            if (!climbs && j >= i + 4) { // four lines on one circle are no accident
                 Round r;
                 r.flats.assign(row.begin() + long(i), row.begin() + long(j) - 1);
                 V sum(0, 0, 0);
                 for (size_t k = i; k < j; ++k) { r.ends[0].push_back(lines[k].low); r.ends[1].push_back(lines[k].high); sum += P[lines[k].high] - P[lines[k].low]; }
                 r.z = canonical(unit(sum));
-                if (add(r)) { for (const int f : r.flats) used[size_t(f)] = 1; i = j - 1; continue; }
+                if (add(r)) { for (const int f : r.flats) used[size_t(f)] = 1; any = true; i = j - 1; continue; }
             }
             ++i;
         }
+        return any;
     }
     static V canonical(const V& z) { // both ends of an axis are the same axis
         V r = z;

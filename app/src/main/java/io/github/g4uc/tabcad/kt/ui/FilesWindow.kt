@@ -38,6 +38,7 @@ import io.github.g4uc.tabcad.kt.Place
 import io.github.g4uc.tabcad.kt.READABLE
 import io.github.g4uc.tabcad.kt.SavedFile
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
@@ -68,7 +69,7 @@ private fun FilesWindow(work: Workspace, actions: Actions, window: FileWindow) {
         if (place == null) { files = work.savedFiles(); return@LaunchedEffect }
         files = null
         val found = work.look(place, folder)
-        if (found == null) { window.place = null; work.current?.say("${place.name} cannot be read any more") }
+        if (found == null) { window.place = null; work.current?.say(tr("{0} cannot be read any more", place.name)) }
         else { files = found.files; inside = found.folders }
     }
 
@@ -87,7 +88,7 @@ private fun FilesWindow(work: Workspace, actions: Actions, window: FileWindow) {
         if (n.isEmpty()) return
         if (place != null) {
             val at = folder
-            scope.launch { if (n in inside || work.makeFolder(place, at, n)) { if (folder == at) folder = "$at$n/" } else work.current?.say("The folder could not be made") }
+            scope.launch { if (n in inside || work.makeFolder(place, at, n)) { if (folder == at) folder = "$at$n/" } else work.current?.say(tr("The folder could not be made")) }
             return
         }
         folder = folder + n + "/"
@@ -98,13 +99,13 @@ private fun FilesWindow(work: Workspace, actions: Actions, window: FileWindow) {
     ScaledDialog(close, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp), Alignment.Center) { Column(Modifier.widthIn(max = 560.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label(if (window.inserts) "Insert Part" else if (!window.saves) "Open" else window.output?.let { "Export ${it.title}" } ?: "Save", Modifier.weight(1f), 17, bold = true)
-                IconButton("close", "Close files", close)
+                Label(if (window.inserts) tr("Insert Part") else if (!window.saves) tr("Open") else window.output?.let { tr("Export {0}", it.title) } ?: tr("Save"), Modifier.weight(1f), 17, bold = true)
+                IconButton("close", tr("Close files"), close)
             }
             MenuLine()
             if (window.saves) Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label("Name", Modifier.width(56.dp))
-                TextBox(name, { name = it }, "File name", Modifier.weight(1f), "Name of the file", {}, ::save, letters = true)
+                Label(tr("Name"), Modifier.width(56.dp))
+                TextBox(name, { name = it }, tr("File name"), Modifier.weight(1f), tr("Name of the file"), {}, ::save, letters = true)
                 Label(window.extension, Modifier.padding(start = 8.dp), color = c.dim)
             }
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -112,22 +113,22 @@ private fun FilesWindow(work: Workspace, actions: Actions, window: FileWindow) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     path.forEachIndexed { i, part ->
                         if (i > 0) Label("/", color = c.dim)
-                        Pressable({ folder = path.subList(1, i + 1).joinToString("") { "$it/" } }, Modifier.height(34.dp).widthIn(max = 160.dp), hint = "Folder $part") { Label(part, Modifier.padding(horizontal = 6.dp), 14, if (i == path.size - 1) c.text else c.accent, bold = i == path.size - 1) }
+                        Pressable({ folder = path.subList(1, i + 1).joinToString("") { "$it/" } }, Modifier.height(34.dp).widthIn(max = 160.dp), hint = tr("Folder {0}", part)) { Label(part, Modifier.padding(horizontal = 6.dp), 14, if (i == path.size - 1) c.text else c.accent, bold = i == path.size - 1) }
                     }
                 }
-                if (window.saves && naming == null) DialogButton("New Folder", { naming = "" })
+                if (window.saves && naming == null) DialogButton(tr("New Folder"), { naming = "" })
             }
             naming?.let { text ->
                 Row(Modifier.padding(start = 18.dp, end = 12.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    TextBox(text, { naming = it }, "Folder name", Modifier.weight(1f), "Name of the folder", {}, ::makeFolder, letters = true)
-                    DialogButton("Create", ::makeFolder, primary = true, enabled = text.isNotBlank())
-                    DialogButton("Cancel", { naming = null })
+                    TextBox(text, { naming = it }, tr("Folder name"), Modifier.weight(1f), tr("Name of the folder"), {}, ::makeFolder, letters = true)
+                    DialogButton(tr("Create"), ::makeFolder, primary = true, enabled = text.isNotBlank())
+                    DialogButton(tr("Cancel"), { naming = null })
                 }
             }
             LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth().height(230.dp).padding(horizontal = 18.dp).background(c.raised, Rounded).border(1.dp, c.line, Rounded)) {
                 if (folder.isEmpty()) {
-                    if (place != null) item { FileRow("home", "TabCAD", "Back to the usual folder", false) { window.place = null } }
-                    else items(places.size) { i -> FileRow("folder", places[i].name, "Other place", false) { window.place = places[i] } }
+                    if (place != null) item { FileRow("home", "TabCAD", tr("Back to the usual folder"), false) { window.place = null } }
+                    else items(places.size) { i -> FileRow("folder", places[i].name, tr("Other place"), false) { window.place = places[i] } }
                 }
                 items(folders, { "/$it" }) { f -> FileRow("folder", f, "", false) { folder = "$folder$f/" } }
                 items(here, { it.uri.toString() }) { f ->
@@ -135,22 +136,22 @@ private fun FilesWindow(work: Workspace, actions: Actions, window: FileWindow) {
                         if (window.saves) name = f.name.dropLast(window.extension.length) else { close(); if (window.inserts) work.insert(f.uri, window.step) else work.open(f.uri) }
                     }
                 }
-                if (folders.isEmpty() && here.isEmpty()) item { Label(if (files == null) "Looking for files…" else if (window.saves) "No files here yet" else "No saved parts here yet. Files from elsewhere are under Other Place.", Modifier.padding(14.dp), color = c.dim, lines = 2) }
+                if (folders.isEmpty() && here.isEmpty()) item { Label(if (files == null) tr("Looking for files…") else if (window.saves) tr("No files here yet") else tr("No saved parts here yet. Files from elsewhere are under Other Place."), Modifier.padding(14.dp), color = c.dim, lines = 2) }
             }
             val note = when {
-                open != null -> "This file is open in another tab. Choose another name."
-                old != null -> "A file with this name exists and will be replaced."
-                window.inserts -> "Tap the file whose bodies should come into this part. A copy is kept in here."
-                place != null -> "The file goes into the folder ${place.name}${if (folder.isEmpty()) "" else "/" + folder.dropLast(1)}.".takeIf { window.saves } ?: "Tap a file to open it."
-                else -> "Files are kept in Documents/TabCAD on this tablet."
+                open != null -> tr("This file is open in another tab. Choose another name.")
+                old != null -> tr("A file with this name exists and will be replaced.")
+                window.inserts -> tr("Tap the file whose bodies should come into this part. A copy is kept in here.")
+                place != null -> tr("The file goes into the folder {0}.", place.name + if (folder.isEmpty()) "" else "/" + folder.dropLast(1)).takeIf { window.saves } ?: tr("Tap a file to open it.")
+                else -> tr("Files are kept in Documents/TabCAD on this tablet.")
             }
             Label(note, Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp), 12, if (old != null) c.warning else c.dim, lines = 2)
             Row(Modifier.fillMaxWidth().padding(18.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                DialogButton("Other Place…", { actions.otherPlace(window) })
-                if (window.saves) DialogButton("Cloud…", { actions.cloud(window, (clean.ifEmpty { "Part" }) + window.extension) })
+                DialogButton(tr("Other Place…"), { actions.otherPlace(window) })
+                if (window.saves) DialogButton(tr("Cloud…"), { actions.cloud(window, (clean.ifEmpty { tr("Part") }) + window.extension) })
                 Spacer(Modifier.weight(1f))
-                if (!window.saves || LocalConfiguration.current.screenWidthDp >= 480) DialogButton("Cancel", close) // a phone has only the cross
-                if (window.saves) DialogButton(if (old != null) "Replace" else "Save", ::save, primary = true, enabled = clean.isNotEmpty() && files != null && open == null)
+                if (!window.saves || LocalConfiguration.current.screenWidthDp >= 480) DialogButton(tr("Cancel"), close) // a phone has only the cross
+                if (window.saves) DialogButton(if (old != null) tr("Replace") else tr("Save"), ::save, primary = true, enabled = clean.isNotEmpty() && files != null && open == null)
             }
         } }
     }

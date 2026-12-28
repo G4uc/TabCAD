@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.g4uc.tabcad.kt"
         minSdk = 29 // the first Android that lets an app keep files in Documents without a permission
         targetSdk = 35
-        versionCode = 20
-        versionName = "5.2"
+        versionCode = 21
+        versionName = "6.0"
         externalNativeBuild {
             cmake {
                 targets += "tabcad"
@@ -36,7 +36,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     lint { checkOnly += "NewApi"; abortOnError = true } // nothing that the oldest Android does not have
-    androidResources { localeFilters += "en" }
+    androidResources { localeFilters += listOf("en", "sk", "cs", "de", "fr") }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     packaging { resources { excludes += listOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin", "kotlin-tooling-metadata.json") } }
 }
@@ -46,3 +46,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.10.1")
 }
+
+// Every text has to be there in all languages, else there is no app.
+val checkTexts by tasks.registering(Exec::class) { commandLine("python3", rootProject.file("texts/check.py").path) }
+tasks.named("preBuild") { dependsOn(checkTexts) }

@@ -144,7 +144,7 @@ class AppActivity : ComponentActivity(), Actions {
         if (uri?.scheme == "content" && uri.authority != "$packageName.files") work.open(uri, lent = true)
     }
 
-    override fun onConfigurationChanged(now: Configuration) { super.onConfigurationChanged(now); view.requestApplyInsets() }
+    override fun onConfigurationChanged(now: Configuration) { super.onConfigurationChanged(now); Texts.use(settings.language); view.requestApplyInsets() }
     override fun onResume() { super.onResume(); view.onResume() }
     override fun onPause() { view.onPause(); super.onPause() }
     override fun onStop() { work.backupNow(); super.onStop() }

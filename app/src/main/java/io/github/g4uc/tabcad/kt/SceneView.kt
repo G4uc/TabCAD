@@ -46,7 +46,7 @@ class SceneView(context: Context, private val scene: Scene3D, private val settin
             }
         })
         renderMode = RENDERMODE_WHEN_DIRTY
-        contentDescription = "3D view"
+        contentDescription = tr("3D view")
     }
 
     /** Smooth edges when the tablet offers them; on its kind of graphics chip they cost almost nothing. */

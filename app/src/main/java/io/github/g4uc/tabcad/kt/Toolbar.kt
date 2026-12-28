@@ -1,10 +1,15 @@
 package io.github.g4uc.tabcad.kt
 
+import java.text.Collator
+import java.util.Locale
+
 /** What the toolbar is for: a mode, or a tab of the layout with the tree. [tree] says which layout has it, null = both of them. */
-enum class ToolTab(val title: String, val tree: Boolean? = null) {
+enum class ToolTab(private val usual: String, val tree: Boolean? = null) {
     Solid("Design", false), Sketch("Sketch", false), Assemble("Assemble", false),
     TreeFeatures("Features", true), TreeSketch("Sketch", true), TreeEvaluate("Evaluate", true), TreeAssembly("Assembly", true),
     Render("Render"), Drawing("Drawing"), Picture("Picture");
+
+    val title get() = tr(usual)
 
     companion object {
         fun of(tree: Boolean) = entries.filter { it.tree == null || it.tree == tree }
@@ -21,7 +26,7 @@ enum class ToolTab(val title: String, val tree: Boolean? = null) {
 }
 
 /** A section of the toolbar: what it holds, and the [shown] ones of it, as long as the user has not changed that. */
-enum class ToolGroup(val title: String, val tab: ToolTab, val commands: List<Command>, val shown: Set<Command>) {
+enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: List<Command>, val shown: Set<Command>) {
     Create("CREATE", ToolTab.Solid,
         listOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft, Command.Thread, Command.RectangularPattern, Command.CircularPattern, Command.MirrorBody, Command.Box, Command.ImportSvg),
         setOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Thread, Command.RectangularPattern)),
@@ -80,8 +85,9 @@ enum class ToolGroup(val title: String, val tab: ToolTab, val commands: List<Com
     constructor(title: String, tab: ToolTab, commands: List<Command>) : this(title, tab, commands, commands.toSet())
 
     /** Constraints are small icons in two rows. */
+    val title get() = tr(usual)
     val small get() = this == SketchConstraints || this == TreeRelations
-    val first get() = Tools(commands.filter { it in shown }, commands.filter { it !in shown }.byName(tab.tree == true))
+    val first get() = Tools(commands.filter { it in shown }, commands.filter { it !in shown }.inOrder(tab.tree == true))
 }
 
 /** The commands of a section: beside each other in the toolbar in the order of the user, and the rest in its menu, from A to Z. */
@@ -100,7 +106,7 @@ data class Tools(val shown: List<Command>, val more: List<Command>) {
                 for (section in tab) {
                     val new = section.commands.filter { it !in seen }
                     val old = all[section]
-                    all[section] = Tools(old?.shown.orEmpty() + new.filter { it in section.shown }, (old?.more.orEmpty() + new.filter { it !in section.shown }).byName(section.tab.tree == true))
+                    all[section] = Tools(old?.shown.orEmpty() + new.filter { it in section.shown }, (old?.more.orEmpty() + new.filter { it !in section.shown }).inOrder(section.tab.tree == true))
                 }
             }
             return all
@@ -112,10 +118,15 @@ data class Tools(val shown: List<Command>, val more: List<Command>) {
             val left = Tools(t.shown - command, t.more - command)
             if (s != section) left
             else if (shown) left.copy(shown = left.shown.toMutableList().also { it.add(at.coerceIn(0, it.size), command) })
-            else left.copy(more = (left.more + command).byName(section.tab.tree == true))
+            else left.copy(more = (left.more + command).inOrder(section.tab.tree == true))
         }
     }
 }
 
+/** As they are stored, which must not depend on the language */
+private fun List<Command>.inOrder(tree: Boolean) = sortedBy { it.plainIn(tree).lowercase() }
 /** From A to Z, as they are called in that layout; the empty place comes first. */
-fun List<Command>.byName(tree: Boolean = treeStyle) = sortedWith(compareBy({ it != Command.None }, { it.titleIn(tree).lowercase() }))
+fun List<Command>.byName(): List<Command> {
+    val order = Collator.getInstance(Locale.forLanguageTag(Texts.language.code)) // knows where Č and É stand
+    return sortedWith(compareBy<Command> { it != Command.None }.thenBy(order) { it.title })
+}

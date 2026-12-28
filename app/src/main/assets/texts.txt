@@ -1,0 +1,1554 @@
+# The texts of TabCAD: English | Slovak | Czech | German | French. English is what the code says, texts/check.py looks after this file.
+# "name@tree" is the name for the layout Feature tree, "name§what" tells two meanings of one word apart, " ~ " stands between the forms for 1, few and many.
+# commands
+Empty | Prázdne | Prázdné | Leer | Vide
+Create Sketch | Vytvoriť skicu | Vytvořit skicu | Skizze erstellen | Créer une esquisse
+Extrude | Vysunutie | Vysunutí | Extrusion | Extrusion
+Revolve | Rotácia | Rotace | Drehen | Révolution
+Revolve@tree | Pridanie rotáciou | Přidání rotací | Rotation | Révolution
+Sweep | Ťahanie | Tažení | Sweeping | Balayage
+Sweep@tree | Ťahanie po krivke | Tažení po křivce | Austragung | Balayage
+Loft | Šablónovanie | Šablonování | Erhebung | Lissage
+Loft@tree | Spojenie profilov | Spojení profilů | Ausformung | Lissage
+Box | Kváder | Kvádr | Quader | Boîte
+Fillet | Zaoblenie | Zaoblení | Abrunden | Congé
+Fillet@tree | Zaobliť | Zaoblit | Verrundung | Congé
+Chamfer | Zrazenie | Zkosení | Fase | Chanfrein
+Chamfer@tree | Zraziť | Zkosit | Fase | Chanfrein
+Shell | Škrupina | Skořepina | Schale | Coque
+Shell@tree | Škrupina | Skořepina | Wandung | Coque
+Move | Presunúť | Přesunout | Verschieben | Déplacer
+Thread | Závit | Závit | Gewinde | Filetage
+Rectangular Pattern | Obdĺžnikové pole | Obdélníkové pole | Rechteckige Anordnung | Réseau rectangulaire
+Pattern | Pole | Pole | Anordnung | Réseau
+Circular Pattern | Kruhové pole | Kruhové pole | Runde Anordnung | Réseau circulaire
+Circular Pattern@tree | Kruhové pole | Kruhové pole | Kreismuster | Répétition circulaire
+Circular | Kruhové | Kruhové | Rund | Circulaire
+Mirror | Zrkadlenie | Zrcadlení | Spiegeln | Symétrie
+Mirror@tree | Zrkadliť | Zrcadlit | Spiegeln | Symétrie
+Combine | Kombinovať | Kombinovat | Kombinieren | Combiner
+Split Body | Rozdeliť teleso | Rozdělit těleso | Körper teilen | Scinder le corps
+Split | Rozdeliť | Rozdělit | Teilen | Scinder
+Split@tree | Rozdeliť | Rozdělit | Trennen | Fractionner
+Offset Plane | Odsadená rovina | Odsazená rovina | Versatzebene | Plan de décalage
+Plane | Rovina | Rovina | Ebene | Plan
+Plane at Angle | Rovina pod uhlom | Rovina pod úhlem | Ebene in Winkel | Plan selon un angle
+At Angle | Pod uhlom | Pod úhlem | Im Winkel | Selon angle
+Midplane | Stredná rovina | Střední rovina | Mittelebene | Plan médian
+Mid Plane | Stredná rovina | Střední rovina | Mittelebene | Plan milieu
+Tangent Plane | Dotyková rovina | Tečná rovina | Tangentialebene | Plan tangent
+Tangent | Dotyčnica | Tečna | Tangente | Tangente
+Axis Along Edge or Cylinder | Os cez hranu alebo valec | Osa přes hranu nebo válec | Achse durch Kante oder Zylinder | Axe par une arête ou un cylindre
+Axis | Os | Osa | Achse | Axe
+Axis of Two Planes | Os z dvoch rovín | Osa ze dvou rovin | Achse durch zwei Ebenen | Axe par deux plans
+Cross Axis | Os z rovín | Osa z rovin | Schnittachse | Axe croisé
+Upright Axis on a Face | Kolmá os na ploche | Kolmá osa na ploše | Achse lotrecht zur Fläche | Axe perpendiculaire à une face
+Upright | Kolmá | Kolmá | Lotrecht | Perpendic.
+Insert Part | Vložiť súčiastku | Vložit součást | Bauteil einfügen | Insérer une pièce
+Insert | Vložiť | Vložit | Einfügen | Insérer
+Align | Zarovnať | Zarovnat | Ausrichten | Aligner
+New Component | Nový komponent | Nová komponenta | Neue Komponente | Nouveau composant
+Component | Komponent | Komponenta | Komponente | Composant
+Ground | Ukotviť | Ukotvit | Fixieren | Bloquer
+Rigid Group | Pevná skupina | Tuhá skupina | Starre Gruppe | Groupe rigide
+Group | Skupina | Skupina | Gruppe | Groupe
+Joint | Spoj | Spoj | Gelenk | Liaison
+Joint@tree | Väzba | Vazba | Verknüpfung | Contrainte
+As-Built Joint | Spoj na mieste | Spoj na místě | Verbinden wie modelliert | Liaison réelle
+As-Built | Na mieste | Na místě | Wie modelliert | Réelle
+Joint Origin | Počiatok spoja | Počátek spoje | Gelenkursprung | Origine de la liaison
+Origin | Počiatok | Počátek | Ursprung | Origine
+Drive Joints | Pohyb spojov | Pohyb spojů | Antriebsgelenke | Liaisons d'entraînement
+Drive | Pohyb | Pohyb | Antreiben | Entraîner
+Motion Link | Prepojenie pohybu | Propojení pohybu | Bewegungsverknüpfung | Lien de mouvement
+Link | Prepojiť | Propojit | Koppeln | Lier
+Contact Set | Kontaktná sada | Kontaktní sada | Kontaktsatz | Jeu de contacts
+Contact | Kontakt | Kontakt | Kontakt | Contact
+Interference | Kolízie | Kolize | Kollision | Interférence
+Interfere | Kolízie | Kolize | Kollision | Interférence
+Parts List | Zoznam dielov | Seznam dílů | Teileliste | Liste de pièces
+Exploded View | Rozložený pohľad | Rozložený pohled | Explosionsansicht | Vue éclatée
+Exploded | Rozložený | Rozložený | Explosion | Éclatée
+Measure | Merať | Měřit | Messen | Mesurer
+Section Analysis | Analýza rezu | Analýza řezu | Schnittanalyse | Analyse de section
+Section | Rez | Řez | Schnitt | Section
+Real Size | Skutočná veľkosť | Skutečná velikost | Echte Größe | Taille réelle
+Parameters | Parametre | Parametry | Parameter | Paramètres
+Render | Render | Render | Rendern | Rendu
+Drawing | Výkres | Výkres | Zeichnung | Mise en plan
+3D Print | 3D tlač | 3D tisk | 3D-Druck | Impression 3D
+Picture | Obrázok | Obrázek | Bild | Image
+Select | Vybrať | Vybrat | Auswählen | Sélectionner
+Line | Čiara | Čára | Linie | Ligne
+Rectangle | Obdĺžnik | Obdélník | Rechteck | Rectangle
+Circle | Kružnica | Kružnice | Kreis | Cercle
+Arc | Oblúk | Oblouk | Bogen | Arc
+Polygon | Mnohouholník | Mnohoúhelník | Polygon | Polygone
+Slot | Drážka | Drážka | Langloch | Rainure
+Point | Bod | Bod | Punkt | Point
+Trim | Orezať | Oříznout | Stutzen | Ajuster
+Dimension | Kóta | Kóta | Bemaßung | Cote
+Freehand | Voľná ruka | Volná ruka | Freihand | Main levée
+Centerline | Os | Osa | Mittellinie | Ligne d'axe
+Text | Text | Text | Text | Texte
+Ellipse | Elipsa | Elipsa | Ellipse | Ellipse
+Spline | Spline | Spline | Spline | Spline
+Offset | Odsadenie | Odsazení | Versatz | Décalage
+Import SVG | Importovať SVG | Importovat SVG | SVG importieren | Importer un SVG
+Project | Premietnuť | Promítnout | Projizieren | Projeter
+Coincident | Totožnosť | Totožnost | Koinzident | Coïncidence
+Horizontal | Vodorovne | Vodorovně | Horizontal | Horizontale
+Vertical | Zvislo | Svisle | Vertikal | Verticale
+Parallel | Rovnobežne | Rovnoběžně | Parallel | Parallèle
+Perpendicular | Kolmo | Kolmo | Lotrecht | Perpendiculaire
+Perpendicular@tree | Kolmo | Kolmo | Senkrecht | Perpendiculaire
+Equal | Rovnosť | Rovnost | Gleich | Égalité
+Midpoint | Stred úsečky | Střed úsečky | Mittelpunkt | Milieu
+Symmetry | Symetria | Symetrie | Symmetrie | Symétrie
+Collinear | V jednej priamke | V jedné přímce | Kollinear | Colinéarité
+Concentric | Sústredne | Soustředně | Konzentrisch | Concentrique
+Fix | Zafixovať | Zafixovat | Fixieren | Fixer
+Construction | Konštrukčné | Konstrukční | Konstruktion | Construction
+Delete | Odstrániť | Odstranit | Löschen | Supprimer
+Look At | Pohľad na | Pohled na | Ansicht auf | Regarder
+Finish Sketch | Dokončiť skicu | Dokončit skicu | Skizze beenden | Terminer l'esquisse
+Undo | Späť | Zpět | Rückgängig | Annuler
+Redo | Znova | Znovu | Wiederholen | Rétablir
+Clear | Zrušiť výber | Zrušit výběr | Aufheben | Effacer
+Fit | Celý pohľad | Celý pohled | Einpassen | Ajuster la vue
+Top | Zhora | Shora | Oben | Dessus
+Front | Spredu | Zepředu | Vorne | Avant
+Right | Sprava | Zprava | Rechts | Droite
+Left | Zľava | Zleva | Links | Gauche
+Bottom | Zdola | Zdola | Unten | Dessous
+Back | Zozadu | Zezadu | Hinten | Arrière
+Iso | Izometria | Izometrie | Isometrie | Isométrie
+Grid | Mriežka | Mřížka | Raster | Grille
+Body | Teleso | Těleso | Körper | Corps
+Save | Uložiť | Uložit | Speichern | Enregistrer
+New File | Nový súbor | Nový soubor | Neue Datei | Nouveau fichier
+Open | Otvoriť | Otevřít | Öffnen | Ouvrir
+Extruded Cut | Odobratie vysunutím | Odebrání vysunutím | Linear ausgetragener Schnitt | Enlèvement de matière extrudé
+Plastic | Plast | Plast | Kunststoff | Plastique
+Glossy | Lesklý plast | Lesklý plast | Glänzend | Brillant
+Rubber | Guma | Guma | Gummi | Caoutchouc
+Aluminium | Hliník | Hliník | Aluminium | Aluminium
+Steel | Oceľ | Ocel | Stahl | Acier
+Brass | Mosadz | Mosaz | Messing | Laiton
+Copper | Meď | Měď | Kupfer | Cuivre
+Gold | Zlato | Zlato | Gold | Or
+Glass | Sklo | Sklo | Glas | Verre
+Wood | Drevo | Dřevo | Holz | Bois
+Studio | Štúdio | Studio | Studio | Studio
+White | Biela | Bílá | Weiß | Blanc
+Dark | Tmavá | Tmavá | Dunkel | Sombre
+Sky | Obloha | Obloha | Himmel | Ciel
+Warm | Teplá | Teplá | Warm | Chaud
+None | Žiadne | Žádné | Ohne | Aucun
+Share | Zdieľať | Sdílet | Teilen | Partager
+Overall | Celkové kóty | Celkové kóty | Gesamtmaße | Hors tout
+Arrange | Rozmiestniť | Rozmístit | Anordnen | Disposer
+Share PDF | Zdieľať PDF | Sdílet PDF | PDF teilen | Partager le PDF
+Look | Pohľad | Pohled | Ansehen | Regarder
+Crop | Orezať | Oříznout | Zuschneiden | Recadrer
+Erase | Vymazať | Vymazat | Radieren | Effacer
+Draw | Kresliť | Kreslit | Zeichnen | Dessiner
+Scale | Mierka | Měřítko | Maßstab | Échelle
+Rotate | Otočiť | Otočit | Drehen | Rotation
+To Sketch | Do skice | Do skici | In Skizze | Vers esquisse
+On Plane | Na rovinu | Na rovinu | Auf Ebene | Sur un plan
+Material | Materiál | Materiál | Material | Matériau
+Backdrop | Pozadie | Pozadí | Hintergrund | Arrière-plan
+# toolbars
+Design | Návrh | Návrh | Konstruktion | Conception
+Sketch | Skica | Skica | Skizze | Esquisse
+Assemble | Zostava | Sestava | Zusammenfügen | Assembler
+Features | Prvky | Prvky | Features | Fonctions
+Evaluate | Skúmať | Analýza | Evaluieren | Évaluer
+Assembly | Zostava | Sestava | Baugruppe | Assemblage
+CREATE | VYTVORIŤ | VYTVOŘIT | ERSTELLEN | CRÉER
+MODIFY | UPRAVIŤ | UPRAVIT | ÄNDERN | MODIFIER
+CONSTRUCT | KONŠTRUKCIA | KONSTRUKCE | KONSTRUIEREN | CONSTRUIRE
+PARTS | DIELY | DÍLY | TEILE | PIÈCES
+JOINTS | SPOJE | SPOJE | GELENKE | LIAISONS
+MOTION | POHYB | POHYB | BEWEGUNG | MOUVEMENT
+INSPECT | SKÚMAŤ | ZKOUMAT | PRÜFEN | INSPECTER
+SELECT | VYBRAŤ | VYBRAT | AUSWÄHLEN | SÉLECTIONNER
+SOLID | OBJEM | OBJEM | VOLUMENKÖRPER | SOLIDE
+CONSTRAINTS | VÄZBY | VAZBY | ABHÄNGIGKEITEN | CONTRAINTES
+BOSS | PRIDAŤ | PŘIDAT | AUFSATZ | BOSSAGE
+CUT | ODOBRAŤ | ODEBRAT | SCHNITT | ENLÈVEMENT
+FEATURES | PRVKY | PRVKY | FEATURES | FONCTIONS
+REFERENCE GEOMETRY | REFERENČNÁ GEOMETRIA | REFERENČNÍ GEOMETRIE | REFERENZGEOMETRIE | GÉOMÉTRIE DE RÉFÉRENCE
+BODIES | TELESÁ | TĚLESA | KÖRPER | CORPS
+DIMENSION | KÓTA | KÓTA | BEMASSUNG | COTE
+ENTITIES | ENTITY | ENTITY | ELEMENTE | ENTITÉS
+EDIT | UPRAVIŤ | UPRAVIT | BEARBEITEN | ÉDITER
+RELATIONS | VZŤAHY | VZTAHY | BEZIEHUNGEN | RELATIONS
+OUTPUT | VÝSTUP | VÝSTUP | AUSGABE | SORTIE
+MATES | VÄZBY | VAZBY | VERKNÜPFUNGEN | CONTRAINTES
+MATERIAL | MATERIÁL | MATERIÁL | MATERIAL | MATÉRIAU
+BACKGROUND | POZADIE | POZADÍ | HINTERGRUND | ARRIÈRE-PLAN
+PICTURE | OBRÁZOK | OBRÁZEK | BILD | IMAGE
+ANNOTATE | POPISY | POPISY | BESCHRIFTEN | ANNOTER
+VIEWS | POHĽADY | POHLEDY | ANSICHTEN | VUES
+USE | POUŽIŤ | POUŽÍT | VERWENDEN | UTILISER
+# names of the layout Feature tree
+Extruded Boss/Base | Pridanie vysunutím | Přidání vysunutím | Linear ausgetragener Aufsatz | Bossage/Base extrudé
+Revolved Boss/Base | Pridanie rotáciou | Přidání rotací | Rotierter Aufsatz | Bossage/Base avec révolution
+Swept Boss/Base | Pridanie ťahaním po krivke | Přidání tažením po křivce | Ausgetragener Aufsatz | Bossage/Base balayé
+Lofted Boss/Base | Pridanie spojením profilov | Přidání spojením profilů | Ausgeformter Aufsatz | Bossage/Base lissé
+Linear Pattern | Lineárne pole | Lineární pole | Lineares Muster | Répétition linéaire
+Insert Components | Vložiť komponenty | Vložit součásti | Komponenten einfügen | Insérer des composants
+Equations | Rovnice | Rovnice | Gleichungen | Équations
+Section View | Pohľad v reze | Pohled v řezu | Schnittansicht | Vue en coupe
+Interference Detection | Detekcia kolízií | Detekce přesahů | Interferenzprüfung | Détection des interférences
+Bill of Materials | Kusovník | Kusovník | Stückliste | Nomenclature
+Smart Dimension | Inteligentná kóta | Inteligentní kóta | Intelligente Bemaßung | Cotation intelligente
+Convert Entities | Previesť entity | Převést entity | Elemente übernehmen | Convertir les entités
+Trim Entities | Orezať entity | Oříznout entity | Elemente trimmen | Ajuster les entités
+Offset Entities | Odsadiť entity | Odsadit entity | Offset Elemente | Décaler les entités
+Mirror Entities | Zrkadliť entity | Zrcadlit entity | Elemente spiegeln | Entités symétriques
+Sketch Fillet | Zaoblenie skice | Zaoblení skici | Skizzenverrundung | Congé d'esquisse
+Straight Slot | Rovná drážka | Přímá drážka | Gerades Langloch | Rainure droite
+Exit Sketch | Ukončiť skicu | Ukončit skicu | Skizze beenden | Quitter l'esquisse
+Normal To | Kolmo na | Kolmo k | Normal auf | Normal à
+Zoom to Fit | Zobraziť všetko | Zobrazit vše | In Fenster zoomen | Zoom au mieux
+Move/Copy Bodies | Presunúť/kopírovať telesá | Přesunout/kopírovat těla | Körper verschieben/kopieren | Déplacer/Copier des corps
+New Part | Nový diel | Nový díl | Neues Teil | Nouvelle pièce
+Mate | Väzba | Vazba | Verknüpfung | Contrainte
+As-Built Mate | Väzba na mieste | Vazba na místě | Verknüpfung vor Ort | Contrainte sur place
+Mate Reference | Referencia väzby | Reference vazby | Verknüpfungsreferenz | Référence de contrainte
+Lock Mate | Zamknúť väzbou | Zamknout vazbou | Verknüpfung Sperren | Contrainte Verrouiller
+Mate Controller | Ovládač väzieb | Ovladač vazeb | Verknüpfungssteuerung | Contrôleur de contraintes
+Boss-Extrude | Pridanie vysunutím | Přidání vysunutím | Aufsatz-Linear austragen | Boss.-Extru.
+Smart Dim. | Intel. kóta | Intel. kóta | Int. Bemaßung | Cotation int.
+Move/Copy | Presunúť/kopírovať | Přesunout/kopírovat | Verschieben/Kopieren | Déplacer/Copier
+Mate Ref. | Ref. väzby | Ref. vazby | Verkn.-Ref. | Réf. contr.
+Mate Control | Ovládač väzieb | Ovladač vazeb | Verkn.-Steuerung | Contrôleur
+LPattern | Lineárne pole | Lineární pole | Lineares Muster | Répétition linéaire
+CirPattern | Kruhové pole | Kruhové pole | Kreismuster | Répétition circulaire
+Insert Component | Vložiť komponent | Vložit součást | Komponente einfügen | Insérer un composant
+Body-Move/Copy | Presun/kópia telesa | Přesun/kopie těla | Körper-Verschieben/Kopieren | Corps-Déplacer/Copier
+Sketch Picture | Obrázok skice | Obrázek skici | Skizzenbild | Image d'esquisse
+Cut-Extrude | Odobratie vysunutím | Odebrání vysunutím | Schnitt-Linear austragen | Enlèv. mat.-Extru.
+Cut-Revolve | Odobratie rotáciou | Odebrání rotací | Schnitt-Rotation | Enlèv. mat.-Révol.
+Cut-Sweep | Odobratie ťahaním | Odebrání tažením | Schnitt-Austragung | Enlèv. mat.-Balayage
+Cut-Loft | Odobratie spojením profilov | Odebrání spojením profilů | Schnitt-Ausformung | Enlèv. mat.-Lissage
+Draft | Úkos | Úkos | Formschräge | Dépouille
+Quantity | Počet | Počet | Anzahl | Quantité
+Instances | Inštancie | Instance | Instanzen | Occurrences
+Instances 1 | Inštancie 1 | Instance 1 | Instanzen 1 | Occurrences 1
+Instances 2 | Inštancie 2 | Instance 2 | Instanzen 2 | Occurrences 2
+Depth | Hĺbka | Hloubka | Tiefe | Profondeur
+Depth 2 | Hĺbka 2 | Hloubka 2 | Tiefe 2 | Profondeur 2
+Top§plane | Horná | Horní | Oben | Dessus
+Front§plane | Predná | Přední | Vorne | Face
+Right§plane | Pravá | Pravá | Rechts | Droite
+Add | Pridať | Přidat | Hinzufügen | Ajouter
+Subtract | Odčítať | Odečíst | Subtrahieren | Soustraire
+Common | Prienik | Průnik | Gemeinsam | Commun
+Lock | Zamknúť | Zamknout | Sperren | Verrouiller
+Hinge | Pánt | Pant | Scharnier | Charnière
+End Cond. | Koniec | Konec | Endbeding. | Fin
+Blind | Naslepo | Naslepo | Blind | Borgne
+Through All | Cez všetko | Skrz vše | Durch alles | À travers tout
+Merge Result | Zlúčiť výsledok | Sloučit výsledek | Verschmelzen | Fusionner
+Contours | Kontúry | Kontury | Konturen | Contours
+Axis of Rev. | Os rotácie | Osa rotace | Rotationsachse | Axe de révol.
+Profiles | Profily | Profily | Profile | Profils
+Remove | Odobrať | Odebrat | Entfernen | Supprimer
+Mirror Plane | Rovina zrkadl. | Rovina zrcadl. | Spiegelebene | Plan de sym.
+Main Body | Hlavné teleso | Hlavní tělo | Hauptkörper | Corps princ.
+Trim Tool | Nástroj orezu | Nástroj ořezu | Trimmwerkz. | Outil d'ajust.
+Reference 1 | Referencia 1 | Reference 1 | Referenz 1 | Référence 1
+Reference 2 | Referencia 2 | Reference 2 | Referenz 2 | Référence 2
+Corner | Roh | Roh | Ecke | Coin
+3 Point | 3 body | 3 body | 3 Punkte | 3 points
+Centerpoint | Stred | Střed | Mittelpunkt | Point centre
+Circumscribed | Opísaný | Opsaný | Umkreis | Circonscrit
+Inscribed | Vpísaný | Vepsaný | Inkreis | Inscrit
+# windows of the commands
+Standard, {0} mm | Štandard, {0} mm | Standard, {0} mm | Standard, {0} mm | Standard, {0} mm
+Fine, {0} mm | Jemný, {0} mm | Jemný, {0} mm | Fein, {0} mm | Fin, {0} mm
+Profile | Profil | Profil | Profil | Profil
+Select an area or flat face | Vyberte oblasť alebo rovnú plochu | Vyberte oblast nebo rovnou plochu | Bereich oder ebene Fläche wählen | Choisir une zone ou une face plane
+New Body | Nové teleso | Nové těleso | Neuer Körper | Nouveau corps
+Join | Spojiť | Spojit | Verbinden | Joindre
+Cut | Odrezať | Odříznout | Schneiden | Couper
+Intersect | Prienik | Průnik | Schnittmenge | Intersection
+Bodies | Telesá | Tělesa | Körper | Corps
+Tap a body | Ťuknite na teleso | Klepněte na těleso | Körper antippen | Toucher un corps
+A plane, flat face or line | Rovina, rovná plocha alebo čiara | Rovina, rovná plocha nebo čára | Ebene, ebene Fläche oder Linie | Un plan, une face plane ou une ligne
+A plane or flat face | Rovina alebo rovná plocha | Rovina nebo rovná plocha | Ebene oder ebene Fläche | Un plan ou une face plane
+Operation | Operácia | Operace | Operation | Opération
+Automatic | Automaticky | Automaticky | Automatisch | Automatique
+Standard | Štandard | Standard | Standard | Standard
+Fine | Jemné | Jemné | Fein | Fin
+Number of Turns | Počet závitov | Počet závitů | Anzahl Windungen | Nombre de tours
+Own Pitch | Vlastné stúpanie | Vlastní stoupání | Eigene Steigung | Pas personnel
+Rigid | Pevný | Tuhý | Starr | Rigide
+Revolute | Rotačný | Rotační | Drehbar | Pivot
+Slider | Posuvný | Posuvný | Schieber | Glissière
+Cylindrical | Valcový | Válcový | Zylindrisch | Cylindrique
+Pin-Slot | Čap v drážke | Čep v drážce | Stift-Nut | Rainure et pivot
+Planar | Rovinný | Rovinný | Planar | Plane
+Ball | Guľový | Kulový | Kugel | Rotule
+Slide | Posun | Posun | Schieben | Glisser
+Slide 2 | Posun 2 | Posun 2 | Schieben 2 | Glisser 2
+Tilt X | Náklon X | Náklon X | Neigung X | Inclin. X
+Tilt Y | Náklon Y | Náklon Y | Neigung Y | Inclin. Y
+Slide Way | Smer posunu | Směr posunu | Schubrichtung | Sens gliss.
+Limits | Medze | Meze | Grenzen | Limites
+Set Limits | Nastaviť medze | Nastavit meze | Grenzen setzen | Fixer des limites
+Rotate Min | Otočenie min. | Otočení min. | Drehen min. | Rotation min.
+Rotate Max | Otočenie max. | Otočení max. | Drehen max. | Rotation max.
+Slide Min | Posun min. | Posun min. | Schieben min. | Glisser min.
+Slide Max | Posun max. | Posun max. | Schieben max. | Glisser max.
+Slide 2 Min | Posun 2 min. | Posun 2 min. | Schieben 2 min. | Glisser 2 min.
+Slide 2 Max | Posun 2 max. | Posun 2 max. | Schieben 2 max. | Glisser 2 max.
+Tilt Max | Náklon max. | Náklon max. | Neigung max. | Inclin. max.
+Select a plane or flat face | Vyberte rovinu alebo rovnú plochu | Vyberte rovinu nebo rovnou plochu | Ebene oder ebene Fläche wählen | Choisir un plan ou une face plane
+Extent | Rozsah | Rozsah | Grenzen | Étendue
+Distance | Vzdialenosť | Vzdálenost | Abstand | Distance
+All | Všetko | Vše | Alle | Tout
+Direction | Smer | Směr | Richtung | Direction
+One Side | Jedna strana | Jedna strana | Eine Seite | Un côté
+Two Sides | Dve strany | Dvě strany | Zwei Seiten | Deux côtés
+Symmetric | Symetricky | Symetricky | Symmetrisch | Symétrique
+Side 2 | Strana 2 | Strana 2 | Seite 2 | Côté 2
+Taper Angle | Uhol úkosu | Úhel úkosu | Konuswinkel | Conicité
+Select a line or round face | Vyberte čiaru alebo oblú plochu | Vyberte čáru nebo oblou plochu | Linie oder runde Fläche wählen | Choisir une ligne ou une face ronde
+Angle | Uhol | Úhel | Winkel | Angle
+Path | Dráha | Trasa | Pfad | Trajectoire
+Select lines, arcs or edges | Vyberte čiary, oblúky alebo hrany | Vyberte čáry, oblouky nebo hrany | Linien, Bögen oder Kanten wählen | Choisir des lignes, arcs ou arêtes
+Connected Curves | Spojené krivky | Spojené křivky | Verbundene Kurven | Courbes reliées
+Selected Only | Iba vybrané | Jen vybrané | Nur Auswahl | Sélection seule
+Sections | Prierezy | Průřezy | Querschnitte | Sections
+Select areas or faces in order | Vyberajte oblasti alebo plochy po poradí | Vybírejte oblasti nebo plochy popořadě | Bereiche oder Flächen der Reihe nach wählen | Choisir les zones ou faces dans l'ordre
+Sides | Strany | Strany | Seiten | Côtés
+Smooth | Hladké | Hladké | Glatt | Lisse
+Straight | Rovné | Rovné | Gerade | Droit
+Length | Dĺžka | Délka | Länge | Longueur
+Width | Šírka | Šířka | Breite | Largeur
+Height | Výška | Výška | Höhe | Hauteur
+Edges | Hrany | Hrany | Kanten | Arêtes
+Select edges or faces | Vyberte hrany alebo plochy | Vyberte hrany nebo plochy | Kanten oder Flächen wählen | Choisir des arêtes ou des faces
+Radius | Polomer | Poloměr | Radius | Rayon
+Open Faces | Otvorené pl. | Otevřené pl. | Offene Fl. | Faces ouv.
+Select faces to open | Vyberte plochy, ktoré sa otvoria | Vyberte plochy, které se otevřou | Zu öffnende Flächen wählen | Choisir les faces à ouvrir
+Thickness | Hrúbka | Tloušťka | Dicke | Épaisseur
+X Distance | Posun X | Posun X | Abstand X | Distance X
+Y Distance | Posun Y | Posun Y | Abstand Y | Distance Y
+Z Distance | Posun Z | Posun Z | Abstand Z | Distance Z
+X Angle | Uhol X | Úhel X | Winkel X | Angle X
+Y Angle | Uhol Y | Úhel Y | Winkel Y | Angle Y
+Z Angle | Uhol Z | Úhel Z | Winkel Z | Angle Z
+Result | Výsledok | Výsledek | Ergebnis | Résultat
+Create Copy | Vytvoriť kópiu | Vytvořit kopii | Kopie erstellen | Créer une copie
+Moves | Hýbe sa | Hýbe se | Bewegt | Se déplace
+On the part that moves | Na diele, ktorý sa hýbe | Na dílu, který se hýbe | Am bewegten Teil | Sur la pièce qui bouge
+Goes To | Kam | Kam | Ziel | Va vers
+Where it should go | Kam má ísť | Kam má jít | Wohin es soll | Où elle doit aller
+Position | Poloha | Poloha | Position | Position
+Centers Meet | Stredy k sebe | Středy k sobě | Mitten zusammen | Centres réunis
+Only Touch | Iba dotyk | Jen dotyk | Nur berühren | Contact seul
+Side | Strana | Strana | Seite | Côté
+Facing | K sebe | K sobě | Zueinander | Face à face
+Turned Over | Otočené | Otočené | Umgedreht | Retourné
+Face | Plocha | Plocha | Fläche | Face
+Select a round face | Vyberte oblú plochu | Vyberte oblou plochu | Runde Fläche wählen | Choisir une face ronde
+Size | Veľkosť | Velikost | Größe | Taille
+Pitch | Stúpanie | Stoupání | Steigung | Pas
+Turns | Závity | Závity | Windungen | Tours
+Groove | Drážka | Drážka | Rille | Gorge
+Own Width | Vlastná šírka | Vlastní šířka | Eigene Breite | Largeur perso.
+Right Hand | Pravotočivý | Pravotočivý | Rechtsgängig | À droite
+Left Hand | Ľavotočivý | Levotočivý | Linksgängig | À gauche
+Full Length | Celá dĺžka | Celá délka | Volle Länge | Toute la longueur
+Start | Začiatok | Začátek | Anfang | Début
+First End | Prvý koniec | První konec | Erstes Ende | Première extrémité
+Other End | Druhý koniec | Druhý konec | Anderes Ende | Autre extrémité
+Clearance | Vôľa | Vůle | Spiel | Jeu
+Direction 1 | Smer 1 | Směr 1 | Richtung 1 | Direction 1
+Direction 2 | Smer 2 | Směr 2 | Richtung 2 | Direction 2
+An edge, line or axis | Hrana, čiara alebo os | Hrana, čára nebo osa | Kante, Linie oder Achse | Une arête, une ligne ou un axe
+Beside the first | Kolmo na prvý | Kolmo na první | Quer zur ersten | À côté de la première
+Type | Typ | Typ | Typ | Type
+Spacing | Rozstup | Rozteč | Abstand | Espacement
+Quantity 1 | Počet 1 | Počet 1 | Anzahl 1 | Quantité 1
+Quantity 2 | Počet 2 | Počet 2 | Anzahl 2 | Quantité 2
+Distance 1 | Vzdialenosť 1 | Vzdálenost 1 | Abstand 1 | Distance 1
+Distance 2 | Vzdialenosť 2 | Vzdálenost 2 | Abstand 2 | Distance 2
+A line, axis or round face | Čiara, os alebo oblá plocha | Čára, osa nebo oblá plocha | Linie, Achse oder runde Fläche | Une ligne, un axe ou une face ronde
+Target | Cieľ | Cíl | Zielkörper | Corps cible
+Tap the body to change | Ťuknite na teleso, ktoré sa zmení | Klepněte na těleso, které se změní | Zu ändernden Körper antippen | Toucher le corps à modifier
+Tools | Nástroje | Nástroje | Werkzeuge | Outils
+Tap the other bodies | Ťuknite na ostatné telesá | Klepněte na ostatní tělesa | Andere Körper antippen | Toucher les autres corps
+Keep Tools | Nechať nástroje | Ponechat nástroje | Werkz. behalten | Garder outils
+No | Nie | Ne | Nein | Non
+Yes | Áno | Ano | Ja | Oui
+From | Od | Od | Von | Depuis
+Level, or a plane | Vodorovne, alebo rovina | Vodorovně, nebo rovina | Waagrecht oder eine Ebene | Horizontal, ou un plan
+First | Prvá | První | Erste | Premier
+Second | Druhá | Druhá | Zweite | Second
+A cylinder or cone | Valec alebo kužeľ | Válec nebo kužel | Zylinder oder Kegel | Un cylindre ou un cône
+Axis Along Edge | Os cez hranu | Osa přes hranu | Achse durch Kante | Axe par une arête
+Edge | Hrana | Hrana | Kante | Arête
+An edge, line or round face | Hrana, čiara alebo oblá plocha | Hrana, čára nebo oblá plocha | Kante, Linie oder runde Fläche | Une arête, une ligne ou une face ronde
+Upright Axis | Kolmá os | Kolmá osa | Lotrechte Achse | Axe perpendiculaire
+A flat face or plane | Rovná plocha alebo rovina | Rovná plocha nebo rovina | Ebene Fläche oder Ebene | Une face plane ou un plan
+Canvas | Podklad | Podklad | Leinwand | Canevas
+Opacity | Krytie | Krytí | Deckkraft | Opacité
+Flip | Prevrátiť | Převrátit | Umkehren | Inverser
+Both | Oboje | Obojí | Beide | Les deux
+The joint, on its part | Spoj na svojom diele | Spoj na svém dílu | Das Gelenk, an seinem Teil | La liaison, sur sa pièce
+Stays | Stojí | Stojí | Bleibt | Reste
+On the other part | Na druhom diele | Na druhém dílu | Am anderen Teil | Sur l'autre pièce
+Parts | Diely | Díly | Teile | Pièces
+Tap two or more | Ťuknite na dva alebo viac | Klepněte na dva nebo více | Zwei oder mehr antippen | En toucher deux ou plus
+Tap a part | Ťuknite na diel | Klepněte na díl | Teil antippen | Toucher une pièce
+Place | Miesto | Místo | Ort | Endroit
+A face or an edge | Plocha alebo hrana | Plocha nebo hrana | Fläche oder Kante | Une face ou une arête
+Outwards | Von | Ven | Nach außen | Vers l'extérieur
+Inwards | Dnu | Dovnitř | Nach innen | Vers l'intérieur
+# colours and fonts
+Blue | Modrá | Modrá | Blau | Bleu
+Purple | Fialová | Fialová | Violett | Violet
+Green | Zelená | Zelená | Grün | Vert
+Teal | Modrozelená | Modrozelená | Türkis | Turquoise
+Yellow | Žltá | Žlutá | Gelb | Jaune
+Orange | Oranžová | Oranžová | Orange | Orange
+Red | Červená | Červená | Rot | Rouge
+Pink | Ružová | Růžová | Rosa | Rose
+Black | Čierna | Černá | Schwarz | Noir
+{0} (missing) | {0} (chýba) | {0} (chybí) | {0} (fehlt) | {0} (manquante)
+In the dark style the background has to be darker than the lines | V tmavom štýle musí byť pozadie tmavšie ako čiary | V tmavém stylu musí být pozadí tmavší než čáry | Im dunklen Stil muss der Hintergrund dunkler als die Linien sein | Dans le style sombre, le fond doit être plus sombre que les lignes
+In the light style the background has to be lighter than the lines | Vo svetlom štýle musí byť pozadie svetlejšie ako čiary | Ve světlém stylu musí být pozadí světlejší než čáry | Im hellen Stil muss der Hintergrund heller als die Linien sein | Dans le style clair, le fond doit être plus clair que les lignes
+Lines and text are too close to the background | Čiary a text sú príliš podobné pozadiu | Čáry a text jsou příliš podobné pozadí | Linien und Text sind dem Hintergrund zu ähnlich | Les lignes et le texte sont trop proches du fond
+Selected is too close to the background | Farba vybraného je príliš podobná pozadiu | Barva vybraného je příliš podobná pozadí | Die Auswahl ist dem Hintergrund zu ähnlich | La sélection est trop proche du fond
+Error is too close to the background | Farba chyby je príliš podobná pozadiu | Barva chyby je příliš podobná pozadí | Der Fehler ist dem Hintergrund zu ähnlich | L'erreur est trop proche du fond
+Selected and Error are too close to each other | Farby vybraného a chyby sú si príliš podobné | Barvy vybraného a chyby jsou si příliš podobné | Auswahl und Fehler sind sich zu ähnlich | La sélection et l'erreur sont trop proches
+Selected is too close to lines and text | Farba vybraného je príliš podobná čiaram a textu | Barva vybraného je příliš podobná čárám a textu | Die Auswahl ist Linien und Text zu ähnlich | La sélection est trop proche des lignes et du texte
+Error is too close to lines and text | Farba chyby je príliš podobná čiaram a textu | Barva chyby je příliš podobná čárám a textu | Der Fehler ist Linien und Text zu ähnlich | L'erreur est trop proche des lignes et du texte
+# pen
+hover | priblíženie | přiblížení | Schweben | survol
+button | tlačidlo | tlačítko | Taste | bouton
+eraser | guma | guma | Radierer | gomme
+pressure | prítlak | přítlak | Druck | pression
+tilt | náklon | náklon | Neigung | inclinaison
+tip only | iba hrot | jen hrot | nur Spitze | pointe seule
+Other place | Iné miesto | Jiné místo | Anderer Ort | Autre emplacement
+# the 3D view
+1 item | 1 položka | 1 položka | 1 Element | 1 élément
+{0} items | {0} položka ~ {0} položky ~ {0} položiek | {0} položka ~ {0} položky ~ {0} položek | {0} Element ~ {0} Elemente | {0} élément ~ {0} éléments
+Empty sketch | Prázdna skica | Prázdná skica | Leere Skizze | Esquisse vide
+Fully Defined | Plne určená | Plně určená | Voll definiert | Totalement contrainte
+Fully constrained | Plne určená | Plně určená | Voll bestimmt | Entièrement contrainte
+Under Defined | Neurčená | Podurčená | Unterdefiniert | Sous-contrainte
+Under-constrained: {0} | Voľnosti: {0} | Volnosti: {0} | Unterbestimmt: {0} | Sous-contrainte : {0}
+The font {0} is not on this device. Choose another one, or add it. | Písmo {0} nie je v tomto zariadení. Vyberte iné alebo ho pridajte. | Písmo {0} není v tomto zařízení. Vyberte jiné, nebo ho přidejte. | Die Schrift {0} ist nicht auf diesem Gerät. Wählen Sie eine andere oder fügen Sie sie hinzu. | La police {0} n'est pas sur cet appareil. Choisissez-en une autre, ou ajoutez-la.
+Tap edges of the body | Ťukajte na hrany telesa | Klepejte na hrany tělesa | Kanten des Körpers antippen | Touchez les arêtes du corps
+Nothing selected | Nič nie je vybrané | Nic není vybráno | Nichts ausgewählt | Rien de sélectionné
+Edge {0} | Hrana {0} | Hrana {0} | Kante {0} | Arête {0}
+Area {0} | Oblasť {0} | Oblast {0} | Bereich {0} | Zone {0}
+Curve {0} | Krivka {0} | Křivka {0} | Kurve {0} | Courbe {0}
+Point {0} | Bod {0} | Bod {0} | Punkt {0} | Point {0}
+Plane {0} | Rovina {0} | Rovina {0} | Ebene {0} | Plan {0}
+Face {0} | Plocha {0} | Plocha {0} | Fläche {0} | Face {0}
+1 edge | 1 hrana | 1 hrana | 1 Kante | 1 arête
+1 area | 1 oblasť | 1 oblast | 1 Bereich | 1 zone
+1 curve | 1 krivka | 1 křivka | 1 Kurve | 1 courbe
+1 point | 1 bod | 1 bod | 1 Punkt | 1 point
+1 plane | 1 rovina | 1 rovina | 1 Ebene | 1 plan
+1 face | 1 plocha | 1 plocha | 1 Fläche | 1 face
+{0} edges | {0} hrana ~ {0} hrany ~ {0} hrán | {0} hrana ~ {0} hrany ~ {0} hran | {0} Kante ~ {0} Kanten | {0} arête ~ {0} arêtes
+{0} areas | {0} oblasť ~ {0} oblasti ~ {0} oblastí | {0} oblast ~ {0} oblasti ~ {0} oblastí | {0} Bereich ~ {0} Bereiche | {0} zone ~ {0} zones
+{0} curves | {0} krivka ~ {0} krivky ~ {0} kriviek | {0} křivka ~ {0} křivky ~ {0} křivek | {0} Kurve ~ {0} Kurven | {0} courbe ~ {0} courbes
+{0} points | {0} bod ~ {0} body ~ {0} bodov | {0} bod ~ {0} body ~ {0} bodů | {0} Punkt ~ {0} Punkte | {0} point ~ {0} points
+{0} planes | {0} rovina ~ {0} roviny ~ {0} rovín | {0} rovina ~ {0} roviny ~ {0} rovin | {0} Ebene ~ {0} Ebenen | {0} plan ~ {0} plans
+{0} faces | {0} plocha ~ {0} plochy ~ {0} plôch | {0} plocha ~ {0} plochy ~ {0} ploch | {0} Fläche ~ {0} Flächen | {0} face ~ {0} faces
+3D view | 3D pohľad | 3D pohled | 3D-Ansicht | Vue 3D
+Whole part | Celý diel | Celý díl | Ganzes Teil | Toute la pièce
+1 body | 1 teleso | 1 těleso | 1 Körper | 1 corps
+{0} bodies | {0} teleso ~ {0} telesá ~ {0} telies | {0} těleso ~ {0} tělesa ~ {0} těles | {0} Körper ~ {0} Körper | {0} corps ~ {0} corps
+View cube | Kocka pohľadu | Kostka pohledu | Ansichtswürfel | Cube de vue
+FRONT | SPREDU | ZEPŘEDU | VORNE | AVANT
+BACK | ZOZADU | ZEZADU | HINTEN | ARRIÈRE
+RIGHT | SPRAVA | ZPRAVA | RECHTS | DROITE
+LEFT | ZĽAVA | ZLEVA | LINKS | GAUCHE
+TOP | ZHORA | SHORA | OBEN | DESSUS
+BOTTOM | ZDOLA | ZDOLA | UNTEN | DESSOUS
+Pull {0} | Ťahať: {0} | Táhnout: {0} | Ziehen: {0} | Tirer : {0}
+# messages
+New file | Nový súbor | Nový soubor | Neue Datei | Nouveau fichier
+The part could not be created. | Diel sa nepodarilo vytvoriť. | Díl se nepodařilo vytvořit. | Das Teil konnte nicht erstellt werden. | La pièce n'a pas pu être créée.
+1 step in the timeline cannot be done any more | 1 krok na časovej osi sa už nedá vykonať | 1 krok na časové ose už nejde provést | 1 Schritt der Zeitachse ist nicht mehr möglich | 1 étape de la chronologie n'est plus possible
+{0} steps in the timeline cannot be done any more | {0} krok na časovej osi sa už nedá vykonať ~ {0} kroky na časovej osi sa už nedajú vykonať ~ {0} krokov na časovej osi sa už nedá vykonať | {0} krok na časové ose už nejde provést ~ {0} kroky na časové ose už nejdou provést ~ {0} kroků na časové ose už nejde provést | {0} Schritt der Zeitachse ist nicht mehr möglich ~ {0} Schritte der Zeitachse sind nicht mehr möglich | {0} étape de la chronologie n'est plus possible ~ {0} étapes de la chronologie ne sont plus possibles
+Undone | Vrátené späť | Vráceno zpět | Rückgängig gemacht | Annulé
+Redone | Vykonané znova | Provedeno znovu | Wiederhergestellt | Rétabli
+Showing the empty part | Zobrazený je prázdny diel | Zobrazen je prázdný díl | Das leere Teil wird gezeigt | Affichage de la pièce vide
+Showing {0} | Zobrazené: {0} | Zobrazeno: {0} | Angezeigt: {0} | Affiché : {0}
+Step deleted | Krok odstránený | Krok odstraněn | Schritt gelöscht | Étape supprimée
+Step suppressed | Krok potlačený | Krok potlačen | Schritt unterdrückt | Étape désactivée
+Step is back | Krok je späť | Krok je zpět | Schritt ist wieder da | L'étape est de retour
+The SVG is a sketch now | Zo SVG je teraz skica | Ze SVG je teď skica | Das SVG ist jetzt eine Skizze | Le SVG est maintenant une esquisse
+{0} shown | Zobrazené: {0} | Zobrazeno: {0} | Eingeblendet: {0} | Affiché : {0}
+{0} hidden | Skryté: {0} | Skryto: {0} | Ausgeblendet: {0} | Masqué : {0}
+{0} is empty | Prázdne: {0} | Prázdné: {0} | {0} ist leer | Vide : {0}
+{0} is hidden | Skryté: {0} | Skryté: {0} | {0} ist ausgeblendet | Masqué : {0}
+Nothing of {0} is shown | Nič z „{0}“ nie je zobrazené | Nic z „{0}“ není zobrazeno | Von {0} wird nichts gezeigt | Rien n'est affiché de {0}
+{0} does not take {1} here | {0}: „{1}“ sa tu nedá použiť | {0}: „{1}“ zde nelze použít | {0}: {1} geht hier nicht | {0} : {1} n'est pas accepté ici
+{0} changed | Zmenené: {0} | Změněno: {0} | Geändert: {0} | Modifié : {0}
+Parameters changed | Parametre zmenené | Parametry změněny | Parameter geändert | Paramètres modifiés
+Drawing created | Výkres vytvorený | Výkres vytvořen | Zeichnung erstellt | Mise en plan créée
+The picture has no outlines | Obrázok nemá obrysy | Obrázek nemá obrysy | Das Bild hat keine Umrisse | L'image n'a pas de contours
+This picture cannot be used. | Tento obrázok sa nedá použiť. | Tento obrázek nelze použít. | Dieses Bild kann nicht verwendet werden. | Cette image ne peut pas être utilisée.
+The part does not fit on this screen in its real size. From here it is {0} x {1} mm, and there is room for {2} x {3} mm. | Diel sa v skutočnej veľkosti na túto obrazovku nezmestí. Odtiaľto má {0} x {1} mm a miesta je {2} x {3} mm. | Díl se ve skutečné velikosti na tuto obrazovku nevejde. Odtud má {0} x {1} mm a místa je {2} x {3} mm. | Das Teil passt in echter Größe nicht auf diesen Bildschirm. Von hier aus ist es {0} x {1} mm groß, und Platz ist für {2} x {3} mm. | La pièce ne tient pas sur cet écran en taille réelle. Vue d'ici, elle fait {0} x {1} mm, et il y a de la place pour {2} x {3} mm.
+1 cm of the part is 1 cm on the screen | 1 cm dielu je 1 cm na obrazovke | 1 cm dílu je 1 cm na obrazovce | 1 cm des Teils ist 1 cm auf dem Bildschirm | 1 cm de la pièce fait 1 cm à l'écran
+To be exact, calibrate the screen in Settings, General | Pre presnosť obrazovku skalibrujte v Nastaveniach, Všeobecné | Pro přesnost obrazovku zkalibrujte v Nastavení, Obecné | Für genaue Größe den Bildschirm in Einstellungen, Allgemein kalibrieren | Pour être exact, calibrez l'écran dans Réglages, Général
+Picture saved to {0} | Obrázok uložený do {0} | Obrázek uložen do {0} | Bild gespeichert in {0} | Image enregistrée dans {0}
+Making the picture… | Vytvára sa obrázok… | Vytváří se obrázek… | Bild wird erstellt… | Création de l'image…
+The picture could not be made. | Obrázok sa nepodarilo vytvoriť. | Obrázek se nepodařilo vytvořit. | Das Bild konnte nicht erstellt werden. | L'image n'a pas pu être créée.
+Component added | Komponent pridaný | Komponenta přidána | Komponente hinzugefügt | Composant ajouté
+No joint here can move | Žiadny spoj sa tu nemôže hýbať | Žádný spoj se tu nemůže hýbat | Hier kann sich kein Gelenk bewegen | Aucune liaison ne peut bouger ici
+No joint here can move@tree | Žiadna väzba sa tu nemôže hýbať | Žádná vazba se tu nemůže hýbat | Hier kann sich keine Verknüpfung bewegen | Aucune contrainte ne peut bouger ici
+{0} moved | Presunuté: {0} | Přesunuto: {0} | Verschoben: {0} | Déplacé : {0}
+Motion link removed | Prepojenie pohybu zrušené | Propojení pohybu zrušeno | Bewegungsverknüpfung entfernt | Lien de mouvement supprimé
+Joints linked | Spoje prepojené | Spoje propojeny | Gelenke gekoppelt | Liaisons reliées
+Joints linked@tree | Väzby prepojené | Vazby propojeny | Verknüpfungen gekoppelt | Contraintes reliées
+A section needs a flat face or a plane | Rez potrebuje rovnú plochu alebo rovinu | Řez potřebuje rovnou plochu nebo rovinu | Ein Schnitt braucht eine ebene Fläche oder eine Ebene | Une section demande une face plane ou un plan
+{0} cannot be used | Nedá sa použiť: {0} | Nelze použít: {0} | {0} kann nicht verwendet werden | Inutilisable : {0}
+Draw with the tools above, then {0} | Kreslite nástrojmi hore, potom {0} | Kreslete nástroji nahoře, potom {0} | Mit den Werkzeugen oben zeichnen, dann {0} | Dessinez avec les outils du haut, puis {0}
+Editing {0} | Upravuje sa: {0} | Upravuje se: {0} | In Bearbeitung: {0} | Modification : {0}
+The empty sketch was left out | Prázdna skica sa vynechala | Prázdná skica se vynechala | Die leere Skizze wurde weggelassen | L'esquisse vide a été laissée de côté
+Sketch unchanged | Skica bez zmeny | Skica beze změny | Skizze unverändert | Esquisse inchangée
+Sketch changed | Skica zmenená | Skica změněna | Skizze geändert | Esquisse modifiée
+This folder cannot be used. Choose another one. | Tento priečinok sa nedá použiť. Vyberte iný. | Tuto složku nelze použít. Vyberte jinou. | Dieser Ordner kann nicht verwendet werden. Wählen Sie einen anderen. | Ce dossier ne peut pas être utilisé. Choisissez-en un autre.
+Android does not allow a file with this name here. Try another name, or Other Place. | Android tu súbor s týmto názvom nepovolí. Skúste iný názov alebo Iné miesto. | Android tu soubor s tímto názvem nepovolí. Zkuste jiný název, nebo Jiné místo. | Android erlaubt hier keine Datei mit diesem Namen. Versuchen Sie einen anderen Namen oder Anderer Ort. | Android n'autorise pas ce nom de fichier ici. Essayez un autre nom, ou Autre emplacement.
+The texts of this SVG were left out. Turn them into paths to draw them too. | Texty z tohto SVG sa vynechali. Ak ich chcete nakresliť, premeňte ich na krivky. | Texty z tohoto SVG se vynechaly. Chcete-li je nakreslit, převeďte je na křivky. | Die Texte dieses SVG wurden weggelassen. Wandeln Sie sie in Pfade um, damit sie gezeichnet werden. | Les textes de ce SVG ont été laissés de côté. Convertissez-les en tracés pour les dessiner aussi.
+Opening {0}… | Otvára sa {0}… | Otevírá se {0}… | {0} wird geöffnet… | Ouverture de {0}…
+Opened {0} | Otvorené: {0} | Otevřeno: {0} | Geöffnet: {0} | Ouvert : {0}
+Opened {0}: {1} | Otvorené: {0}, {1} | Otevřeno: {0}, {1} | Geöffnet: {0}, {1} | Ouvert : {0}, {1}
+{0} can be viewed, rendered and exported, but not edited. {1} | {0} sa dá prezerať, renderovať a exportovať, ale nie upravovať. {1} | {0} lze prohlížet, renderovat a exportovat, ale ne upravovat. {1} | {0} kann angesehen, gerendert und exportiert, aber nicht bearbeitet werden. {1} | {0} peut être affiché, rendu et exporté, mais pas modifié. {1}
+Reading {0}… | Číta sa {0}… | Čte se {0}… | {0} wird gelesen… | Lecture de {0}…
+Autosave failed, use Save | Automatické uloženie zlyhalo, použite Uložiť | Automatické uložení selhalo, použijte Uložit | Automatisches Speichern fehlgeschlagen, bitte Speichern verwenden | Échec de l'enregistrement automatique, utilisez Enregistrer
+The file could not be saved. Your part is still open. | Súbor sa nepodarilo uložiť. Diel zostáva otvorený. | Soubor se nepodařilo uložit. Díl zůstává otevřený. | Die Datei konnte nicht gespeichert werden. Ihr Teil ist noch offen. | Le fichier n'a pas pu être enregistré. Votre pièce est toujours ouverte.
+Saved automatically | Automaticky uložené | Automaticky uloženo | Automatisch gespeichert | Enregistré automatiquement
+Saved | Uložené | Uloženo | Gespeichert | Enregistré
+Saved, but the timeline is too large for a file | Uložené, ale časová os je pre súbor príliš veľká | Uloženo, ale časová osa je pro soubor příliš velká | Gespeichert, aber die Zeitachse ist zu groß für eine Datei | Enregistré, mais la chronologie est trop grande pour un fichier
+{0} exported | Exportované: {0} | Exportováno: {0} | Exportiert: {0} | Exporté : {0}
+The {0} file could not be written. | Súbor {0} sa nepodarilo zapísať. | Soubor {0} se nepodařilo zapsat. | Die Datei {0} konnte nicht geschrieben werden. | Le fichier {0} n'a pas pu être écrit.
+{0} could not be reopened from the backup. | {0} sa nepodarilo znova otvoriť zo zálohy. | {0} se nepodařilo znovu otevřít ze zálohy. | {0} konnte aus der Sicherung nicht wieder geöffnet werden. | {0} n'a pas pu être rouvert depuis la sauvegarde.
+Start with Create Sketch or Box | Začnite cez Vytvoriť skicu alebo Kváder | Začněte přes Vytvořit skicu nebo Kvádr | Beginnen Sie mit Skizze erstellen oder Quader | Commencez par Créer une esquisse ou Boîte
+Start with Create Sketch or Box@tree | Začnite cez Skica alebo Kváder | Začněte přes Skica nebo Kvádr | Beginnen Sie mit Skizze oder Quader | Commencez par Esquisse ou Boîte
+# windows of Assemble
+Working… | Pracuje sa… | Pracuje se… | In Arbeit… | En cours…
+{0} position | Poloha: {0} | Poloha: {0} | Position: {0} | Position : {0}
+Stopped where parts of a contact set touch. | Zastavené tam, kde sa diely kontaktnej sady dotkli. | Zastaveno tam, kde se díly kontaktní sady dotkly. | Angehalten, wo sich Teile eines Kontaktsatzes berühren. | Arrêt là où les pièces d'un jeu de contacts se touchent.
+Its first motion follows {0}. Drive that joint to move both. | Jeho prvý pohyb sa riadi podľa: {0}. Hýbte tým spojom a pohnú sa oba. | Jeho první pohyb se řídí podle: {0}. Hýbejte tím spojem a pohnou se oba. | Die erste Bewegung folgt {0}. Bewegen Sie jenes Gelenk, um beide zu bewegen. | Son premier mouvement suit {0}. Entraînez cette liaison pour bouger les deux.
+Its first motion follows {0}. Drive that joint to move both.@tree | Jej prvý pohyb sa riadi podľa: {0}. Hýbte tou väzbou a pohnú sa obe. | Její první pohyb se řídí podle: {0}. Hýbejte tou vazbou a pohnou se obě. | Die erste Bewegung folgt {0}. Bewegen Sie jene Verknüpfung, um beide zu bewegen. | Son premier mouvement suit {0}. Entraînez cette contrainte pour bouger les deux.
+Pull a slider. OK keeps the new place, Cancel puts everything back. | Potiahnite posuvník. OK ponechá nové miesto, Zrušiť všetko vráti. | Táhněte posuvník. OK ponechá nové místo, Zrušit vše vrátí. | Ziehen Sie einen Regler. OK behält den neuen Ort, Abbrechen stellt alles zurück. | Tirez un curseur. OK garde la nouvelle place, Annuler remet tout en place.
+Cancel | Zrušiť | Zrušit | Abbrechen | Annuler
+Joint 1 | Spoj 1 | Spoj 1 | Gelenk 1 | Liaison 1
+Joint 2 | Spoj 2 | Spoj 2 | Gelenk 2 | Liaison 2
+Joint 1@tree | Väzba 1 | Vazba 1 | Verknüpfung 1 | Contrainte 1
+Joint 2@tree | Väzba 2 | Vazba 2 | Verknüpfung 2 | Contrainte 2
+Turns by | Otočí sa o | Otočí se o | Dreht um | Tourne de
+Goes by | Posunie sa o | Posune se o | Schiebt um | Avance de
+These two are linked. OK changes how far they go. | Tieto dva sú prepojené. OK zmení, ako ďaleko idú. | Tyto dva jsou propojeny. OK změní, jak daleko jdou. | Diese beiden sind gekoppelt. OK ändert, wie weit sie gehen. | Ces deux-là sont reliées. OK change leur course.
+While one joint moves by the first number, the other one does by the second. A minus turns the direction. The later joint follows the earlier one. | Kým sa jeden spoj pohne o prvé číslo, druhý sa pohne o druhé. Mínus otočí smer. Neskorší spoj ide podľa skoršieho. | Zatímco se jeden spoj pohne o první číslo, druhý se pohne o druhé. Mínus otočí směr. Pozdější spoj jde podle dřívějšího. | Bewegt sich ein Gelenk um die erste Zahl, bewegt sich das andere um die zweite. Ein Minus kehrt die Richtung um. Das spätere Gelenk folgt dem früheren. | Quand une liaison bouge du premier nombre, l'autre bouge du second. Un moins inverse le sens. La liaison la plus récente suit l'autre.
+While one joint moves by the first number, the other one does by the second. A minus turns the direction. The later joint follows the earlier one.@tree | Kým sa jedna väzba pohne o prvé číslo, druhá sa pohne o druhé. Mínus otočí smer. Neskoršia väzba ide podľa skoršej. | Zatímco se jedna vazba pohne o první číslo, druhá se pohne o druhé. Mínus otočí směr. Pozdější vazba jde podle dřívější. | Bewegt sich eine Verknüpfung um die erste Zahl, bewegt sich die andere um die zweite. Ein Minus kehrt die Richtung um. Die spätere Verknüpfung folgt der früheren. | Quand une contrainte bouge du premier nombre, l'autre bouge du second. Un moins inverse le sens. La contrainte la plus récente suit l'autre.
+Unlink | Zrušiť prepojenie | Zrušit propojení | Entkoppeln | Délier
+{0} and {1} | {0} a {1} | {0} a {1} | {0} und {1} | {0} et {1}
+No parts are in each other. | Žiadne diely nezasahujú do seba. | Žádné díly do sebe nezasahují. | Keine Teile überschneiden sich. | Aucune pièce n'en traverse une autre.
+What these parts have in common is marked in the view. | To, čo majú diely spoločné, je v pohľade vyznačené. | To, co mají díly společné, je v pohledu vyznačeno. | Was diese Teile gemeinsam haben, ist in der Ansicht markiert. | Ce que ces pièces ont en commun est marqué dans la vue.
+Close | Zavrieť | Zavřít | Schließen | Fermer
+Part | Diel | Díl | Teil | Pièce
+Nothing is shown. | Nič nie je zobrazené. | Nic není zobrazeno. | Nichts wird angezeigt. | Rien n'est affiché.
+Equal parts are counted together. Hidden ones are left out. | Rovnaké diely sa počítajú spolu. Skryté sa vynechajú. | Stejné díly se počítají dohromady. Skryté se vynechají. | Gleiche Teile werden zusammengezählt. Ausgeblendete fehlen. | Les pièces identiques sont comptées ensemble. Celles masquées sont ignorées.
+Save CSV… | Uložiť CSV… | Uložit CSV… | CSV speichern… | Enregistrer en CSV…
+Distance of the parts | Vzdialenosť dielov | Vzdálenost dílů | Abstand der Teile | Distance des pièces
+Only for looking, the parts stay where they are. A component goes as a whole. | Iba na pozeranie, diely zostávajú na mieste. Komponent sa hýbe ako celok. | Jen na dívání, díly zůstávají na místě. Komponenta se hýbe jako celek. | Nur zum Ansehen, die Teile bleiben, wo sie sind. Eine Komponente geht als Ganzes. | Pour regarder seulement, les pièces restent en place. Un composant bouge d'un bloc.
+# browser
+SOLID BODIES | OBJEMOVÉ TELESÁ | OBJEMOVÁ TĚLA | VOLUMENKÖRPER | CORPS VOLUMIQUES
+BROWSER | PREHLIADAČ | PROHLÍŽEČ | BROWSER | NAVIGATEUR
+{0} list | Zoznam: {0} | Seznam: {0} | Liste: {0} | Liste : {0}
+FEATURES list | Zoznam prvkov | Seznam prvků | Liste der Features | Liste des fonctions
+BODIES list | Zoznam telies | Seznam těles | Liste der Körper | Liste des corps
+PROPERTIES | VLASTNOSTI | VLASTNOSTI | EIGENSCHAFTEN | PROPRIÉTÉS
+{0} tab | Karta {0} | Karta {0} | Register {0} | Onglet {0}
+Reference Geometry | Referenčná geometria | Referenční geometrie | Referenzgeometrie | Géométrie de référence
+New folder or component | Nový priečinok alebo komponent | Nová složka nebo komponenta | Neuer Ordner oder neue Komponente | Nouveau dossier ou composant
+New Folder | Nový priečinok | Nová složka | Neuer Ordner | Nouveau dossier
+Folder added | Priečinok pridaný | Složka přidána | Ordner hinzugefügt | Dossier ajouté
+Mesh1 | Sieť1 | Síť1 | Netz1 | Maillage1
+Make a folder first, with the button above | Najprv vytvorte priečinok tlačidlom hore | Nejdřív vytvořte složku tlačítkem nahoře | Erstellen Sie zuerst einen Ordner mit der Taste oben | Créez d'abord un dossier avec le bouton du haut
+{0} moved to the top | {0}: presunuté navrch | {0}: přesunuto nahoru | {0} nach oben verschoben | {0} : déplacé en haut
+{0} moved to {1} | {0}: presunuté do {1} | {0}: přesunuto do {1} | {0} nach {1} verschoben | {0} : déplacé dans {1}
+Renamed | Premenované | Přejmenováno | Umbenannt | Renommé
+Fold {0} | Zbaliť: {0} | Sbalit: {0} | Einklappen: {0} | Replier : {0}
+Show or hide {0} | Zobraziť alebo skryť: {0} | Zobrazit nebo skrýt: {0} | Ein- oder ausblenden: {0} | Afficher ou masquer : {0}
+Top of the browser | Navrch prehliadača | Nahoru v prohlížeči | Ganz oben im Browser | Haut du navigateur
+Moved | Presunuté | Přesunuto | Verschoben | Déplacé
+Moved to {0} | Presunuté do {0} | Přesunuto do {0} | Verschoben nach {0} | Déplacé dans {0}
+Rename… | Premenovať… | Přejmenovat… | Umbenennen… | Renommer…
+Move to… | Presunúť do… | Přesunout do… | Verschieben nach… | Déplacer vers…
+Edit… | Upraviť… | Upravit… | Bearbeiten… | Modifier…
+Edit SVG… | Upraviť SVG… | Upravit SVG… | SVG bearbeiten… | Modifier le SVG…
+Turn into Sketch | Zmeniť na skicu | Změnit na skicu | In Skizze umwandeln | Convertir en esquisse
+Edit Sketch | Upraviť skicu | Upravit skicu | Skizze bearbeiten | Modifier l'esquisse
+Remove, Keep What Is Inside | Odstrániť, obsah nechať | Odstranit, obsah nechat | Entfernen, Inhalt behalten | Supprimer, garder le contenu
+{0} removed | Odstránené: {0} | Odstraněno: {0} | Entfernt: {0} | Supprimé : {0}
+Rename {0} | Premenovať: {0} | Přejmenovat: {0} | Umbenennen: {0} | Renommer : {0}
+New name | Nový názov | Nový název | Neuer Name | Nouveau nom
+Name | Názov | Název | Name | Nom
+# calibration
+Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Real Size can show a part as large as it is. | Priložte k obrazovke pravítko alebo platobnú kartu hranou na 0. Ťahajte stupnicu, kým nesedí, alebo použite - a +. Skutočná veľkosť potom ukáže diel taký veľký, aký je. | Přiložte k obrazovce pravítko nebo platební kartu hranou na 0. Táhněte stupnici, dokud nesedí, nebo použijte - a +. Skutečná velikost pak ukáže díl tak velký, jaký je. | Halten Sie ein Lineal oder eine Bankkarte mit der Kante bei 0 an den Bildschirm. Ziehen Sie die Skala, bis sie passt, oder nutzen Sie - und +. Dann zeigt Echte Größe ein Teil so groß, wie es ist. | Posez une règle ou une carte bancaire sur l'écran, le bord à 0. Tirez l'échelle jusqu'à ce qu'elle corresponde, ou utilisez - et +. Taille réelle montre alors une pièce à sa vraie grandeur.
+Scale of the screen | Stupnica obrazovky | Stupnice obrazovky | Skala des Bildschirms | Échelle de l'écran
+long side of a card | dlhá strana karty | dlouhá strana karty | lange Seite einer Karte | grand côté d'une carte
+short side of a card | krátka strana karty | krátká strana karty | kurze Seite einer Karte | petit côté d'une carte
+Calibrated | Skalibrované | Zkalibrováno | Kalibriert | Calibré
+Not calibrated yet | Ešte neskalibrované | Ještě nezkalibrováno | Noch nicht kalibriert | Pas encore calibré
+Shorter scale | Kratšia stupnica | Kratší stupnice | Kürzere Skala | Échelle plus courte
+Longer scale | Dlhšia stupnica | Delší stupnice | Längere Skala | Échelle plus longue
+Reset | Obnoviť | Obnovit | Zurücksetzen | Réinitialiser
+# window of a command
+SKETCH | SKICA | SKICA | SKIZZE | ESQUISSE
+CREATE SKETCH | VYTVORIŤ SKICU | VYTVOŘIT SKICU | SKIZZE ERSTELLEN | CRÉER UNE ESQUISSE
+EDIT {0} | ÚPRAVA: {0} | ÚPRAVA: {0} | BEARBEITEN: {0} | MODIFIER : {0}
+Set the offset first when the sketch should lie above the plane. | Ak má byť skica nad rovinou, najprv nastavte odsadenie. | Má-li být skica nad rovinou, nejdřív nastavte odsazení. | Stellen Sie zuerst den Versatz ein, wenn die Skizze über der Ebene liegen soll. | Réglez d'abord le décalage si l'esquisse doit être au-dessus du plan.
+Pull an arrow or enter the distances. A face stands for its whole body. | Potiahnite šípku alebo zadajte vzdialenosti. Plocha zastupuje celé teleso. | Táhněte šipku nebo zadejte vzdálenosti. Plocha zastupuje celé těleso. | Ziehen Sie einen Pfeil oder geben Sie die Abstände ein. Eine Fläche steht für ihren ganzen Körper. | Tirez une flèche ou entrez les distances. Une face vaut pour tout son corps.
+Pull the arrows or enter the numbers. The browser keeps it as an SVG, so all this can be changed later. | Potiahnite šípky alebo zadajte čísla. V prehliadači zostáva ako SVG, takže sa to dá neskôr zmeniť. | Táhněte šipky nebo zadejte čísla. V prohlížeči zůstává jako SVG, takže to lze později změnit. | Ziehen Sie die Pfeile oder geben Sie die Zahlen ein. Im Browser bleibt es ein SVG, alles lässt sich später ändern. | Tirez les flèches ou entrez les nombres. Le navigateur le garde comme SVG, tout peut donc être changé plus tard.
+Pull an arrow, or press OK and use Joint or Align to put it in its place. | Potiahnite šípku, alebo stlačte OK a na miesto ju dajte cez Spoj či Zarovnať. | Táhněte šipku, nebo stiskněte OK a na místo ji dejte přes Spoj či Zarovnat. | Ziehen Sie einen Pfeil, oder drücken Sie OK und bringen Sie es mit Gelenk oder Ausrichten an seinen Platz. | Tirez une flèche, ou touchez OK et placez-la avec Liaison ou Aligner.
+Pull an arrow, or press OK and use Joint or Align to put it in its place.@tree | Potiahnite šípku, alebo stlačte OK a na miesto ju dajte cez Väzba či Zarovnať. | Táhněte šipku, nebo stiskněte OK a na místo ji dejte přes Vazba či Zarovnat. | Ziehen Sie einen Pfeil, oder drücken Sie OK und bringen Sie es mit Verknüpfung oder Ausrichten an seinen Platz. | Tirez une flèche, ou touchez OK et placez-la avec Contrainte ou Aligner.
+Flat faces go against each other, round faces and edges into one line. A component moves as a whole. | Rovné plochy idú proti sebe, oblé plochy a hrany do jednej osi. Komponent sa hýbe ako celok. | Rovné plochy jdou proti sobě, oblé plochy a hrany do jedné osy. Komponenta se hýbe jako celek. | Ebene Flächen kommen gegeneinander, runde Flächen und Kanten in eine Linie. Eine Komponente bewegt sich als Ganzes. | Les faces planes se font face, les faces et arêtes rondes s'alignent. Un composant bouge d'un bloc.
+Direction 2 is square to the first one unless you select another. | Smer 2 je kolmý na prvý, kým nevyberiete iný. | Směr 2 je kolmý na první, dokud nevyberete jiný. | Richtung 2 steht senkrecht zur ersten, solange Sie keine andere wählen. | La direction 2 est perpendiculaire à la première, sauf si vous en choisissez une autre.
+A line of a sketch cuts straight through, upright on its sketch. | Čiara skice reže rovno cez, kolmo na svoju skicu. | Čára skici řeže rovně skrz, kolmo na svou skicu. | Eine Linie einer Skizze schneidet gerade durch, senkrecht zu ihrer Skizze. | Une ligne d'esquisse coupe tout droit, perpendiculairement à son esquisse.
+The width of the groove in the bolt, at the top; it gets as deep as fits it. The same numbers in a hole make the nut for it. | Šírka drážky v skrutke pri povrchu, hĺbka sa prispôsobí. Rovnaké čísla v diere urobia k nej maticu. | Šířka drážky ve šroubu u povrchu, hloubka se přizpůsobí. Stejná čísla v díře udělají k němu matici. | Die Breite der Rille in der Schraube, oben gemessen; die Tiefe ergibt sich daraus. Dieselben Zahlen in einem Loch ergeben die Mutter dazu. | La largeur de la gorge de la vis, en haut ; la profondeur s'y adapte. Les mêmes nombres dans un trou donnent l'écrou.
+Standard fits ordinary bolts and nuts. For printing use a clearance of 0.1 to 0.2 mm. | Štandard sedí na bežné skrutky a matice. Na tlač použite vôľu 0,1 až 0,2 mm. | Standard sedí na běžné šrouby a matice. Pro tisk použijte vůli 0,1 až 0,2 mm. | Standard passt zu üblichen Schrauben und Muttern. Für den Druck ein Spiel von 0,1 bis 0,2 mm nehmen. | Standard convient aux vis et écrous courants. Pour l'impression, prenez un jeu de 0,1 à 0,2 mm.
+Choose a plane, then pull the arrows or enter the numbers. The picture is only for looking and drawing after it. | Vyberte rovinu, potom potiahnite šípky alebo zadajte čísla. Obrázok je iba na pozeranie a prekresľovanie. | Vyberte rovinu, potom táhněte šipky nebo zadejte čísla. Obrázek je jen na dívání a překreslování. | Wählen Sie eine Ebene, dann ziehen Sie die Pfeile oder geben die Zahlen ein. Das Bild dient nur zum Ansehen und Nachzeichnen. | Choisissez un plan, puis tirez les flèches ou entrez les nombres. L'image sert seulement à regarder et à redessiner.
+Pull the arrow or enter the distance. | Potiahnite šípku alebo zadajte vzdialenosť. | Táhněte šipku nebo zadejte vzdálenost. | Ziehen Sie den Pfeil oder geben Sie den Abstand ein. | Tirez la flèche ou entrez la distance.
+The angle is measured from level, or from the plane that you select. | Uhol sa meria od vodorovnej roviny alebo od tej, ktorú vyberiete. | Úhel se měří od vodorovné roviny, nebo od té, kterou vyberete. | Der Winkel wird von der Waagrechten gemessen oder von der gewählten Ebene. | L'angle est mesuré depuis l'horizontale, ou depuis le plan choisi.
+Halfway between two parallel planes, or between two sides of a corner. | V strede medzi dvoma rovnobežnými rovinami alebo medzi dvoma stranami rohu. | Uprostřed mezi dvěma rovnoběžnými rovinami, nebo mezi dvěma stranami rohu. | In der Mitte zwischen zwei parallelen Ebenen oder zwischen zwei Seiten einer Ecke. | À mi-chemin entre deux plans parallèles, ou entre les deux côtés d'un coin.
+The angle turns the plane around the cylinder. | Uhol otáča rovinu okolo valca. | Úhel otáčí rovinu kolem válce. | Der Winkel dreht die Ebene um den Zylinder. | L'angle fait tourner le plan autour du cylindre.
+A round face or a circle gives the axis through its center. | Oblá plocha alebo kružnica dá os cez svoj stred. | Oblá plocha nebo kružnice dá osu skrz svůj střed. | Eine runde Fläche oder ein Kreis gibt die Achse durch die Mitte. | Une face ronde ou un cercle donne l'axe par son centre.
+The line where both planes meet. | Priamka, v ktorej sa obe roviny pretínajú. | Přímka, ve které se obě roviny protínají. | Die Linie, in der sich beide Ebenen treffen. | La ligne où les deux plans se croisent.
+It stands on the middle of the face. | Stojí v strede plochy. | Stojí ve středu plochy. | Sie steht auf der Mitte der Fläche. | Il se dresse au milieu de la face.
+Both places meet, and the part can move there as the type allows. What is joined to it goes along. | Obe miesta sa spoja a diel sa tam hýbe tak, ako to typ dovolí. Čo je k nemu pripojené, ide s ním. | Obě místa se spojí a díl se tam hýbe tak, jak typ dovolí. Co je k němu připojeno, jde s ním. | Beide Orte kommen zusammen, und das Teil bewegt sich dort, wie der Typ es erlaubt. Was daran hängt, geht mit. | Les deux endroits se rejoignent, et la pièce y bouge selon le type. Ce qui lui est relié la suit.
+The parts stay where they are. The first place is the center of the motion. | Diely zostanú, kde sú. Prvé miesto je stred pohybu. | Díly zůstanou, kde jsou. První místo je střed pohybu. | Die Teile bleiben, wo sie sind. Der erste Ort ist die Mitte der Bewegung. | Les pièces restent où elles sont. Le premier endroit est le centre du mouvement.
+These parts keep their places to each other. When the first one moves, the others follow. | Tieto diely držia vzájomnú polohu. Keď sa pohne prvý, ostatné idú s ním. | Tyto díly drží vzájemnou polohu. Když se pohne první, ostatní jdou s ním. | Diese Teile behalten ihre Lage zueinander. Bewegt sich das erste, folgen die anderen. | Ces pièces gardent leur place entre elles. Quand la première bouge, les autres suivent.
+A grounded part stays where it is: no joint, Align or Move takes it away. | Ukotvený diel zostáva na mieste: nepohne ním spoj, Zarovnať ani Presunúť. | Ukotvený díl zůstává na místě: nepohne jím spoj, Zarovnat ani Přesunout. | Ein fixiertes Teil bleibt, wo es ist: Kein Gelenk, Ausrichten oder Verschieben bewegt es. | Une pièce bloquée reste en place : ni liaison, ni Aligner, ni Déplacer ne la bouge.
+A grounded part stays where it is: no joint, Align or Move takes it away.@tree | Zafixovaný diel zostáva na mieste: nepohne ním väzba, Zarovnať ani Presunúť. | Zafixovaný díl zůstává na místě: nepohne jím vazba, Zarovnat ani Přesunout. | Ein fixiertes Teil bleibt, wo es ist: Keine Verknüpfung, Ausrichten oder Verschieben bewegt es. | Une pièce fixée reste en place : ni contrainte, ni Aligner, ni Déplacer ne la bouge.
+When a joint is driven, these parts stop where they touch. | Keď sa spojom hýbe, tieto diely zastanú tam, kde sa dotknú. | Když se spojem hýbe, tyto díly se zastaví tam, kde se dotknou. | Wird ein Gelenk bewegt, halten diese Teile an, wo sie sich berühren. | Quand on entraîne une liaison, ces pièces s'arrêtent où elles se touchent.
+When a joint is driven, these parts stop where they touch.@tree | Keď sa väzbou hýbe, tieto diely zastanú tam, kde sa dotknú. | Když se vazbou hýbe, tyto díly se zastaví tam, kde se dotknou. | Wird eine Verknüpfung bewegt, halten diese Teile an, wo sie sich berühren. | Quand on entraîne une contrainte, ces pièces s'arrêtent où elles se touchent.
+A place for joints that is not in the middle of a face. It goes with its part. | Miesto pre spoje, ktoré nie je v strede plochy. Hýbe sa so svojím dielom. | Místo pro spoje, které není ve středu plochy. Hýbe se se svým dílem. | Ein Ort für Gelenke, der nicht in der Mitte einer Fläche liegt. Er geht mit seinem Teil mit. | Un endroit pour des liaisons, ailleurs qu'au milieu d'une face. Il suit sa pièce.
+A place for joints that is not in the middle of a face. It goes with its part.@tree | Miesto pre väzby, ktoré nie je v strede plochy. Hýbe sa so svojím dielom. | Místo pro vazby, které není ve středu plochy. Hýbe se se svým dílem. | Ein Ort für Verknüpfungen, der nicht in der Mitte einer Fläche liegt. Er geht mit seinem Teil mit. | Un endroit pour des contraintes, ailleurs qu'au milieu d'une face. Il suit sa pièce.
+Tap the sections one after the other. | Ťukajte na prierezy jeden po druhom. | Klepejte na průřezy jeden po druhém. | Tippen Sie die Querschnitte nacheinander an. | Touchez les sections l'une après l'autre.
+Hold a finger on the screen to select more. | Ak chcete vybrať viac, držte prst na obrazovke. | Chcete-li vybrat víc, držte prst na obrazovce. | Halten Sie einen Finger auf dem Bildschirm, um mehr zu wählen. | Gardez un doigt sur l'écran pour en choisir plusieurs.
+Looking for the largest value… | Hľadá sa najväčšia hodnota… | Hledá se největší hodnota… | Größter Wert wird gesucht… | Recherche de la plus grande valeur…
+Use the largest: {0} | Použiť najväčšiu: {0} | Použít největší: {0} | Größten Wert nehmen: {0} | Prendre la plus grande : {0}
+Put the window back | Vrátiť okno na miesto | Vrátit okno na místo | Fenster zurücksetzen | Remettre la fenêtre en place
+{0} axis | Os {0} | Osa {0} | Achse {0} | Axe {0}
+{0} plane | Rovina {0} | Rovina {0} | Ebene {0} | Plan {0}
+{0} selected, {1} missing | Vybrané: {0}, chýba: {1} | Vybráno: {0}, chybí: {1} | {0} gewählt, {1} fehlen | {0} choisis, {1} manquants
+Flip {0} | Prevrátiť: {0} | Převrátit: {0} | Umkehren: {0} | Inverser : {0}
+Smaller {0} | Menšie: {0} | Menší: {0} | Kleiner: {0} | Plus petit : {0}
+Larger {0} | Väčšie: {0} | Větší: {0} | Größer: {0} | Plus grand : {0}
+{0} value | Hodnota: {0} | Hodnota: {0} | Wert: {0} | Valeur : {0}
+Expression for {0} | Výraz: {0} | Výraz: {0} | Ausdruck: {0} | Expression : {0}
+Use the keyboard | Použiť klávesnicu | Použít klávesnici | Tastatur verwenden | Utiliser le clavier
+# drawing
+Tap an edge or circle | Ťuknite na hranu alebo kružnicu | Klepněte na hranu nebo kružnici | Kante oder Kreis antippen | Touchez une arête ou un cercle
+Tap a free place for the number, or a second edge | Ťuknite na voľné miesto pre číslo alebo na druhú hranu | Klepněte na volné místo pro číslo, nebo na druhou hranu | Freie Stelle für die Zahl oder eine zweite Kante antippen | Touchez un endroit libre pour le nombre, ou une seconde arête
+Tap a free place for the number | Ťuknite na voľné miesto pre číslo | Klepněte na volné místo pro číslo | Freie Stelle für die Zahl antippen | Touchez un endroit libre pour le nombre
+Zoom in | Priblížiť | Přiblížit | Vergrößern | Zoom avant
+Zoom out | Oddialiť | Oddálit | Verkleinern | Zoom arrière
+Paper | Papier | Papír | Papier | Papier
+Letter | Letter | Letter | Letter | Letter
+Landscape | Na šírku | Na šířku | Querformat | Paysage
+Portrait | Na výšku | Na výšku | Hochformat | Portrait
+Projection | Premietanie | Promítání | Projektion | Projection
+First Angle | Prvý kvadrant | První kvadrant | Erster Winkel | Premier dièdre
+Third Angle | Tretí kvadrant | Třetí kvadrant | Dritter Winkel | Troisième dièdre
+SHEET | HÁROK | LIST | BLATT | FEUILLE
+Hidden edges | Skryté hrany | Skryté hrany | Verdeckte Kanten | Arêtes cachées
+Tangent edges | Dotykové hrany | Tečné hrany | Tangentiale Kanten | Arêtes tangentes
+TITLE BLOCK | ROHOVÁ PEČIATKA | ROHOVÉ RAZÍTKO | SCHRIFTFELD | CARTOUCHE
+Fills itself in | Vyplní sa samo | Vyplní se samo | Füllt sich selbst aus | Se remplit tout seul
+Take {0} away | Odobrať: {0} | Odebrat: {0} | Entfernen: {0} | Enlever : {0}
+Add Field… | Pridať pole… | Přidat pole… | Feld hinzufügen… | Ajouter un champ…
+{0}  (EU standard) | {0}  (norma EÚ) | {0}  (norma EU) | {0}  (EU-Norm) | {0}  (norme UE)
+EU Standard | Norma EÚ | Norma EU | EU-Norm | Norme UE
+Everything that EN ISO 7200 wants is there. | Je tu všetko, čo žiada EN ISO 7200. | Je tu všechno, co žádá EN ISO 7200. | Alles, was EN ISO 7200 verlangt, ist da. | Tout ce que demande l'EN ISO 7200 est là.
+EN ISO 7200 also wants: {0}. | EN ISO 7200 žiada aj: {0}. | EN ISO 7200 žádá i: {0}. | EN ISO 7200 verlangt noch: {0}. | L'EN ISO 7200 demande aussi : {0}.
+Title | Názov výkresu | Název výkresu | Titel | Titre
+Supplementary title | Doplnkový názov | Doplňkový název | Zusätzlicher Titel | Titre complémentaire
+Identification number | Identifikačné číslo | Identifikační číslo | Sachnummer | Numéro d'identification
+Revision | Revízia | Revize | Änderungsindex | Indice de révision
+Legal owner | Právny vlastník | Právní vlastník | Gesetzlicher Eigentümer | Propriétaire légal
+Created by | Vytvorené kým | Vytvořil(a) | Erstellt durch | Établi par
+Approved by | Schválené kým | Schválil(a) | Genehmigt von | Approuvé par
+Date of issue | Dátum vydania | Datum vydání | Ausgabedatum | Date d'édition
+Sheet | Hárok | List | Blatt | Feuille
+Document type | Druh dokumentu | Druh dokumentu | Dokumentenart | Type de document
+Document status | Stav dokumentu | Stav dokumentu | Dokumentenstatus | Statut du document
+Classification | Klasifikácia | Klasifikace | Klassifikation | Classification
+Responsible department | Zodpovedné oddelenie | Odpovědné oddělení | Verantwortliche Abteilung | Service responsable
+Technical reference | Technický kontakt | Technický kontakt | Technische Referenz | Référence technique
+General tolerances | Všeobecné tolerancie | Všeobecné tolerance | Allgemeintoleranzen | Tolérances générales
+Surface texture | Drsnosť povrchu | Drsnost povrchu | Oberflächenbeschaffenheit | État de surface
+Mass | Hmotnosť | Hmotnost | Masse | Masse
+Units | Jednotky | Jednotky | Einheiten | Unités
+Paper size | Formát papiera | Formát papíru | Papierformat | Format du papier
+# 3D print
+Close 3D print | Zavrieť 3D tlač | Zavřít 3D tisk | 3D-Druck schließen | Fermer l'impression 3D
+Model name | Názov modelu | Název modelu | Name des Modells | Nom du modèle
+Format | Formát | Formát | Format | Format
+Quality | Kvalita | Kvalita | Qualität | Qualité
+Coarse | Hrubá | Hrubá | Grob | Grossière
+Medium | Stredná | Střední | Mittel | Moyenne
+Still checking. A model with threads takes a while… | Ešte sa kontroluje. Model so závitmi chvíľu trvá… | Ještě se kontroluje. Model se závity chvíli trvá… | Wird noch geprüft. Ein Modell mit Gewinden dauert etwas… | Vérification en cours. Un modèle avec filetages prend un moment…
+Checking the model… | Kontroluje sa model… | Kontroluje se model… | Modell wird geprüft… | Vérification du modèle…
+{0} triangles | {0} trojuholník ~ {0} trojuholníky ~ {0} trojuholníkov | {0} trojúhelník ~ {0} trojúhelníky ~ {0} trojúhelníků | {0} Dreieck ~ {0} Dreiecke | {0} triangle ~ {0} triangles
+The model is closed and can be printed. | Model je uzavretý a dá sa tlačiť. | Model je uzavřený a dá se tisknout. | Das Modell ist geschlossen und druckbar. | Le modèle est fermé et peut être imprimé.
+The model has holes ({0} open edges). The print may fail. | Model má diery (otvorené hrany: {0}). Tlač sa nemusí podariť. | Model má díry (otevřené hrany: {0}). Tisk se nemusí podařit. | Das Modell hat Löcher (offene Kanten: {0}). Der Druck kann misslingen. | Le modèle a des trous (arêtes ouvertes : {0}). L'impression peut échouer.
+STL works everywhere. It has no units: choose millimetres when the slicer asks. | STL funguje všade. Nemá jednotky: ak sa slicer spýta, zvoľte milimetre. | STL funguje všude. Nemá jednotky: když se slicer zeptá, zvolte milimetry. | STL geht überall. Es hat keine Einheiten: Wählen Sie Millimeter, wenn der Slicer fragt. | Le STL marche partout. Il n'a pas d'unités : choisissez les millimètres si le slicer demande.
+OBJ is for other 3D programs. It has no units: they are millimetres. | OBJ je pre iné 3D programy. Nemá jednotky: sú to milimetre. | OBJ je pro jiné 3D programy. Nemá jednotky: jsou to milimetry. | OBJ ist für andere 3D-Programme. Es hat keine Einheiten: Es sind Millimeter. | L'OBJ est pour d'autres logiciels 3D. Il n'a pas d'unités : ce sont des millimètres.
+3MF keeps the units, so it is the best choice for a slicer. | 3MF si jednotky pamätá, preto je pre slicer najlepší. | 3MF si jednotky pamatuje, proto je pro slicer nejlepší. | 3MF behält die Einheiten und ist daher die beste Wahl für einen Slicer. | Le 3MF garde les unités, c'est donc le meilleur choix pour un slicer.
+Share… | Zdieľať… | Sdílet… | Teilen… | Partager…
+Save File… | Uložiť súbor… | Uložit soubor… | Datei speichern… | Enregistrer le fichier…
+# files
+{0} cannot be read any more | {0} sa už nedá prečítať | {0} už nelze přečíst | {0} kann nicht mehr gelesen werden | {0} n'est plus lisible
+The folder could not be made | Priečinok sa nepodarilo vytvoriť | Složku se nepodařilo vytvořit | Der Ordner konnte nicht erstellt werden | Le dossier n'a pas pu être créé
+Export {0} | Exportovať {0} | Exportovat {0} | {0} exportieren | Exporter en {0}
+Close files | Zavrieť súbory | Zavřít soubory | Dateien schließen | Fermer les fichiers
+File name | Názov súboru | Název souboru | Dateiname | Nom de fichier
+Name of the file | Názov súboru | Název souboru | Name der Datei | Nom du fichier
+Folder {0} | Priečinok {0} | Složka {0} | Ordner {0} | Dossier {0}
+Folder name | Názov priečinka | Název složky | Ordnername | Nom de dossier
+Name of the folder | Názov priečinka | Název složky | Name des Ordners | Nom du dossier
+Create | Vytvoriť | Vytvořit | Erstellen | Créer
+Back to the usual folder | Späť do bežného priečinka | Zpět do běžné složky | Zurück zum üblichen Ordner | Retour au dossier habituel
+Looking for files… | Hľadajú sa súbory… | Hledají se soubory… | Dateien werden gesucht… | Recherche de fichiers…
+No files here yet | Zatiaľ tu nie sú súbory | Zatím tu nejsou soubory | Hier sind noch keine Dateien | Pas encore de fichiers ici
+No saved parts here yet. Files from elsewhere are under Other Place. | Zatiaľ tu nie sú uložené diely. Súbory odinakiaľ sú pod Iné miesto. | Zatím tu nejsou uložené díly. Soubory odjinud jsou pod Jiné místo. | Hier sind noch keine Teile gespeichert. Dateien von woanders sind unter Anderer Ort. | Pas encore de pièces ici. Les fichiers d'ailleurs sont sous Autre emplacement.
+This file is open in another tab. Choose another name. | Tento súbor je otvorený na inej karte. Vyberte iný názov. | Tento soubor je otevřený na jiné kartě. Vyberte jiný název. | Diese Datei ist in einem anderen Tab offen. Wählen Sie einen anderen Namen. | Ce fichier est ouvert dans un autre onglet. Choisissez un autre nom.
+A file with this name exists and will be replaced. | Súbor s týmto názvom už je a nahradí sa. | Soubor s tímto názvem už je a nahradí se. | Eine Datei mit diesem Namen gibt es schon, sie wird ersetzt. | Un fichier de ce nom existe et sera remplacé.
+Tap the file whose bodies should come into this part. A copy is kept in here. | Ťuknite na súbor, ktorého telesá majú prísť do tohto dielu. Kópia zostane tu. | Klepněte na soubor, jehož tělesa mají přijít do tohoto dílu. Kopie zůstane zde. | Tippen Sie die Datei an, deren Körper in dieses Teil kommen sollen. Eine Kopie bleibt hier. | Touchez le fichier dont les corps doivent venir dans cette pièce. Une copie est gardée ici.
+The file goes into the folder {0}. | Súbor pôjde do priečinka {0}. | Soubor půjde do složky {0}. | Die Datei kommt in den Ordner {0}. | Le fichier ira dans le dossier {0}.
+Tap a file to open it. | Ťuknutím súbor otvoríte. | Klepnutím soubor otevřete. | Tippen Sie eine Datei an, um sie zu öffnen. | Touchez un fichier pour l'ouvrir.
+Files are kept in Documents/TabCAD on this tablet. | Súbory sú v tomto zariadení v Documents/TabCAD. | Soubory jsou v tomto zařízení v Documents/TabCAD. | Dateien liegen auf diesem Gerät in Documents/TabCAD. | Les fichiers sont dans Documents/TabCAD sur cet appareil.
+Other Place… | Iné miesto… | Jiné místo… | Anderer Ort… | Autre emplacement…
+Cloud… | Cloud… | Cloud… | Cloud… | Cloud…
+Replace | Nahradiť | Nahradit | Ersetzen | Remplacer
+# keypad
+Change sign | Zmeniť znamienko | Změnit znaménko | Vorzeichen wechseln | Changer le signe
+Keyboard | Klávesnica | Klávesnice | Tastatur | Clavier
+Done | Hotovo | Hotovo | Fertig | Terminé
+Plus | Plus | Plus | Plus | Plus
+Minus | Mínus | Mínus | Minus | Moins
+Times | Krát | Krát | Mal | Fois
+Divided by | Delené | Děleno | Geteilt durch | Divisé par
+Key {0} | Kláves {0} | Klávesa {0} | Taste {0} | Touche {0}
+Parameter {0} | Parameter {0} | Parametr {0} | Parameter {0} | Paramètre {0}
+# main screen
+Steps of 45° | Kroky po 45° | Kroky po 45° | Schritte von 45° | Pas de 45°
+Selecting several: {0} | Výber viacerých: {0} | Výběr více: {0} | Mehrfachauswahl: {0} | Sélection multiple : {0}
+File | Súbor | Soubor | Datei | Fichier
+Open… | Otvoriť… | Otevřít… | Öffnen… | Ouvrir…
+Save As… | Uložiť ako… | Uložit jako… | Speichern unter… | Enregistrer sous…
+Parameters… | Parametre… | Parametry… | Parameter… | Paramètres…
+Parameters…@tree | Rovnice… | Rovnice… | Gleichungen… | Équations…
+Settings… | Nastavenia… | Nastavení… | Einstellungen… | Réglages…
+New or open | Nový alebo otvoriť | Nový nebo otevřít | Neu oder öffnen | Nouveau ou ouvrir
+Light theme | Svetlý vzhľad | Světlý vzhled | Helles Design | Thème clair
+Dark theme | Tmavý vzhľad | Tmavý vzhled | Dunkles Design | Thème sombre
+Close {0} | Zavrieť: {0} | Zavřít: {0} | Schließen: {0} | Fermer : {0}
+DRAWING | VÝKRES | VÝKRES | ZEICHNUNG | MISE EN PLAN
+RENDER | RENDER | RENDER | RENDERN | RENDU
+ASSEMBLE | ZOSTAVA | SESTAVA | ZUSAMMENFÜGEN | ASSEMBLER
+Finish Drawing | Dokončiť výkres | Dokončit výkres | Zeichnung beenden | Terminer la mise en plan
+Finish Picture | Dokončiť obrázok | Dokončit obrázek | Bild beenden | Terminer l'image
+Finish Render | Dokončiť render | Dokončit render | Rendern beenden | Terminer le rendu
+DESIGN | NÁVRH | NÁVRH | KONSTRUKTION | CONCEPTION
+Sketches and solids | Skice a telesá | Skici a tělesa | Skizzen und Körper | Esquisses et solides
+Parts and joints | Diely a spoje | Díly a spoje | Teile und Gelenke | Pièces et liaisons
+More of {0} | Viac: {0} | Více: {0} | Mehr: {0} | Plus : {0}
+Home view | Východiskový pohľad | Výchozí pohled | Ausgangsansicht | Vue de départ
+Accept | Prijať | Přijmout | Annehmen | Accepter
+Accept the sketch | Prijať skicu | Přijmout skicu | Skizze annehmen | Accepter l'esquisse
+Reject | Zamietnuť | Zamítnout | Verwerfen | Rejeter
+Section view | Pohľad v reze | Pohled v řezu | Schnittansicht | Vue en coupe
+Commands | Príkazy | Příkazy | Befehle | Commandes
+Save changes to {0}? | Uložiť zmeny v {0}? | Uložit změny v {0}? | Änderungen an {0} speichern? | Enregistrer les changements de {0} ?
+Don't save | Neuložiť | Neukládat | Nicht speichern | Ne pas enregistrer
+TabCAD did not finish opening your last parts. Starting without them loses changes that were not saved. | TabCAD minule nedokončil otváranie vašich dielov. Ak začnete bez nich, neuložené zmeny sa stratia. | TabCAD minule nedokončil otevírání vašich dílů. Začnete-li bez nich, neuložené změny se ztratí. | TabCAD konnte Ihre letzten Teile nicht fertig öffnen. Ein Start ohne sie verliert nicht gespeicherte Änderungen. | TabCAD n'a pas fini d'ouvrir vos dernières pièces. Démarrer sans elles perd les changements non enregistrés.
+Try again | Skúsiť znova | Zkusit znovu | Noch einmal | Réessayer
+Start without them | Začať bez nich | Začít bez nich | Ohne sie starten | Démarrer sans elles
+# measure
+MEASURE | MERANIE | MĚŘENÍ | MESSEN | MESURER
+Tap a face, an edge, a corner or a part of a sketch. | Ťuknite na plochu, hranu, roh alebo časť skice. | Klepněte na plochu, hranu, roh nebo část skici. | Fläche, Kante, Ecke oder Teil einer Skizze antippen. | Touchez une face, une arête, un coin ou une partie d'esquisse.
+Tap a second item for the distance and the angle between them. | Ťuknite na druhú položku a zistíte ich vzdialenosť a uhol. | Klepněte na druhou položku a zjistíte jejich vzdálenost a úhel. | Tippen Sie ein zweites Element an für Abstand und Winkel dazwischen. | Touchez un second élément pour la distance et l'angle entre eux.
+The next tap starts again. Hold a finger on the screen to add up more items. | Ďalšie ťuknutie začne odznova. Ak chcete sčítať viac položiek, držte prst na obrazovke. | Další klepnutí začne znovu. Chcete-li sečíst víc položek, držte prst na obrazovce. | Der nächste Tipp beginnt neu. Halten Sie einen Finger auf dem Bildschirm, um mehr Elemente zu addieren. | Le prochain toucher recommence. Gardez un doigt sur l'écran pour additionner plus d'éléments.
+# parameters
+Close parameters | Zavrieť parametre | Zavřít parametry | Parameter schließen | Fermer les paramètres
+Expression | Výraz | Výraz | Ausdruck | Expression
+Value | Hodnota | Hodnota | Wert | Valeur
+Lengths are in mm. For example: width / 2 + 3 mm, max(a, b), 1 in. | Dĺžky sú v mm. Napríklad: width / 2 + 3 mm, max(a, b), 1 in. | Délky jsou v mm. Například: width / 2 + 3 mm, max(a, b), 1 in. | Längen sind in mm. Zum Beispiel: width / 2 + 3 mm, max(a, b), 1 in. | Les longueurs sont en mm. Par exemple : width / 2 + 3 mm, max(a, b), 1 in.
+New parameter name | Názov nového parametra | Název nového parametru | Name des neuen Parameters | Nom du nouveau paramètre
+Name of {0} | Názov: {0} | Název: {0} | Name: {0} | Nom : {0}
+New parameter expression | Výraz nového parametra | Výraz nového parametru | Ausdruck des neuen Parameters | Expression du nouveau paramètre
+Expression of {0} | Výraz: {0} | Výraz: {0} | Ausdruck: {0} | Expression : {0}
+Error | Chyba | Chyba | Fehler | Erreur
+Delete {0} | Odstrániť: {0} | Odstranit: {0} | Löschen: {0} | Supprimer : {0}
+# picture
+Picture view | Pohľad na obrázok | Pohled na obrázek | Bildansicht | Vue de l'image
+Open a PNG, a photo or another picture. | Otvorte PNG, fotku alebo iný obrázok. | Otevřete PNG, fotku nebo jiný obrázek. | Öffnen Sie ein PNG, ein Foto oder ein anderes Bild. | Ouvrez un PNG, une photo ou une autre image.
+Prepare it here, then use its outlines in a sketch or lay it on a plane. | Tu ho pripravte, potom použite jeho obrysy v skici alebo ho položte na rovinu. | Tady ho připravte, pak použijte jeho obrysy ve skici, nebo ho položte na rovinu. | Bereiten Sie es hier vor, dann nutzen Sie seine Umrisse in einer Skizze oder legen es auf eine Ebene. | Préparez-la ici, puis utilisez ses contours dans une esquisse ou posez-la sur un plan.
+Open Picture… | Otvoriť obrázok… | Otevřít obrázek… | Bild öffnen… | Ouvrir une image…
+Draw a rectangle around what you need, or pull its sides | Nakreslite obdĺžnik okolo toho, čo potrebujete, alebo ťahajte jeho strany | Nakreslete obdélník kolem toho, co potřebujete, nebo táhněte jeho strany | Rechteck um das Benötigte zeichnen oder an seinen Seiten ziehen | Tracez un rectangle autour de ce qu'il faut, ou tirez ses côtés
+Wipe away what does not belong there | Vygumujte, čo tam nepatrí | Vygumujte, co tam nepatří | Wegwischen, was nicht dazugehört | Effacez ce qui n'a rien à y faire
+Draw what is missing | Dokreslite, čo chýba | Dokreslete, co chybí | Zeichnen, was fehlt | Dessinez ce qui manque
+Tap two points whose distance you know | Ťuknite na dva body, ktorých vzdialenosť poznáte | Klepněte na dva body, jejichž vzdálenost znáte | Zwei Punkte antippen, deren Abstand Sie kennen | Touchez deux points dont vous connaissez la distance
+Enter their real distance at the right | Vpravo zadajte ich skutočnú vzdialenosť | Vpravo zadejte jejich skutečnou vzdálenost | Rechts ihren echten Abstand eingeben | Entrez leur distance réelle à droite
+Trace | Obkresliť | Obkreslit | Nachzeichnen | Tracer
+Dark on Light | Tmavé na svetlom | Tmavé na světlém | Dunkel auf Hell | Sombre sur clair
+Light on Dark | Svetlé na tmavom | Světlé na tmavém | Hell auf Dunkel | Clair sur sombre
+Not Transparent | Nepriehľadné | Neprůhledné | Nicht transparent | Non transparent
+Brush | Štetec | Štětec | Pinsel | Pinceau
+Whole Picture | Celý obrázok | Celý obrázek | Ganzes Bild | Image entière
+Real distance | Skutočná vzdialenosť | Skutečná vzdálenost | Echter Abstand | Distance réelle
+Picture width | Šírka obrázka | Šířka obrázku | Bildbreite | Largeur de l'image
+OUTLINES | OBRYSY | OBRYSY | UMRISSE | CONTOURS
+Automatic threshold | Automatický prah | Automatický práh | Automatische Schwelle | Seuil automatique
+Threshold | Prah | Práh | Schwelle | Seuil
+Smoothness | Hladkosť | Hladkost | Glättung | Lissage
+Leave out specks | Vynechať bodky | Vynechat tečky | Flecken weglassen | Ignorer les taches
+Specks | Bodky | Tečky | Flecken | Taches
+Show picture | Zobraziť obrázok | Zobrazit obrázek | Bild anzeigen | Afficher l'image
+Looking for outlines… | Hľadajú sa obrysy… | Hledají se obrysy… | Umrisse werden gesucht… | Recherche des contours…
+No outlines. Move the threshold. | Žiadne obrysy. Posuňte prah. | Žádné obrysy. Posuňte práh. | Keine Umrisse. Verschieben Sie die Schwelle. | Aucun contour. Déplacez le seuil.
+1 outline, {0} curves | 1 obrys, krivky: {0} | 1 obrys, křivky: {0} | 1 Umriss, Kurven: {0} | 1 contour, courbes : {0}
+{0} outlines, {1} curves | Obrysy: {0}, krivky: {1} | Obrysy: {0}, křivky: {1} | Umrisse: {0}, Kurven: {1} | Contours : {0}, courbes : {1}
+There are too many, so the smallest are left out. Smooth more, or leave out larger specks. | Je ich priveľa, najmenšie sa vynechali. Viac vyhlaďte alebo vynechajte väčšie bodky. | Je jich moc, nejmenší se vynechaly. Víc vyhlaďte, nebo vynechejte větší tečky. | Es sind zu viele, die kleinsten fehlen. Glätten Sie mehr oder lassen Sie größere Flecken weg. | Il y en a trop, les plus petits sont ignorés. Lissez plus, ou ignorez des taches plus grandes.
+A sketch with so many curves is slow. Smooth more, or leave out larger specks. | Skica s toľkými krivkami je pomalá. Viac vyhlaďte alebo vynechajte väčšie bodky. | Skica s tolika křivkami je pomalá. Víc vyhlaďte, nebo vynechejte větší tečky. | Eine Skizze mit so vielen Kurven ist langsam. Glätten Sie mehr oder lassen Sie größere Flecken weg. | Une esquisse avec autant de courbes est lente. Lissez plus, ou ignorez des taches plus grandes.
+# render
+Tap a body to change only that one. | Ťuknite na teleso a zmeníte iba to. | Klepněte na těleso a změníte jen to. | Tippen Sie einen Körper an, um nur ihn zu ändern. | Touchez un corps pour ne changer que lui.
+Tap beside the part to change all of it. | Ťuknite vedľa dielu a zmeníte celý. | Klepněte vedle dílu a změníte celý. | Tippen Sie neben das Teil, um alles zu ändern. | Touchez à côté de la pièce pour tout changer.
+Colour | Farba | Barva | Farbe | Couleur
+Colour {0} | Farba {0} | Barva {0} | Farbe {0} | Couleur {0}
+Own colour | Vlastná farba | Vlastní barva | Eigene Farbe | Couleur perso.
+Usual colour | Bežná farba | Běžná barva | Übliche Farbe | Couleur habituelle
+Light from | Svetlo odkiaľ | Světlo odkud | Licht von | Lumière depuis
+Direction of the light | Smer svetla | Směr světla | Richtung des Lichts | Direction de la lumière
+Brightness | Jas | Jas | Helligkeit | Luminosité
+Shadow on the ground | Tieň na zemi | Stín na zemi | Schatten auf dem Boden | Ombre au sol
+Colour wheel | Farebné koleso | Barevné kolo | Farbkreis | Roue des couleurs
+Lightness of the colour | Svetlosť farby | Světlost barvy | Helligkeit der Farbe | Clarté de la couleur
+Hex code of the colour | Hex kód farby | Hex kód barvy | Hex-Code der Farbe | Code hexa de la couleur
+# section
+SECTION ANALYSIS | ANALÝZA REZU | ANALÝZA ŘEZU | SCHNITTANALYSE | ANALYSE DE SECTION
+SECTION ANALYSIS@tree | POHĽAD V REZE | POHLED V ŘEZU | SCHNITTANSICHT | VUE EN COUPE
+Cut along {0} | Rez podľa {0} | Řez podle {0} | Schnitt entlang {0} | Couper selon {0}
+Own plane | Vlastná rovina | Vlastní rovina | Eigene Ebene | Autre plan
+Cut along a construction plane | Rez podľa konštrukčnej roviny | Řez podle konstrukční roviny | Schnitt entlang einer Konstruktionsebene | Couper selon un plan de construction
+Choose… | Vybrať… | Vybrat… | Wählen… | Choisir…
+Section position | Poloha rezu | Poloha řezu | Schnittposition | Position de la section
+Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face or a plane to cut along it. | Iba na pozeranie, diel sa nezmení. Mínus odoberie z druhej strany. Ťuknite na rovnú plochu alebo rovinu a rez pôjde podľa nej. | Jen na dívání, díl se nezmění. Mínus odebere z druhé strany. Klepněte na rovnou plochu nebo rovinu a řez půjde podle ní. | Nur zum Ansehen, das Teil bleibt gleich. Ein Minus nimmt von der anderen Seite weg. Tippen Sie eine ebene Fläche oder Ebene an, um daran zu schneiden. | Pour regarder seulement, la pièce ne change pas. Un moins enlève de l'autre côté. Touchez une face plane ou un plan pour couper selon lui.
+Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face to cut along it. | Iba na pozeranie, diel sa nezmení. Mínus odoberie z druhej strany. Ťuknite na rovnú plochu a rez pôjde podľa nej. | Jen na dívání, díl se nezmění. Mínus odebere z druhé strany. Klepněte na rovnou plochu a řez půjde podle ní. | Nur zum Ansehen, das Teil bleibt gleich. Ein Minus nimmt von der anderen Seite weg. Tippen Sie eine ebene Fläche an, um daran zu schneiden. | Pour regarder seulement, la pièce ne change pas. Un moins enlève de l'autre côté. Touchez une face plane pour couper selon elle.
+# settings
+General | Všeobecné | Obecné | Allgemein | Général
+Theme | Vzhľad | Vzhled | Design | Thème
+Input | Vstup | Vstup | Eingabe | Saisie
+Toolbar | Panel | Panel | Leiste | Barre
+Tutorial | Návod | Návod | Anleitung | Guide
+High contrast, Black | Vysoký kontrast, čierna | Vysoký kontrast, černá | Hoher Kontrast, Schwarz | Contraste élevé, noir
+High contrast, White | Vysoký kontrast, biela | Vysoký kontrast, bílá | Hoher Kontrast, Weiß | Contraste élevé, blanc
+Settings | Nastavenia | Nastavení | Einstellungen | Réglages
+Close settings | Zavrieť nastavenia | Zavřít nastavení | Einstellungen schließen | Fermer les réglages
+{0} settings | Nastavenia: {0} | Nastavení: {0} | Einstellungen: {0} | Réglages : {0}
+Some changes were not saved | Niektoré zmeny nie sú uložené | Některé změny nejsou uloženy | Einige Änderungen sind nicht gespeichert | Des changements ne sont pas enregistrés
+Discard | Zahodiť | Zahodit | Verwerfen | Abandonner
+Revert | Vrátiť | Vrátit | Zurück | Rétablir
+Apply | Použiť | Použít | Anwenden | Appliquer
+Save Changes | Uložiť zmeny | Uložit změny | Änderungen speichern | Enregistrer
+Language | Jazyk | Jazyk | Sprache | Langue
+LANGUAGE | JAZYK | JAZYK | SPRACHE | LANGUE
+Like the device ({0}) | Podľa zariadenia ({0}) | Podle zařízení ({0}) | Wie das Gerät ({0}) | Comme l'appareil ({0})
+Names of the tools follow the layout that you choose in Theme. Your files are the same in every language. | Názvy nástrojov sa riadia rozložením, ktoré si vyberiete vo Vzhľade. Súbory sú v každom jazyku rovnaké. | Názvy nástrojů se řídí rozložením, které si vyberete ve Vzhledu. Soubory jsou v každém jazyce stejné. | Die Namen der Werkzeuge richten sich nach dem Layout, das Sie unter Design wählen. Ihre Dateien sind in jeder Sprache gleich. | Les noms des outils suivent la disposition choisie dans Thème. Vos fichiers sont les mêmes dans toutes les langues.
+FILES | SÚBORY | SOUBORY | DATEIEN | FICHIERS
+Autosave after | Automaticky uložiť po | Automaticky uložit po | Automatisch speichern nach | Enregistrer après
+Off | Vypnuté | Vypnuto | Aus | Non
+{0} min | {0} min | {0} min | {0} min | {0} min
+Saves changes to the part's file. Parts that have no file yet are kept by the automatic backup. | Zmeny uloží do súboru dielu. Diely, ktoré ešte súbor nemajú, stráži automatická záloha. | Změny uloží do souboru dílu. Díly, které ještě soubor nemají, hlídá automatická záloha. | Speichert Änderungen in die Datei des Teils. Teile ohne Datei bewahrt die automatische Sicherung. | Enregistre les changements dans le fichier de la pièce. Les pièces sans fichier sont gardées par la sauvegarde automatique.
+SCREEN | OBRAZOVKA | OBRAZOVKA | BILDSCHIRM | ÉCRAN
+Calibration | Kalibrácia | Kalibrace | Kalibrierung | Calibrage
+ABOUT | O APLIKÁCII | O APLIKACI | ÜBER | À PROPOS
+TabCAD, version {0} | TabCAD, verzia {0} | TabCAD, verze {0} | TabCAD, Version {0} | TabCAD, version {0}
+Asks GitHub for the newest version. Only this needs the internet. | Opýta sa GitHubu na najnovšiu verziu. Iba toto potrebuje internet. | Zeptá se GitHubu na nejnovější verzi. Jen tohle potřebuje internet. | Fragt GitHub nach der neuesten Version. Nur das braucht Internet. | Demande la dernière version à GitHub. Seul ceci a besoin d'internet.
+Checking… | Zisťuje sa… | Zjišťuje se… | Wird geprüft… | Vérification…
+Check for Updates | Hľadať aktualizácie | Hledat aktualizace | Nach Updates suchen | Chercher une mise à jour
+Version {0} is out. | Je vonku verzia {0}. | Je venku verze {0}. | Version {0} ist da. | La version {0} est sortie.
+This is the newest version. | Toto je najnovšia verzia. | Toto je nejnovější verze. | Das ist die neueste Version. | C'est la dernière version.
+No internet connection. | Bez pripojenia na internet. | Bez připojení k internetu. | Keine Internetverbindung. | Pas de connexion internet.
+GitHub does not answer. Try it later. | GitHub neodpovedá. Skúste to neskôr. | GitHub neodpovídá. Zkuste to později. | GitHub antwortet nicht. Versuchen Sie es später. | GitHub ne répond pas. Réessayez plus tard.
+Open the Page | Otvoriť stránku | Otevřít stránku | Seite öffnen | Ouvrir la page
+There is no browser here. The page is {0} | Nie je tu internetový prehliadač. Stránka je {0} | Není tu internetový prohlížeč. Stránka je {0} | Hier gibt es keinen Webbrowser. Die Seite ist {0} | Il n'y a pas de navigateur web ici. La page est {0}
+STYLE | ŠTÝL | STYL | STIL | STYLE
+System | Systém | Systém | System | Système
+Light§theme | Svetlý | Světlý | Hell | Clair
+Dark§theme | Tmavý | Tmavý | Dunkel | Sombre
+High contrast | Vysoký kontrast | Vysoký kontrast | Hoher Kontrast | Contraste élevé
+Contrast style | Štýl kontrastu | Styl kontrastu | Kontraststil | Style du contraste
+Like the system | Podľa systému | Podle systému | Wie das System | Comme le système
+Strong colours and thicker lines. Black is really black, which suits OLED displays. | Výrazné farby a hrubšie čiary. Čierna je naozaj čierna, čo sedí OLED displejom. | Výrazné barvy a silnější čáry. Černá je opravdu černá, což sedí OLED displejům. | Kräftige Farben und dickere Linien. Schwarz ist wirklich schwarz, gut für OLED-Displays. | Couleurs vives et lignes plus épaisses. Le noir est vraiment noir, idéal pour les écrans OLED.
+Secondary colour | Vedľajšia farba | Vedlejší barva | Zweitfarbe | Couleur secondaire
+For what is selected or switched on. What cannot be done always gets another colour. | Pre to, čo je vybrané alebo zapnuté. Čo sa nedá, má vždy inú farbu. | Pro to, co je vybrané nebo zapnuté. Co nejde, má vždy jinou barvu. | Für Ausgewähltes oder Eingeschaltetes. Was nicht geht, hat immer eine andere Farbe. | Pour ce qui est choisi ou activé. Ce qui est impossible a toujours une autre couleur.
+Infinite grid | Nekonečná mriežka | Nekonečná mřížka | Unendliches Raster | Grille infinie
+The grid has no border and follows the zoom | Mriežka nemá okraj a prispôsobí sa priblíženiu | Mřížka nemá okraj a přizpůsobí se přiblížení | Das Raster hat keinen Rand und folgt dem Zoom | La grille n'a pas de bord et suit le zoom
+LAYOUT | ROZLOŽENIE | ROZLOŽENÍ | LAYOUT | DISPOSITION
+Steps of the part | Kroky dielu | Kroky dílu | Schritte des Teils | Étapes de la pièce
+Timeline | Časová os | Časová osa | Zeitachse | Chronologie
+Feature tree | Strom prvkov | Strom prvků | Feature-Baum | Arbre de création
+The steps and the window of a command are at the left, and commands are called Extruded Boss/Base, Extruded Cut or Smart Dimension. Your parts stay the same. | Kroky aj okno príkazu sú vľavo a príkazy sa volajú Pridanie vysunutím, Odobratie vysunutím či Inteligentná kóta. Diely sa nemenia. | Kroky i okno příkazu jsou vlevo a příkazy se jmenují Přidání vysunutím, Odebrání vysunutím či Inteligentní kóta. Díly se nemění. | Die Schritte und das Fenster eines Befehls sind links, und Befehle heißen Linear ausgetragener Aufsatz, Linear ausgetragener Schnitt oder Intelligente Bemaßung. Ihre Teile bleiben gleich. | Les étapes et la fenêtre d'une commande sont à gauche, et les commandes s'appellent Bossage/Base extrudé, Enlèvement de matière extrudé ou Cotation intelligente. Vos pièces ne changent pas.
+The steps are in a row at the bottom, the window of a command is at the right. | Kroky sú v rade dole, okno príkazu je vpravo. | Kroky jsou v řadě dole, okno příkazu je vpravo. | Die Schritte stehen unten in einer Reihe, das Fenster eines Befehls ist rechts. | Les étapes sont en ligne en bas, la fenêtre d'une commande est à droite.
+SIZE | VEĽKOSŤ | VELIKOST | GRÖSSE | TAILLE
+Interface scale | Mierka rozhrania | Měřítko rozhraní | Größe der Oberfläche | Échelle de l'interface
+Smaller interface | Menšie rozhranie | Menší rozhraní | Kleinere Oberfläche | Interface plus petite
+Larger interface | Väčšie rozhranie | Větší rozhraní | Größere Oberfläche | Interface plus grande
+Icons, texts, windows and bars. The part itself keeps its size. If it gets too large, press Revert. | Ikony, texty, okná a lišty. Diel svoju veľkosť nemení. Ak je to priveľké, stlačte Vrátiť. | Ikony, texty, okna a lišty. Díl svou velikost nemění. Je-li to moc velké, stiskněte Vrátit. | Symbole, Texte, Fenster und Leisten. Das Teil selbst behält seine Größe. Wird es zu groß, drücken Sie Zurück. | Icônes, textes, fenêtres et barres. La pièce garde sa taille. Si c'est trop grand, touchez Rétablir.
+ICON | IKONA | IKONA | SYMBOL | ICÔNE
+Icon on the home screen | Ikona na ploche | Ikona na ploše | Symbol auf dem Startbildschirm | Icône sur l'écran d'accueil
+Icon {0} | Ikona {0} | Ikona {0} | Symbol {0} | Icône {0}
+Android only allows icons that come with the app, so it gets the nearest one of 25. Your part stays open when it changes. | Android dovolí iba ikony z aplikácie, preto dostane najbližšiu z 25. Diel pri zmene zostane otvorený. | Android dovolí jen ikony z aplikace, proto dostane nejbližší z 25. Díl při změně zůstane otevřený. | Android erlaubt nur Symbole, die zur App gehören, daher wird das nächste von 25 genommen. Ihr Teil bleibt beim Wechsel offen. | Android n'accepte que les icônes fournies avec l'appli, elle prend donc la plus proche des 25. Votre pièce reste ouverte au changement.
+Some home screens then need the icon to be put there again. | Na niektorých plochách treba potom ikonu pridať znova. | Na některých plochách je pak třeba ikonu přidat znovu. | Bei manchen Startbildschirmen muss das Symbol dann neu abgelegt werden. | Certains écrans d'accueil demandent alors de replacer l'icône.
+{0} own | {0}: vlastná | {0}: vlastní | {0}: eigene | {0} : perso.
+Own colours for the dark style | Vlastné farby pre tmavý štýl | Vlastní barvy pro tmavý styl | Eigene Farben für den dunklen Stil | Couleurs perso. du style sombre
+Own colours for the light style | Vlastné farby pre svetlý štýl | Vlastní barvy pro světlý styl | Eigene Farben für den hellen Stil | Couleurs perso. du style clair
+Background | Pozadie | Pozadí | Hintergrund | Fond
+Lines and text | Čiary a text | Čáry a text | Linien und Text | Lignes et texte
+Selected | Vybrané | Vybrané | Auswahl | Sélection
+{0} colour | {0}: farba | {0}: barva | {0}: Farbe | {0} : couleur
+Button | Tlačidlo | Tlačítko | Taste | Bouton
+PEN | PERO | PERO | STIFT | STYLET
+Pen mode | Režim pera | Režim pera | Stiftmodus | Mode stylet
+On: the pen draws and its button opens the menu, fingers move the view and select only faces. Off: one finger draws in sketches, two move the view, and the menu has its own button at the bottom. | Zapnuté: pero kreslí a jeho tlačidlo otvorí ponuku, prsty hýbu pohľadom a vyberajú iba plochy. Vypnuté: jeden prst kreslí v skici, dva hýbu pohľadom a ponuka má vlastné tlačidlo dole. | Zapnuto: pero kreslí a jeho tlačítko otevře nabídku, prsty hýbou pohledem a vybírají jen plochy. Vypnuto: jeden prst kreslí ve skici, dva hýbou pohledem a nabídka má vlastní tlačítko dole. | An: Der Stift zeichnet und seine Taste öffnet das Menü, Finger bewegen die Ansicht und wählen nur Flächen. Aus: Ein Finger zeichnet in Skizzen, zwei bewegen die Ansicht, und das Menü hat unten eine eigene Taste. | Activé : le stylet dessine et son bouton ouvre le menu, les doigts bougent la vue et ne choisissent que des faces. Désactivé : un doigt dessine dans les esquisses, deux bougent la vue, et le menu a son propre bouton en bas.
+Pen in use: {0} | Používané pero: {0} | Používané pero: {0} | Verwendeter Stift: {0} | Stylet utilisé : {0}
+none yet | zatiaľ žiadne | zatím žádné | noch keiner | aucun pour l'instant
+Pen hand | Ruka s perom | Ruka s perem | Stifthand | Main du stylet
+Left§hand | Ľavá | Levá | Links | Gauche
+Right§hand | Pravá | Pravá | Rechts | Droite
+To select several with the pen, hold a finger on the screen to the right of it. | Ak chcete perom vybrať viac vecí, držte prst na obrazovke vpravo od neho. | Chcete-li perem vybrat víc věcí, držte prst na obrazovce vpravo od něj. | Um mit dem Stift mehrere zu wählen, halten Sie rechts davon einen Finger auf dem Bildschirm. | Pour choisir plusieurs éléments au stylet, gardez un doigt sur l'écran à sa droite.
+To select several with the pen, hold a finger on the screen to the left of it. | Ak chcete perom vybrať viac vecí, držte prst na obrazovke vľavo od neho. | Chcete-li perem vybrat víc věcí, držte prst na obrazovce vlevo od něj. | Um mit dem Stift mehrere zu wählen, halten Sie links davon einen Finger auf dem Bildschirm. | Pour choisir plusieurs éléments au stylet, gardez un doigt sur l'écran à sa gauche.
+MENU | PONUKA | NABÍDKA | MENÜ | MENU
+Menu for | Ponuka pre | Nabídka pro | Menü für | Menu pour
+Solid | Objem | Objem | Volumenkörper | Solide
+Tap a place to choose its command. | Ťuknite na miesto a vyberte preň príkaz. | Klepněte na místo a vyberte pro něj příkaz. | Tippen Sie einen Platz an, um seinen Befehl zu wählen. | Touchez une place pour choisir sa commande.
+Reset menu | Obnoviť ponuku | Obnovit nabídku | Menü zurücksetzen | Réinitialiser le menu
+Toolbar of | Panel režimu | Panel režimu | Leiste für | Barre de
+Toolbar of {0} | Panel: {0} | Panel: {0} | Leiste: {0} | Barre : {0}
+This is for the layout Feature tree. The layout Timeline keeps toolbars of its own; you choose the layout in Theme. | Toto platí pre rozloženie Strom prvkov. Rozloženie Časová os má vlastné panely; rozloženie sa vyberá vo Vzhľade. | Toto platí pro rozložení Strom prvků. Rozložení Časová osa má vlastní panely; rozložení se vybírá ve Vzhledu. | Das gilt für das Layout Feature-Baum. Das Layout Zeitachse hat eigene Leisten; das Layout wählen Sie unter Design. | Ceci vaut pour la disposition Arbre de création. La disposition Chronologie a ses propres barres ; elle se choisit dans Thème.
+This is for the layout Timeline. The layout Feature tree keeps toolbars of its own; you choose the layout in Theme. | Toto platí pre rozloženie Časová os. Rozloženie Strom prvkov má vlastné panely; rozloženie sa vyberá vo Vzhľade. | Toto platí pro rozložení Časová osa. Rozložení Strom prvků má vlastní panely; rozložení se vybírá ve Vzhledu. | Das gilt für das Layout Zeitachse. Das Layout Feature-Baum hat eigene Leisten; das Layout wählen Sie unter Design. | Ceci vaut pour la disposition Chronologie. La disposition Arbre de création a ses propres barres ; elle se choisit dans Thème.
+Reset toolbar | Obnoviť panel | Obnovit panel | Leiste zurücksetzen | Réinitialiser la barre
+{0} on | {0}: zapnuté | {0}: zapnuto | {0}: an | {0} : activé
+{0} off | {0}: vypnuté | {0}: vypnuto | {0}: aus | {0} : désactivé
+Drag the tools to where you want them. Tap one to see its name. | Nástroje potiahnite, kam chcete. Ťuknutím uvidíte názov. | Nástroje přetáhněte, kam chcete. Klepnutím uvidíte název. | Ziehen Sie die Werkzeuge an ihren Platz. Antippen zeigt den Namen. | Glissez les outils où vous voulez. Touchez-en un pour voir son nom.
+In the menu | V ponuke | V nabídce | Im Menü | Dans le menu
+Nothing in the toolbar | V paneli nič nie je | V panelu nic není | Nichts in der Leiste | Rien dans la barre
+Nothing in the menu | V ponuke nič nie je | V nabídce nic není | Nichts im Menü | Rien dans le menu
+{0} in the toolbar | {0} v paneli | {0} v panelu | {0} in der Leiste | {0} dans la barre
+{0} in the menu | {0} v ponuke | {0} v nabídce | {0} im Menü | {0} dans le menu
+# sketch
+TEXT | TEXT | TEXT | TEXT | TEXTE
+SKETCH PALETTE | PALETA SKICE | PALETA SKICI | SKIZZENPALETTE | PALETTE D'ESQUISSE
+End Spline | Ukončiť spline | Ukončit spline | Spline beenden | Finir la spline
+Snap to grid | Chytať na mriežku | Chytat na mřížku | Am Raster fangen | Accrocher à la grille
+Show bodies | Zobraziť telesá | Zobrazit tělesa | Körper anzeigen | Afficher les corps
+Pen | Pero | Pero | Stift | Stylet
+Eraser | Guma | Guma | Radierer | Gomme
+Auto-connect | Automaticky spájať | Automaticky spojovat | Automatisch verbinden | Relier tout seul
+Eraser width | Šírka gumy | Šířka gumy | Radiererbreite | Largeur de la gomme
+Pen width | Šírka pera | Šířka pera | Stiftbreite | Largeur du stylet
+Thin line | Tenká čiara | Tenká čára | Dünne Linie | Ligne fine
+Eraser {0} mm | Guma {0} mm | Guma {0} mm | Radierer {0} mm | Gomme {0} mm
+Pen {0} mm | Pero {0} mm | Pero {0} mm | Stift {0} mm | Stylet {0} mm
+1 line | 1 čiara | 1 čára | 1 Linie | 1 ligne
+Tap a line | Ťuknite na čiaru | Klepněte na čáru | Linie antippen | Toucher une ligne
+{0} selected | Vybrané: {0} | Vybráno: {0} | {0} ausgewählt | Choisis : {0}
+Tap curves | Ťukajte na krivky | Klepejte na křivky | Kurven antippen | Toucher les courbes
+Mirror Line | Os zrkadlenia | Osa zrcadlení | Spiegellinie | Ligne sym.
+Objects | Objekty | Objekty | Objekte | Objets
+2 Points | 2 body | 2 body | 2 Punkte | 2 points
+3 Points | 3 body | 3 body | 3 Punkte | 3 points
+Center | Stred | Střed | Mitte | Centre
+Diameter | Priemer | Průměr | Durchmesser | Diamètre
+To corner | Po roh | K rohu | Zur Ecke | Au coin
+To side | Po stranu | Ke straně | Zur Seite | Au côté
+Across | Šírka cez strany | Šířka přes strany | Schlüsselweite | Sur plats
+Radius 1 | Polomer 1 | Poloměr 1 | Radius 1 | Rayon 1
+Radius 2 | Polomer 2 | Poloměr 2 | Radius 2 | Rayon 2
+Chain | Reťazec | Řetězec | Kette | Chaîne
+One curve | Jedna krivka | Jedna křivka | Eine Kurve | Une courbe
+Both Sides | Obe strany | Obě strany | Beide Seiten | Deux côtés
+{0} of the shape | {0} tvaru | {0} tvaru | {0} der Form | {0} de la forme
+Leave the {0} to the pen | Nechať na pero: {0} | Nechat na peru: {0} | Dem Stift überlassen: {0} | Laisser au stylet : {0}
+Empty: as you draw it | Prázdne: ako nakreslíte | Prázdné: jak nakreslíte | Leer: wie gezeichnet | Vide : comme dessiné
+Text of the sketch | Text skice | Text skici | Text der Skizze | Texte de l'esquisse
+Font: {0} | Písmo: {0} | Písmo: {0} | Schrift: {0} | Police : {0}
+Font {0} | Písmo {0} | Písmo {0} | Schrift {0} | Police {0}
+Remove the font {0} | Odstrániť písmo {0} | Odstranit písmo {0} | Schrift {0} entfernen | Supprimer la police {0}
+Add Font… | Pridať písmo… | Přidat písmo… | Schrift hinzufügen… | Ajouter une police…
+Bold | Tučné | Tučné | Fett | Gras
+Italic | Kurzíva | Kurzíva | Kursiv | Italique
+Height of the text | Výška textu | Výška textu | Höhe des Textes | Hauteur du texte
+Angle of the text | Uhol textu | Úhel textu | Winkel des Textes | Angle du texte
+Centered on its point | Na stred bodu | Na střed bodu | Auf dem Punkt zentriert | Centré sur son point
+Dimension value | Hodnota kóty | Hodnota kóty | Maßwert | Valeur de la cote
+# timeline
+Editing Drawing | Úprava výkresu | Úprava výkresu | Zeichnung bearbeiten | Modification du plan
+Editing Sketch | Úprava skice | Úprava skici | Skizze in Arbeit | Modification d'esquisse
+Editing Part | Úprava dielu | Úprava dílu | Teil in Arbeit | Modification de pièce
+Go to the start | Na začiatok | Na začátek | Zum Anfang | Aller au début
+One step back | O krok späť | O krok zpět | Einen Schritt zurück | Une étape en arrière
+One step forward | O krok dopredu | O krok vpřed | Einen Schritt vor | Une étape en avant
+Go to the end | Na koniec | Na konec | Zum Ende | Aller à la fin
+{0}, has a problem | {0}, má problém | {0}, má problém | {0}, hat ein Problem | {0}, a un problème
+Change Plane… | Zmeniť rovinu… | Změnit rovinu… | Ebene ändern… | Changer de plan…
+Hide Sketch | Skryť skicu | Skrýt skicu | Skizze ausblenden | Masquer l'esquisse
+Show Sketch | Zobraziť skicu | Zobrazit skicu | Skizze einblenden | Afficher l'esquisse
+Hide SVG | Skryť SVG | Skrýt SVG | SVG ausblenden | Masquer le SVG
+Show SVG | Zobraziť SVG | Zobrazit SVG | SVG einblenden | Afficher le SVG
+Edit {0}… | Upraviť: {0}… | Upravit: {0}… | Bearbeiten: {0}… | Modifier : {0}…
+Hide | Skryť | Skrýt | Ausblenden | Masquer
+Show | Zobraziť | Zobrazit | Einblenden | Afficher
+Edit Feature… | Upraviť prvok… | Upravit prvek… | Feature bearbeiten… | Éditer la fonction…
+Replace Part… | Vymeniť diel… | Vyměnit díl… | Teil ersetzen… | Remplacer la pièce…
+Move Marker Here | Presunúť značku sem | Přesunout značku sem | Marke hierher setzen | Placer le repère ici
+Unsuppress | Zrušiť potlačenie | Zrušit potlačení | Unterdrückung aufheben | Réactiver
+Suppress | Potlačiť | Potlačit | Unterdrücken | Désactiver
+Suppress@tree | Potlačiť | Potlačit | Unterdrücken | Supprimer l'effet
+Sketches of {0} | Skice: {0} | Skici: {0} | Skizzen: {0} | Esquisses : {0}
+Front Plane | Predná rovina | Přední rovina | Ebene vorne | Plan de face
+Top Plane | Horná rovina | Horní rovina | Ebene oben | Plan de dessus
+Right Plane | Pravá rovina | Pravá rovina | Ebene rechts | Plan de droite
+# tutorial
+Turn | Otáčať | Otáčet | Drehen | Tourner
+Drag one finger over the screen. The cube in the corner turns with your part: tap one of its sides to look from there. | Potiahnite jedným prstom po obrazovke. Kocka v rohu sa otáča s dielom: ťuknite na jej stranu a pozriete sa odtiaľ. | Táhněte jedním prstem po obrazovce. Kostka v rohu se otáčí s dílem: klepněte na její stranu a podíváte se odtud. | Ziehen Sie einen Finger über den Bildschirm. Der Würfel in der Ecke dreht sich mit: Tippen Sie eine Seite an, um von dort zu schauen. | Glissez un doigt sur l'écran. Le cube dans le coin tourne avec la pièce : touchez un de ses côtés pour regarder de là.
+Move and zoom | Posun a priblíženie | Posun a přiblížení | Verschieben und Zoomen | Déplacer et zoomer
+Drag with two fingers to move, spread or pinch them to zoom. Fit in the bar over the part shows everything again. | Dvoma prstami posúvate, ich roztiahnutím či stiahnutím približujete. Celý pohľad v lište nad dielom ukáže zasa všetko. | Dvěma prsty posouváte, jejich roztažením či stažením přibližujete. Celý pohled v liště nad dílem ukáže zase všechno. | Mit zwei Fingern verschieben, spreizen oder zusammenziehen zum Zoomen. Einpassen in der Leiste über dem Teil zeigt wieder alles. | Glissez deux doigts pour déplacer, écartez-les ou pincez pour zoomer. Ajuster la vue, dans la barre au-dessus de la pièce, remontre tout.
+Drag with two fingers to move, spread or pinch them to zoom. Fit at the bottom shows everything again. | Dvoma prstami posúvate, ich roztiahnutím či stiahnutím približujete. Celý pohľad dole ukáže zasa všetko. | Dvěma prsty posouváte, jejich roztažením či stažením přibližujete. Celý pohled dole ukáže zase všechno. | Mit zwei Fingern verschieben, spreizen oder zusammenziehen zum Zoomen. Einpassen unten zeigt wieder alles. | Glissez deux doigts pour déplacer, écartez-les ou pincez pour zoomer. Ajuster la vue, en bas, remontre tout.
+In a sketch one finger draws, and two still move the view. | V skici jeden prst kreslí a dva stále hýbu pohľadom. | Ve skici jeden prst kreslí a dva stále hýbou pohledem. | In einer Skizze zeichnet ein Finger, zwei bewegen weiter die Ansicht. | Dans une esquisse, un doigt dessine et deux bougent toujours la vue.
+The pen selects faces, edges and areas of a sketch. A finger selects only faces and areas, so it never catches a line by mistake. | Pero vyberá plochy, hrany a oblasti skice. Prst vyberá iba plochy a oblasti, takže omylom nechytí čiaru. | Pero vybírá plochy, hrany a oblasti skici. Prst vybírá jen plochy a oblasti, takže omylem nechytí čáru. | Der Stift wählt Flächen, Kanten und Bereiche einer Skizze. Ein Finger wählt nur Flächen und Bereiche, so trifft er nie versehentlich eine Linie. | Le stylet choisit faces, arêtes et zones d'esquisse. Le doigt ne choisit que faces et zones, il n'attrape donc jamais une ligne par erreur.
+Tap a face, an edge or an area of a sketch. | Ťuknite na plochu, hranu alebo oblasť skice. | Klepněte na plochu, hranu nebo oblast skici. | Tippen Sie eine Fläche, Kante oder einen Bereich einer Skizze an. | Touchez une face, une arête ou une zone d'esquisse.
+Select several | Vybrať viac | Vybrat víc | Mehrere wählen | En choisir plusieurs
+Hold a finger on the screen to the right of the pen, and tap with the pen. A second tap takes something away again. | Držte prst na obrazovke vpravo od pera a ťukajte perom. Druhé ťuknutie výber zruší. | Držte prst na obrazovce vpravo od pera a klepejte perem. Druhé klepnutí výběr zruší. | Halten Sie rechts vom Stift einen Finger auf dem Bildschirm und tippen Sie mit dem Stift. Ein zweiter Tipp nimmt etwas wieder weg. | Gardez un doigt sur l'écran à droite du stylet, et touchez avec le stylet. Un second toucher retire l'élément.
+Hold a finger on the screen to the left of the pen, and tap with the pen. A second tap takes something away again. | Držte prst na obrazovke vľavo od pera a ťukajte perom. Druhé ťuknutie výber zruší. | Držte prst na obrazovce vlevo od pera a klepejte perem. Druhé klepnutí výběr zruší. | Halten Sie links vom Stift einen Finger auf dem Bildschirm und tippen Sie mit dem Stift. Ein zweiter Tipp nimmt etwas wieder weg. | Gardez un doigt sur l'écran à gauche du stylet, et touchez avec le stylet. Un second toucher retire l'élément.
+Hold one finger on the screen and tap with another one. A second tap takes something away again. | Držte jeden prst na obrazovke a ťukajte druhým. Druhé ťuknutie výber zruší. | Držte jeden prst na obrazovce a klepejte druhým. Druhé klepnutí výběr zruší. | Halten Sie einen Finger auf dem Bildschirm und tippen Sie mit einem anderen. Ein zweiter Tipp nimmt etwas wieder weg. | Gardez un doigt sur l'écran et touchez avec un autre. Un second toucher retire l'élément.
+Your commands | Vaše príkazy | Vaše příkazy | Ihre Befehle | Vos commandes
+Hold the pen just above the screen and press its button. Your favourite commands appear around it. | Podržte pero tesne nad obrazovkou a stlačte jeho tlačidlo. Okolo neho sa ukážu obľúbené príkazy. | Podržte pero těsně nad obrazovkou a stiskněte jeho tlačítko. Kolem něj se ukážou oblíbené příkazy. | Halten Sie den Stift knapp über den Bildschirm und drücken Sie seine Taste. Ihre Lieblingsbefehle erscheinen um ihn herum. | Tenez le stylet juste au-dessus de l'écran et pressez son bouton. Vos commandes favorites apparaissent autour.
+Tap Commands in the bar over the part. Your favourite commands appear in the middle. | Ťuknite na Príkazy v lište nad dielom. V strede sa ukážu obľúbené príkazy. | Klepněte na Příkazy v liště nad dílem. Uprostřed se ukážou oblíbené příkazy. | Tippen Sie auf Befehle in der Leiste über dem Teil. Ihre Lieblingsbefehle erscheinen in der Mitte. | Touchez Commandes dans la barre au-dessus de la pièce. Vos commandes favorites apparaissent au milieu.
+Tap Commands at the bottom. Your favourite commands appear in the middle. | Ťuknite dole na Príkazy. V strede sa ukážu obľúbené príkazy. | Klepněte dole na Příkazy. Uprostřed se ukážou oblíbené příkazy. | Tippen Sie unten auf Befehle. Ihre Lieblingsbefehle erscheinen in der Mitte. | Touchez Commandes en bas. Vos commandes favorites apparaissent au milieu.
+A sketch has a menu of its own. Choose what is in them in Settings, Input. | Skica má vlastnú ponuku. Čo v nich bude, vyberiete v Nastaveniach, Vstup. | Skica má vlastní nabídku. Co v nich bude, vyberete v Nastavení, Vstup. | Eine Skizze hat ein eigenes Menü. Was darin steht, wählen Sie in Einstellungen, Eingabe. | Une esquisse a son propre menu. Choisissez leur contenu dans Réglages, Saisie.
+Tap {0}, then a plane. Draw with the pen, and give exact sizes with {1}. {2} brings you back. | Ťuknite na {0}, potom na rovinu. Kreslite perom a presné rozmery dajte cez {1}. Späť sa dostanete cez {2}. | Klepněte na {0}, potom na rovinu. Kreslete perem a přesné rozměry dejte přes {1}. Zpět se dostanete přes {2}. | Tippen Sie auf {0}, dann auf eine Ebene. Zeichnen Sie mit dem Stift und geben Sie genaue Maße mit {1}. {2} bringt Sie zurück. | Touchez {0}, puis un plan. Dessinez au stylet, et donnez les tailles exactes avec {1}. {2} vous ramène.
+Tap {0}, then a plane. Draw with one finger, and give exact sizes with {1}. {2} brings you back. | Ťuknite na {0}, potom na rovinu. Kreslite jedným prstom a presné rozmery dajte cez {1}. Späť sa dostanete cez {2}. | Klepněte na {0}, potom na rovinu. Kreslete jedním prstem a přesné rozměry dejte přes {1}. Zpět se dostanete přes {2}. | Tippen Sie auf {0}, dann auf eine Ebene. Zeichnen Sie mit einem Finger und geben Sie genaue Maße mit {1}. {2} bringt Sie zurück. | Touchez {0}, puis un plan. Dessinez avec un doigt, et donnez les tailles exactes avec {1}. {2} vous ramène.
+Make it solid | Urobiť z toho teleso | Udělat z toho těleso | Einen Körper daraus machen | En faire un solide
+Tap the area between the lines, then {0}. Pull the arrow or enter the distance, and tap OK. | Ťuknite na oblasť medzi čiarami, potom na {0}. Potiahnite šípku alebo zadajte vzdialenosť a ťuknite na OK. | Klepněte na oblast mezi čárami, potom na {0}. Táhněte šipku nebo zadejte vzdálenost a klepněte na OK. | Tippen Sie auf den Bereich zwischen den Linien, dann auf {0}. Ziehen Sie den Pfeil oder geben Sie den Abstand ein und tippen Sie auf OK. | Touchez la zone entre les lignes, puis {0}. Tirez la flèche ou entrez la distance, et touchez OK.
+Change it later | Zmeniť to neskôr | Změnit to později | Später ändern | Changer plus tard
+Every step stands in the tree at the left. Tap one and choose Edit: everything after it follows. | Každý krok je v strome vľavo. Ťuknite naň a zvoľte Upraviť: všetko po ňom sa prispôsobí. | Každý krok je ve stromu vlevo. Klepněte na něj a zvolte Upravit: všechno po něm se přizpůsobí. | Jeder Schritt steht links im Baum. Tippen Sie einen an und wählen Sie Bearbeiten: Alles danach folgt. | Chaque étape est dans l'arbre à gauche. Touchez-en une et choisissez Éditer : tout ce qui suit s'adapte.
+Every step stands in the timeline at the bottom. Tap one and choose Edit: everything after it follows. | Každý krok je dole na časovej osi. Ťuknite naň a zvoľte Upraviť: všetko po ňom sa prispôsobí. | Každý krok je dole na časové ose. Klepněte na něj a zvolte Upravit: všechno po něm se přizpůsobí. | Jeder Schritt steht unten in der Zeitachse. Tippen Sie einen an und wählen Sie Bearbeiten: Alles danach folgt. | Chaque étape est dans la chronologie en bas. Touchez-en une et choisissez Modifier : tout ce qui suit s'adapte.
+Calibrate the screen | Skalibrovať obrazovku | Zkalibrovat obrazovku | Bildschirm kalibrieren | Calibrer l'écran
+You find this again in Settings, General. | Nájdete to aj v Nastaveniach, Všeobecné. | Najdete to i v Nastavení, Obecné. | Sie finden das auch in Einstellungen, Allgemein. | Vous le retrouvez dans Réglages, Général.
+How TabCAD works | Ako funguje TabCAD | Jak funguje TabCAD | So funktioniert TabCAD | Comment marche TabCAD
+Skip | Preskočiť | Přeskočit | Überspringen | Passer
+Confirm | Potvrdiť | Potvrdit | Bestätigen | Confirmer
+Next | Ďalej | Další | Weiter | Suivant
+Press Confirm when the scale matches. You can change it later in Settings, General. | Keď stupnica sedí, stlačte Potvrdiť. Zmeniť sa dá neskôr v Nastaveniach, Všeobecné. | Když stupnice sedí, stiskněte Potvrdit. Změnit ji lze později v Nastavení, Obecné. | Drücken Sie Bestätigen, wenn die Skala passt. Ändern können Sie es später in Einstellungen, Allgemein. | Touchez Confirmer quand l'échelle correspond. Vous pourrez la changer dans Réglages, Général.
+You find this again in Settings, Tutorial. | Nájdete to aj v Nastaveniach, Návod. | Najdete to i v Nastavení, Návod. | Sie finden das auch in Einstellungen, Anleitung. | Vous le retrouvez dans Réglages, Guide.
+Tutorial {0} | Návod: {0} | Návod: {0} | Anleitung: {0} | Guide : {0}
+It describes how your pen, hand and menu are set now. | Popisuje, ako máte teraz nastavené pero, ruku a ponuku. | Popisuje, jak máte teď nastavené pero, ruku a nabídku. | Es beschreibt, wie Stift, Hand und Menü gerade eingestellt sind. | Il décrit vos réglages actuels de stylet, de main et de menu.
+Step {0} of {1} | Krok {0} z {1} | Krok {0} z {1} | Schritt {0} von {1} | Étape {0} sur {1}
+# core: what the C++ core says, and the names that it gives. {0} stands for a value, and the first line that fits is taken.
+Body{0} | Teleso{0} | Těleso{0} | Körper{0} | Corps{0}
+Body | Teleso | Těleso | Körper | Corps
+Folder | Priečinok | Složka | Ordner | Dossier
+Component | Komponent | Komponenta | Komponente | Composant
+Part | Diel | Díl | Teil | Pièce
+SVG | SVG | SVG | SVG | SVG
+New file | Nový súbor | Nový soubor | Neue Datei | Nouveau fichier
+Block | Kváder | Kvádr | Quader | Bloc
+Plate with pocket | Doska s vybraním | Deska s vybráním | Platte mit Tasche | Plaque avec poche
+Imported body | Importované teleso | Importované těleso | Importierter Körper | Corps importé
+Body, its timeline was damaged | Teleso, jeho časová os bola poškodená | Těleso, jeho časová osa byla poškozená | Körper, seine Zeitachse war beschädigt | Corps, sa chronologie était abîmée
+Sketch {0} | Skica {0} | Skica {0} | Skizze {0} | Esquisse {0}
+Plane {0} | Rovina {0} | Rovina {0} | Ebene {0} | Plan {0}
+Axis {0} | Os {0} | Osa {0} | Achse {0} | Axe {0}
+Canvas {0} | Podklad {0} | Podklad {0} | Leinwand {0} | Canevas {0}
+Joint Origin {0} | Počiatok spoja {0} | Počátek spoje {0} | Gelenkursprung {0} | Origine de la liaison {0}
+Joint Origin {0}@tree | Referencia väzby {0} | Reference vazby {0} | Verknüpfungsreferenz {0} | Référence de contrainte {0}
+Slide 2 | Posun 2 | Posun 2 | Schieben 2 | Glisser 2
+Rigid {0} | Pevný {0} | Tuhý {0} | Starr {0} | Rigide {0}
+Revolute {0} | Rotačný {0} | Rotační {0} | Drehbar {0} | Pivot {0}
+Slider {0} | Posuvný {0} | Posuvný {0} | Schieber {0} | Glissière {0}
+Cylindrical {0} | Valcový {0} | Válcový {0} | Zylindrisch {0} | Cylindrique {0}
+Pin-Slot {0} | Čap v drážke {0} | Čep v drážce {0} | Stift-Nut {0} | Rainure et pivot {0}
+Planar {0} | Rovinný {0} | Rovinný {0} | Planar {0} | Plane {0}
+Ball {0} | Guľový {0} | Kulový {0} | Kugel {0} | Rotule {0}
+Rigid | Pevný | Tuhý | Starr | Rigide
+Revolute | Rotačný | Rotační | Drehbar | Pivot
+Slider | Posuvný | Posuvný | Schieber | Glissière
+Cylindrical | Valcový | Válcový | Zylindrisch | Cylindrique
+Pin-Slot | Čap v drážke | Čep v drážce | Stift-Nut | Rainure et pivot
+Planar | Rovinný | Rovinný | Planar | Plane
+Ball | Guľový | Kulový | Kugel | Rotule
+Joint | Spoj | Spoj | Gelenk | Liaison
+Rotate | Otočenie | Otočení | Drehen | Rotation
+Slide | Posun | Posun | Schieben | Glisser
+Tilt X | Náklon X | Náklon X | Neigung X | Inclin. X
+Tilt Y | Náklon Y | Náklon Y | Neigung Y | Inclin. Y
+Box {0} x {1} x {2} mm | Kváder {0} x {1} x {2} mm | Kvádr {0} x {1} x {2} mm | Quader {0} x {1} x {2} mm | Boîte {0} x {1} x {2} mm
+Extrude through all | Vysunutie cez všetko | Vysunutí skrz vše | Extrusion durch alles | Extrusion à travers tout
+Extrude {0} mm | Vysunutie {0} mm | Vysunutí {0} mm | Extrusion {0} mm | Extrusion {0} mm
+Revolve {0} deg | Rotácia {0}° | Rotace {0}° | Drehen {0}° | Révolution {0}°
+Shell {0} mm | Škrupina {0} mm | Skořepina {0} mm | Schale {0} mm | Coque {0} mm
+Fillet {0} mm | Zaoblenie {0} mm | Zaoblení {0} mm | Abrunden {0} mm | Congé {0} mm
+Chamfer {0} mm | Zrazenie {0} mm | Zkosení {0} mm | Fase {0} mm | Chanfrein {0} mm
+Align | Zarovnanie | Zarovnání | Ausrichten | Aligner
+Rigid Group | Pevná skupina | Tuhá skupina | Starre Gruppe | Groupe rigide
+Ground | Ukotvenie | Ukotvení | Fixieren | Bloquer
+Contact Set | Kontaktná sada | Kontaktní sada | Kontaktsatz | Jeu de contacts
+Sweep | Ťahanie | Tažení | Sweeping | Balayage
+Copy | Kópia | Kopie | Kopie | Copie
+Move | Presun | Přesun | Verschieben | Déplacer
+Thread | Závit | Závit | Gewinde | Filetage
+Mirror | Zrkadlenie | Zrcadlení | Spiegeln | Symétrie
+Combine | Kombinovanie | Kombinování | Kombinieren | Combiner
+Split Body | Rozdelenie telesa | Rozdělení tělesa | Körper teilen | Scinder le corps
+Rectangular Pattern | Obdĺžnikové pole | Obdélníkové pole | Rechteckige Anordnung | Réseau rectangulaire
+Circular Pattern | Kruhové pole | Kruhové pole | Runde Anordnung | Réseau circulaire
+Loft | Šablónovanie | Šablonování | Erhebung | Lissage
+Unknown step | Neznámy krok | Neznámý krok | Unbekannter Schritt | Étape inconnue
+# core: names of values
+width | šírka | šířka | Breite | largeur
+length | dĺžka | délka | Länge | longueur
+height | výška | výška | Höhe | hauteur
+distance | vzdialenosť | vzdálenost | Abstand | distance
+distance2 | vzdialenosť 2 | vzdálenost 2 | Abstand 2 | distance 2
+radius | polomer | poloměr | Radius | rayon
+thickness | hrúbka | tloušťka | Dicke | épaisseur
+offset | odsadenie | odsazení | Versatz | décalage
+angle | uhol | úhel | Winkel | angle
+X distance | posun X | posun X | Abstand X | distance X
+Y distance | posun Y | posun Y | Abstand Y | distance Y
+Z distance | posun Z | posun Z | Abstand Z | distance Z
+X angle | uhol X | úhel X | Winkel X | angle X
+Y angle | uhol Y | úhel Y | Winkel Y | angle Y
+Z angle | uhol Z | úhel Z | Winkel Z | angle Z
+clearance | vôľa | vůle | Spiel | jeu
+quantity | počet | počet | Anzahl | quantité
+second quantity | druhý počet | druhý počet | zweite Anzahl | seconde quantité
+taper angle | uhol úkosu | úhel úkosu | Konuswinkel | angle de conicité
+pitch | stúpanie | stoupání | Steigung | pas
+number of turns | počet závitov | počet závitů | Anzahl der Windungen | nombre de tours
+width of the groove | šírka drážky | šířka drážky | Breite der Rille | largeur de la gorge
+# core: hints of the sketch
+Drag the text, or tap Extrude to pull it | Potiahnite text alebo ťuknite na Vysunutie a vytiahnite ho | Táhněte text, nebo klepněte na Vysunutí a vytáhněte ho | Text ziehen oder mit Extrusion herausziehen | Glissez le texte, ou touchez Extrusion pour l'extruder
+Drag the text, or tap Extrude to pull it@tree | Potiahnite text alebo otvorte Prvky a vysuňte ho | Táhněte text, nebo otevřete Prvky a vysuňte ho | Text ziehen oder unter Features austragen | Glissez le texte, ou ouvrez Fonctions pour l'extruder
+Tap Extrude to pull the selected area | Vybranú oblasť vytiahnete cez Vysunutie | Vybranou oblast vytáhnete přes Vysunutí | Mit Extrusion den gewählten Bereich herausziehen | Touchez Extrusion pour extruder la zone choisie
+Tap Extrude to pull the selected area@tree | Vybranú oblasť vysuniete na karte Prvky | Vybranou oblast vysunete na kartě Prvky | Den gewählten Bereich unter Features austragen | Ouvrez Fonctions pour extruder la zone choisie
+Draw more, or tap Extrude to pull what you have drawn | Kreslite ďalej alebo to vytiahnite cez Vysunutie | Kreslete dál, nebo to vytáhněte přes Vysunutí | Weiterzeichnen oder das Gezeichnete mit Extrusion herausziehen | Dessinez encore, ou touchez Extrusion pour extruder le dessin
+Draw more, or tap Extrude to pull what you have drawn@tree | Kreslite ďalej alebo to vysuňte na karte Prvky | Kreslete dál, nebo to vysuňte na kartě Prvky | Weiterzeichnen oder das Gezeichnete unter Features austragen | Dessinez encore, ou ouvrez Fonctions pour extruder le dessin
+Tap the end of the line; tap the same point again to stop | Ťuknite na koniec čiary; ďalšie ťuknutie na ten istý bod kreslenie ukončí | Klepněte na konec čáry; další klepnutí na stejný bod kreslení ukončí | Ende der Linie antippen; denselben Punkt noch einmal zum Beenden | Touchez la fin de la ligne ; retouchez le même point pour arrêter
+Tap or drag to draw a line | Čiaru nakreslíte ťuknutím alebo ťahom | Čáru nakreslíte klepnutím nebo tahem | Tippen oder ziehen, um eine Linie zu zeichnen | Touchez ou glissez pour tracer une ligne
+Tap the end of the axis | Ťuknite na koniec osi | Klepněte na konec osy | Ende der Achse antippen | Touchez la fin de l'axe
+Draw an axis for Revolve, Mirror or Symmetry | Nakreslite os na rotáciu, zrkadlenie alebo symetriu | Nakreslete osu pro rotaci, zrcadlení nebo symetrii | Achse zum Drehen, Spiegeln oder für Symmetrie zeichnen | Tracez un axe pour une révolution ou une symétrie
+Tap the middle of the rectangle | Ťuknite na stred obdĺžnika | Klepněte na střed obdélníku | Mitte des Rechtecks antippen | Touchez le milieu du rectangle
+Tap a corner | Ťuknite na roh | Klepněte na roh | Ecke antippen | Touchez un coin
+Tap the next corner | Ťuknite na ďalší roh | Klepněte na další roh | Nächste Ecke antippen | Touchez le coin suivant
+Tap to set the height | Ťuknutím určíte výšku | Klepnutím určíte výšku | Tippen, um die Höhe festzulegen | Touchez pour fixer la hauteur
+Tap the side where the rectangle should be | Ťuknite na stranu, kde má byť obdĺžnik | Klepněte na stranu, kde má být obdélník | Seite antippen, auf der das Rechteck liegen soll | Touchez du côté où doit être le rectangle
+Tap the opposite corner | Ťuknite na protiľahlý roh | Klepněte na protější roh | Gegenüberliegende Ecke antippen | Touchez le coin opposé
+Tap the middle, or drag from it | Ťuknite na stred alebo z neho ťahajte | Klepněte na střed, nebo z něj táhněte | Mitte antippen oder von dort ziehen | Touchez le milieu, ou glissez depuis lui
+Tap or drag from corner to corner | Ťuknite alebo ťahajte z rohu do rohu | Klepněte nebo táhněte z rohu do rohu | Von Ecke zu Ecke tippen oder ziehen | Touchez ou glissez d'un coin à l'autre
+Tap the centre of the circle | Ťuknite na stred kružnice | Klepněte na střed kružnice | Mitte des Kreises antippen | Touchez le centre du cercle
+Tap a point on the circle | Ťuknite na bod kružnice | Klepněte na bod kružnice | Punkt auf dem Kreis antippen | Touchez un point du cercle
+Tap the opposite point | Ťuknite na protiľahlý bod | Klepněte na protější bod | Gegenüberliegenden Punkt antippen | Touchez le point opposé
+Tap a second point | Ťuknite na druhý bod | Klepněte na druhý bod | Zweiten Punkt antippen | Touchez un deuxième point
+Tap a third point | Ťuknite na tretí bod | Klepněte na třetí bod | Dritten Punkt antippen | Touchez un troisième point
+Tap the centre, or drag from it | Ťuknite na stred alebo z neho ťahajte | Klepněte na střed, nebo z něj táhněte | Mitte antippen oder von dort ziehen | Touchez le centre, ou glissez depuis lui
+Tap the centre | Ťuknite na stred | Klepněte na střed | Mitte antippen | Touchez le centre
+Tap the start of the arc | Ťuknite na začiatok oblúka | Klepněte na začátek oblouku | Anfang des Bogens antippen | Touchez le début de l'arc
+Tap where it ends | Ťuknite, kde sa končí | Klepněte, kde končí | Antippen, wo er endet | Touchez là où il finit
+Tap its end | Ťuknite na jeho koniec | Klepněte na jeho konec | Sein Ende antippen | Touchez sa fin
+Tap the side to which it bends | Ťuknite na stranu, kam sa ohýba | Klepněte na stranu, kam se ohýbá | Seite antippen, zu der er sich biegt | Touchez du côté où il se courbe
+Tap a point on the arc | Ťuknite na bod oblúka | Klepněte na bod oblouku | Punkt auf dem Bogen antippen | Touchez un point de l'arc
+Tap the middle of a side | Ťuknite na stred strany | Klepněte na střed strany | Mitte einer Seite antippen | Touchez le milieu d'un côté
+Tap the centre of the ellipse | Ťuknite na stred elipsy | Klepněte na střed elipsy | Mitte der Ellipse antippen | Touchez le centre de l'ellipse
+Tap the end of its first axis | Ťuknite na koniec jej prvej osi | Klepněte na konec její první osy | Ende der ersten Achse antippen | Touchez la fin de son premier axe
+Tap to set the other axis | Ťuknutím určíte druhú os | Klepnutím určíte druhou osu | Tippen, um die andere Achse festzulegen | Touchez pour fixer l'autre axe
+Tap the points of the curve one after the other | Ťukajte na body krivky jeden po druhom | Klepejte na body křivky jeden po druhém | Punkte der Kurve nacheinander antippen | Touchez les points de la courbe l'un après l'autre
+Tap the next point; tap the last one again to stop | Ťuknite na ďalší bod; posledný znova, ak chcete skončiť | Klepněte na další bod; poslední znovu, chcete-li skončit | Nächsten Punkt antippen; den letzten noch einmal zum Beenden | Touchez le point suivant ; retouchez le dernier pour arrêter
+Tap the last point again to stop, or the first one to close the curve | Posledný bod znova kreslenie ukončí, prvý krivku uzavrie | Poslední bod znovu kreslení ukončí, první křivku uzavře | Letzten Punkt noch einmal zum Beenden, den ersten zum Schließen der Kurve | Retouchez le dernier point pour arrêter, ou le premier pour fermer la courbe
+Tap the curve to copy, or pull it to a side | Ťuknite na krivku, ktorú kopírujete, alebo ju potiahnite nabok | Klepněte na křivku, kterou kopírujete, nebo ji táhněte do strany | Zu kopierende Kurve antippen oder zur Seite ziehen | Touchez la courbe à copier, ou tirez-la sur le côté
+Tap the side where the copy should be | Ťuknite na stranu, kde má byť kópia | Klepněte na stranu, kde má být kopie | Seite antippen, auf der die Kopie liegen soll | Touchez du côté où doit être la copie
+Tap where the middle of the picture should be | Ťuknite, kde má byť stred obrázka | Klepněte, kde má být střed obrázku | Antippen, wo die Mitte des Bildes liegen soll | Touchez là où doit être le milieu de l'image
+Choose an SVG file first | Najprv vyberte súbor SVG | Nejdřív vyberte soubor SVG | Zuerst eine SVG-Datei wählen | Choisissez d'abord un fichier SVG
+Tap the centre of one end | Ťuknite na stred jedného konca | Klepněte na střed jednoho konce | Mitte des einen Endes antippen | Touchez le centre d'une extrémité
+Tap the centre of the other end | Ťuknite na stred druhého konca | Klepněte na střed druhého konce | Mitte des anderen Endes antippen | Touchez le centre de l'autre extrémité
+Tap to set the width | Ťuknutím určíte šírku | Klepnutím určíte šířku | Tippen, um die Breite festzulegen | Touchez pour fixer la largeur
+Tap where the text should stand | Ťuknite, kde má byť text | Klepněte, kde má být text | Antippen, wo der Text stehen soll | Touchez là où doit être le texte
+Tap to add points | Ťukaním pridávate body | Klepáním přidáváte body | Tippen, um Punkte hinzuzufügen | Touchez pour ajouter des points
+Tap the pieces to remove | Ťukajte na kúsky, ktoré majú zmiznúť | Klepejte na kousky, které mají zmizet | Zu entfernende Stücke antippen | Touchez les morceaux à enlever
+Tap a corner between two lines | Ťuknite na roh medzi dvoma čiarami | Klepněte na roh mezi dvěma čárami | Ecke zwischen zwei Linien antippen | Touchez un coin entre deux lignes
+Tap a corner between two lines. | Ťuknite na roh medzi dvoma čiarami. | Klepněte na roh mezi dvěma čárami. | Tippen Sie eine Ecke zwischen zwei Linien an. | Touchez un coin entre deux lignes.
+Draw over what you want to erase; only freehand drawing goes away | Prejdite po tom, čo chcete vymazať; zmizne iba kresba voľnou rukou | Přejeďte po tom, co chcete vymazat; zmizí jen kresba volnou rukou | Über das Unerwünschte zeichnen; nur Freihandlinien verschwinden | Passez sur ce qui doit s'effacer ; seul le dessin à main levée disparaît
+Draw with the pen; a pen width makes thick lines that can be extruded | Kreslite perom; so šírkou pera vzniknú hrubé čiary, ktoré sa dajú vysunúť | Kreslete perem; se šířkou pera vzniknou silné čáry, které lze vysunout | Mit dem Stift zeichnen; eine Stiftbreite ergibt dicke Linien, die sich extrudieren lassen | Dessinez au stylet ; une largeur donne des lignes épaisses qu'on peut extruder
+Choose Objects in the window and tap what to mirror | V okne zvoľte Objekty a ťuknite na to, čo sa má zrkadliť | V okně zvolte Objekty a klepněte na to, co se má zrcadlit | Im Fenster Objekte wählen und das zu Spiegelnde antippen | Choisissez Objets dans la fenêtre et touchez ce qu'il faut refléter
+Tap OK to mirror | Ťuknutím na OK sa zrkadlí | Klepnutím na OK se zrcadlí | Zum Spiegeln auf OK tippen | Touchez OK pour appliquer la symétrie
+Tap the line to mirror over | Ťuknite na os zrkadlenia | Klepněte na osu zrcadlení | Spiegellinie antippen | Touchez la ligne de symétrie
+Tap what to mirror | Ťuknite na to, čo sa má zrkadliť | Klepněte na to, co se má zrcadlit | Antippen, was gespiegelt wird | Touchez ce qu'il faut refléter
+Tap more, or choose Mirror Line in the window | Ťukajte ďalej alebo v okne zvoľte Os zrkadlenia | Klepejte dál, nebo v okně zvolte Osa zrcadlení | Weiter antippen oder im Fenster Spiegellinie wählen | Touchez-en d'autres, ou choisissez Ligne sym. dans la fenêtre
+Tap a line, a circle or two points | Ťuknite na čiaru, kružnicu alebo dva body | Klepněte na čáru, kružnici nebo dva body | Linie, Kreis oder zwei Punkte antippen | Touchez une ligne, un cercle ou deux points
+Tap a line, a circle or two points. | Ťuknite na čiaru, kružnicu alebo dva body. | Klepněte na čáru, kružnici nebo dva body. | Tippen Sie eine Linie, einen Kreis oder zwei Punkte an. | Touchez une ligne, un cercle ou deux points.
+Tap where the size should stand, or a second item | Ťuknite, kde má byť kóta, alebo na druhú položku | Klepněte, kde má být kóta, nebo na druhou položku | Antippen, wo das Maß stehen soll, oder ein zweites Element | Touchez là où doit être la cote, ou un second élément
+Tap two points, then the line between them | Ťuknite na dva body, potom na čiaru medzi nimi | Klepněte na dva body, potom na čáru mezi nimi | Zwei Punkte antippen, dann die Linie dazwischen | Touchez deux points, puis la ligne entre eux
+Tap a point | Ťuknite na bod | Klepněte na bod | Punkt antippen | Touchez un point
+Tap a line, or two points | Ťuknite na čiaru alebo dva body | Klepněte na čáru, nebo dva body | Linie oder zwei Punkte antippen | Touchez une ligne, ou deux points
+Tap two items | Ťuknite na dve položky | Klepněte na dvě položky | Zwei Elemente antippen | Touchez deux éléments
+Tap two points of this curve to measure them. | Ťuknite na dva body tejto krivky a zmeriate ich. | Klepněte na dva body této křivky a změříte je. | Tippen Sie zwei Punkte dieser Kurve an, um sie zu messen. | Touchez deux points de cette courbe pour les mesurer.
+Tap a second point or a line. | Ťuknite na druhý bod alebo na čiaru. | Klepněte na druhý bod nebo na čáru. | Tippen Sie einen zweiten Punkt oder eine Linie an. | Touchez un deuxième point ou une ligne.
+# core: messages of the sketch
+The three points are on one line. | Tri body ležia na jednej priamke. | Tři body leží na jedné přímce. | Die drei Punkte liegen auf einer Linie. | Les trois points sont alignés.
+The radius is too small for these ends. | Polomer je pre tieto konce príliš malý. | Poloměr je pro tyto konce příliš malý. | Der Radius ist für diese Enden zu klein. | Le rayon est trop petit pour ces extrémités.
+A closed curve needs three points. | Uzavretá krivka potrebuje tri body. | Uzavřená křivka potřebuje tři body. | Eine geschlossene Kurve braucht drei Punkte. | Une courbe fermée demande trois points.
+Other constraints already decide this size, so it only shows it. | Tento rozmer už určujú iné väzby, preto sa iba zobrazuje. | Tento rozměr už určují jiné vazby, proto se jen zobrazuje. | Andere Abhängigkeiten legen dieses Maß schon fest, es wird nur angezeigt. | D'autres contraintes fixent déjà cette cote, elle est donc seulement affichée.
+Other constraints already decide this size. | Tento rozmer už určujú iné väzby. | Tento rozměr už určují jiné vazby. | Andere Abhängigkeiten legen dieses Maß schon fest. | D'autres contraintes fixent déjà cette cote.
+The sketch has changed since. Undo the offset and make it again. | Skica sa medzitým zmenila. Vráťte odsadenie späť a urobte ho znova. | Skica se mezitím změnila. Vraťte odsazení zpět a udělejte ho znovu. | Die Skizze hat sich seitdem geändert. Machen Sie den Versatz rückgängig und neu. | L'esquisse a changé depuis. Annulez le décalage et refaites-le.
+This size is not possible. | Tento rozmer nie je možný. | Tento rozměr není možný. | Dieses Maß ist nicht möglich. | Cette taille n'est pas possible.
+The texts of this SVG were left out. Turn them into paths to draw them too. | Texty z tohto SVG sa vynechali. Ak ich chcete nakresliť, premeňte ich na krivky. | Texty z tohoto SVG se vynechaly. Chcete-li je nakreslit, převeďte je na křivky. | Die Texte dieses SVG wurden weggelassen. Wandeln Sie sie in Pfade um, damit sie gezeichnet werden. | Les textes de ce SVG ont été laissés de côté. Convertissez-les en tracés pour les dessiner aussi.
+There is no room for this in the sketch. Put it into a new one. | V skici na to nie je miesto. Dajte to do novej. | Ve skici na to není místo. Dejte to do nové. | Dafür ist in der Skizze kein Platz. Legen Sie es in eine neue. | Il n'y a plus de place dans l'esquisse. Mettez-le dans une nouvelle.
+This sketch is full. Finish it and go on in a new one. | Táto skica je plná. Dokončite ju a pokračujte v novej. | Tato skica je plná. Dokončete ji a pokračujte v nové. | Diese Skizze ist voll. Beenden Sie sie und machen Sie in einer neuen weiter. | Cette esquisse est pleine. Terminez-la et continuez dans une nouvelle.
+The rectangle around a text cannot be changed. | Obdĺžnik okolo textu sa nedá zmeniť. | Obdélník kolem textu nelze změnit. | Das Rechteck um einen Text kann nicht geändert werden. | Le rectangle autour d'un texte ne peut pas être modifié.
+Edges of the body cannot be changed in a sketch. | Hrany telesa sa v skici nedajú zmeniť. | Hrany tělesa nelze ve skici změnit. | Kanten des Körpers können in einer Skizze nicht geändert werden. | Les arêtes du corps ne peuvent pas être modifiées dans une esquisse.
+Select a line to mirror over. | Vyberte os zrkadlenia. | Vyberte osu zrcadlení. | Wählen Sie eine Spiegellinie. | Choisissez une ligne de symétrie.
+The distance is too large here. | Vzdialenosť je tu príliš veľká. | Vzdálenost je tu příliš velká. | Der Abstand ist hier zu groß. | La distance est trop grande ici.
+Select curves that go on from each other. | Vyberte krivky, ktoré na seba nadväzujú. | Vyberte křivky, které na sebe navazují. | Wählen Sie Kurven, die aneinander anschließen. | Choisissez des courbes qui se suivent.
+This curve cannot be copied beside itself. | Táto krivka sa nedá odsadiť. | Tuto křivku nelze odsadit. | Diese Kurve kann nicht versetzt werden. | Cette courbe ne peut pas être décalée.
+These curves cannot be copied beside themselves. | Tieto krivky sa nedajú odsadiť. | Tyto křivky nelze odsadit. | Diese Kurven können nicht versetzt werden. | Ces courbes ne peuvent pas être décalées.
+This height is not possible. | Táto výška nie je možná. | Tato výška není možná. | Diese Höhe ist nicht möglich. | Cette hauteur n'est pas possible.
+This angle is not possible. | Tento uhol nie je možný. | Tento úhel není možný. | Dieser Winkel ist nicht möglich. | Cet angle n'est pas possible.
+These letters cannot be drawn. | Tieto písmená sa nedajú nakresliť. | Tato písmena nelze nakreslit. | Diese Buchstaben können nicht gezeichnet werden. | Ces lettres ne peuvent pas être dessinées.
+This text is too long. | Tento text je príliš dlhý. | Tento text je příliš dlouhý. | Dieser Text ist zu lang. | Ce texte est trop long.
+This text does not exist any more. | Tento text už neexistuje. | Tento text už neexistuje. | Dieser Text existiert nicht mehr. | Ce texte n'existe plus.
+The text needs a place. | Text potrebuje miesto. | Text potřebuje místo. | Der Text braucht einen Ort. | Le texte a besoin d'un endroit.
+The dimensions around the text do not leave room for this. | Kóty okolo textu na to nenechávajú miesto. | Kóty kolem textu na to nenechávají místo. | Die Maße um den Text lassen dafür keinen Platz. | Les cotes autour du texte ne laissent pas la place.
+A dimension or constraint already decides this. Delete it first. | Toto už určuje kóta alebo väzba. Najprv ju odstráňte. | Tohle už určuje kóta nebo vazba. Nejdřív ji odstraňte. | Ein Maß oder eine Abhängigkeit legt das schon fest. Löschen Sie es zuerst. | Une cote ou une contrainte le fixe déjà. Supprimez-la d'abord.
+This does not work with the selected items. | S vybranými položkami to nejde. | S vybranými položkami to nejde. | Mit den gewählten Elementen geht das nicht. | Cela ne marche pas avec les éléments choisis.
+The origin cannot move anyway. | Počiatok sa aj tak nemôže hýbať. | Počátek se stejně nemůže hýbat. | Der Ursprung kann sich ohnehin nicht bewegen. | L'origine ne peut pas bouger de toute façon.
+These two have to end in the same point for this. | Na toto sa musia obe končiť v tom istom bode. | K tomu musí obě končit ve stejném bodě. | Dafür müssen beide im selben Punkt enden. | Pour cela, les deux doivent finir au même point.
+The lines are not parallel. | Čiary nie sú rovnobežné. | Čáry nejsou rovnoběžné. | Die Linien sind nicht parallel. | Les lignes ne sont pas parallèles.
+This does not fit the other constraints. | Nejde to spolu s ostatnými väzbami. | Nejde to dohromady s ostatními vazbami. | Das passt nicht zu den anderen Abhängigkeiten. | Cela contredit les autres contraintes.
+The other constraints already say this. | Vyplýva to už z ostatných väzieb. | Vyplývá to už z ostatních vazeb. | Das ergibt sich schon aus den anderen Abhängigkeiten. | Les autres contraintes le disent déjà.
+This point cannot move anyway. | Tento bod sa aj tak nemôže hýbať. | Tento bod se stejně nemůže hýbat. | Dieser Punkt kann sich ohnehin nicht bewegen. | Ce point ne peut pas bouger de toute façon.
+This is not a dimension. | Toto nie je kóta. | Tohle není kóta. | Das ist kein Maß. | Ce n'est pas une cote.
+The sketch cannot have this size. | Skica nemôže mať tento rozmer. | Skica nemůže mít tento rozměr. | Die Skizze kann dieses Maß nicht haben. | L'esquisse ne peut pas avoir cette taille.
+The sketch cannot have these sizes. | Skica nemôže mať tieto rozmery. | Skica nemůže mít tyto rozměry. | Die Skizze kann diese Maße nicht haben. | L'esquisse ne peut pas avoir ces tailles.
+Select a corner between two lines. | Vyberte roh medzi dvoma čiarami. | Vyberte roh mezi dvěma čárami. | Wählen Sie eine Ecke zwischen zwei Linien. | Choisissez un coin entre deux lignes.
+Radius must be greater than zero. | Polomer musí byť väčší ako nula. | Poloměr musí být větší než nula. | Der Radius muss größer als null sein. | Le rayon doit être plus grand que zéro.
+The lines are parallel. | Čiary sú rovnobežné. | Čáry jsou rovnoběžné. | Die Linien sind parallel. | Les lignes sont parallèles.
+The radius is too large for this corner. | Polomer je pre tento roh príliš veľký. | Poloměr je pro tento roh příliš velký. | Der Radius ist für diese Ecke zu groß. | Le rayon est trop grand pour ce coin.
+The corner cannot be rounded. | Roh sa nedá zaobliť. | Roh nelze zaoblit. | Die Ecke kann nicht abgerundet werden. | Le coin ne peut pas être arrondi.
+Select what to mirror, and then the line. | Vyberte, čo sa má zrkadliť, a potom os. | Vyberte, co se má zrcadlit, a potom osu. | Wählen Sie, was gespiegelt wird, und dann die Linie. | Choisissez ce qu'il faut refléter, puis la ligne.
+This cannot be mirrored. | Toto sa nedá zrkadliť. | Tohle nelze zrcadlit. | Das kann nicht gespiegelt werden. | Cela ne peut pas être reflété.
+# core: SVG and pictures
+This is not an SVG file. | Toto nie je súbor SVG. | Tohle není soubor SVG. | Das ist keine SVG-Datei. | Ce n'est pas un fichier SVG.
+This is not an SVG. | Toto nie je SVG. | Tohle není SVG. | Das ist kein SVG. | Ce n'est pas un SVG.
+This SVG is suppressed. | Toto SVG je potlačené. | Toto SVG je potlačené. | Dieses SVG ist unterdrückt. | Ce SVG est désactivé.
+This SVG only has texts. Turn them into paths first. | Toto SVG obsahuje iba texty. Najprv ich premeňte na krivky. | Toto SVG obsahuje jen texty. Nejdřív je převeďte na křivky. | Dieses SVG enthält nur Texte. Wandeln Sie sie zuerst in Pfade um. | Ce SVG n'a que des textes. Convertissez-les d'abord en tracés.
+There are no shapes in this SVG that can be drawn. | V tomto SVG nie sú tvary, ktoré sa dajú nakresliť. | V tomto SVG nejsou tvary, které lze nakreslit. | In diesem SVG gibt es keine Formen, die sich zeichnen lassen. | Ce SVG n'a aucune forme à dessiner.
+This SVG has too many shapes for one sketch. | Toto SVG má na jednu skicu priveľa tvarov. | Toto SVG má na jednu skicu příliš mnoho tvarů. | Dieses SVG hat zu viele Formen für eine Skizze. | Ce SVG a trop de formes pour une esquisse.
+A curve of this SVG is too complicated. | Niektorá krivka tohto SVG je príliš zložitá. | Některá křivka tohoto SVG je příliš složitá. | Eine Kurve dieses SVG ist zu kompliziert. | Une courbe de ce SVG est trop compliquée.
+This SVG is too large. | Toto SVG je príliš veľké. | Toto SVG je příliš velké. | Dieses SVG ist zu groß. | Ce SVG est trop grand.
+The SVG is missing. | SVG chýba. | SVG chybí. | Das SVG fehlt. | Le SVG manque.
+The picture is missing. | Obrázok chýba. | Obrázek chybí. | Das Bild fehlt. | L'image manque.
+This picture cannot be used. | Tento obrázok sa nedá použiť. | Tento obrázek nelze použít. | Dieses Bild kann nicht verwendet werden. | Cette image ne peut pas être utilisée.
+This is not a picture that Android can read. | Toto nie je obrázok, ktorý Android vie prečítať. | Tohle není obrázek, který Android umí přečíst. | Das ist kein Bild, das Android lesen kann. | Android ne sait pas lire cette image.
+# core: files
+Meshes cannot be edited yet. | Siete sa zatiaľ nedajú upravovať. | Sítě zatím nelze upravovat. | Netze können noch nicht bearbeitet werden. | Les maillages ne sont pas encore modifiables.
+The file is damaged and cannot be displayed. | Súbor je poškodený a nedá sa zobraziť. | Soubor je poškozený a nelze ho zobrazit. | Die Datei ist beschädigt und kann nicht angezeigt werden. | Le fichier est abîmé et ne peut pas être affiché.
+The file is damaged and cannot be opened. | Súbor je poškodený a nedá sa otvoriť. | Soubor je poškozený a nelze ho otevřít. | Die Datei ist beschädigt und kann nicht geöffnet werden. | Le fichier est abîmé et ne peut pas être ouvert.
+The file is damaged. | Súbor je poškodený. | Soubor je poškozený. | Die Datei ist beschädigt. | Le fichier est abîmé.
+The file is empty. | Súbor je prázdny. | Soubor je prázdný. | Die Datei ist leer. | Le fichier est vide.
+The BREP file is damaged. | Súbor BREP je poškodený. | Soubor BREP je poškozený. | Die BREP-Datei ist beschädigt. | Le fichier BREP est abîmé.
+The STL file is damaged. | Súbor STL je poškodený. | Soubor STL je poškozený. | Die STL-Datei ist beschädigt. | Le fichier STL est abîmé.
+The OBJ file is damaged. | Súbor OBJ je poškodený. | Soubor OBJ je poškozený. | Die OBJ-Datei ist beschädigt. | Le fichier OBJ est abîmé.
+The 3MF file is damaged. | Súbor 3MF je poškodený. | Soubor 3MF je poškozený. | Die 3MF-Datei ist beschädigt. | Le fichier 3MF est abîmé.
+This 3MF file is too large. | Tento súbor 3MF je príliš veľký. | Tento soubor 3MF je příliš velký. | Diese 3MF-Datei ist zu groß. | Ce fichier 3MF est trop grand.
+There is no 3D model in this file. | V tomto súbore nie je 3D model. | V tomto souboru není 3D model. | In dieser Datei ist kein 3D-Modell. | Ce fichier ne contient pas de modèle 3D.
+There is not enough memory for this. | Nie je na to dosť pamäte. | Není na to dost paměti. | Dafür reicht der Speicher nicht. | Il n'y a pas assez de mémoire pour cela.
+This model has more than a million triangles. | Tento model má viac ako milión trojuholníkov. | Tento model má víc než milion trojúhelníků. | Dieses Modell hat mehr als eine Million Dreiecke. | Ce modèle a plus d'un million de triangles.
+This file type is not supported. Open .tabcad, .brep, .stl, .obj or .3mf files. | Tento typ súboru nie je podporovaný. Otvárajte súbory .tabcad, .brep, .stl, .obj alebo .3mf. | Tento typ souboru není podporován. Otevírejte soubory .tabcad, .brep, .stl, .obj nebo .3mf. | Dieser Dateityp wird nicht unterstützt. Öffnen Sie .tabcad, .brep, .stl, .obj oder .3mf. | Ce type de fichier n'est pas pris en charge. Ouvrez des fichiers .tabcad, .brep, .stl, .obj ou .3mf.
+This file was made by a newer version of TabCAD. | Tento súbor vytvorila novšia verzia TabCADu. | Tento soubor vytvořila novější verze TabCADu. | Diese Datei stammt von einer neueren Version von TabCAD. | Ce fichier vient d'une version plus récente de TabCAD.
+This file can only be looked at. | Tento súbor sa dá iba prezerať. | Tento soubor lze jen prohlížet. | Diese Datei kann nur angesehen werden. | Ce fichier peut seulement être regardé.
+This file already has a body. | Tento súbor už teleso má. | Tento soubor už těleso má. | Diese Datei hat schon einen Körper. | Ce fichier a déjà un corps.
+There is no body in this file. | V tomto súbore nie je teleso. | V tomto souboru není těleso. | In dieser Datei ist kein Körper. | Ce fichier ne contient pas de corps.
+The file cannot be read. | Súbor sa nedá prečítať. | Soubor nelze přečíst. | Die Datei kann nicht gelesen werden. | Le fichier ne peut pas être lu.
+The file cannot be opened. | Súbor sa nedá otvoriť. | Soubor nelze otevřít. | Die Datei kann nicht geöffnet werden. | Le fichier ne peut pas être ouvert.
+The file cannot be opened. It may have been moved or deleted. | Súbor sa nedá otvoriť. Možno bol presunutý alebo odstránený. | Soubor nelze otevřít. Možná byl přesunut nebo odstraněn. | Die Datei kann nicht geöffnet werden. Vielleicht wurde sie verschoben oder gelöscht. | Le fichier ne peut pas être ouvert. Il a peut-être été déplacé ou supprimé.
+The file is larger than 200 MB. | Súbor je väčší ako 200 MB. | Soubor je větší než 200 MB. | Die Datei ist größer als 200 MB. | Le fichier dépasse 200 Mo.
+This file is too large for a font. | Tento súbor je na písmo príliš veľký. | Tento soubor je na písmo příliš velký. | Diese Datei ist zu groß für eine Schrift. | Ce fichier est trop grand pour une police.
+This is not a TTF or OTF font. | Toto nie je písmo TTF ani OTF. | Tohle není písmo TTF ani OTF. | Das ist keine TTF- oder OTF-Schrift. | Ce n'est pas une police TTF ou OTF.
+This font cannot be read. | Toto písmo sa nedá prečítať. | Toto písmo nelze přečíst. | Diese Schrift kann nicht gelesen werden. | Cette police ne peut pas être lue.
+The font cannot be stored. | Písmo sa nedá uložiť. | Písmo nelze uložit. | Die Schrift kann nicht gespeichert werden. | La police ne peut pas être enregistrée.
+1 face, {0} x {1} x {2} mm, read as metres | 1 plocha, {0} x {1} x {2} mm, čítané ako metre | 1 plocha, {0} x {1} x {2} mm, čteno jako metry | 1 Fläche, {0} x {1} x {2} mm, als Meter gelesen | 1 face, {0} x {1} x {2} mm, lu en mètres
+1 face, {0} x {1} x {2} mm | 1 plocha, {0} x {1} x {2} mm | 1 plocha, {0} x {1} x {2} mm | 1 Fläche, {0} x {1} x {2} mm | 1 face, {0} x {1} x {2} mm
+{0} faces, {1} x {2} x {3} mm, read as metres | {0} plocha, {1} x {2} x {3} mm, čítané ako metre ~ {0} plochy, {1} x {2} x {3} mm, čítané ako metre ~ {0} plôch, {1} x {2} x {3} mm, čítané ako metre | {0} plocha, {1} x {2} x {3} mm, čteno jako metry ~ {0} plochy, {1} x {2} x {3} mm, čteno jako metry ~ {0} ploch, {1} x {2} x {3} mm, čteno jako metry | {0} Fläche, {1} x {2} x {3} mm, als Meter gelesen ~ {0} Flächen, {1} x {2} x {3} mm, als Meter gelesen | {0} face, {1} x {2} x {3} mm, lu en mètres ~ {0} faces, {1} x {2} x {3} mm, lu en mètres
+{0} faces, {1} x {2} x {3} mm | {0} plocha, {1} x {2} x {3} mm ~ {0} plochy, {1} x {2} x {3} mm ~ {0} plôch, {1} x {2} x {3} mm | {0} plocha, {1} x {2} x {3} mm ~ {0} plochy, {1} x {2} x {3} mm ~ {0} ploch, {1} x {2} x {3} mm | {0} Fläche, {1} x {2} x {3} mm ~ {0} Flächen, {1} x {2} x {3} mm | {0} face, {1} x {2} x {3} mm ~ {0} faces, {1} x {2} x {3} mm
+It has more than {0} faces, a body that can be edited has at most {1}. | Má viac plôch ako {0}, upraviteľné teleso ich má najviac {1}. | Má víc ploch než {0}, upravitelné těleso jich má nejvýš {1}. | Es hat mehr als {0} Flächen, ein bearbeitbarer Körper hat höchstens {1}. | Il a plus de {0} faces, un corps modifiable en a au plus {1}.
+It has {0} faces, a body that can be edited has at most {1}. | Počet plôch je {0}, upraviteľné teleso ich má najviac {1}. | Počet ploch je {0}, upravitelné těleso jich má nejvýš {1}. | Es hat {0} Flächen, ein bearbeitbarer Körper hat höchstens {1}. | Il a {0} faces, un corps modifiable en a au plus {1}.
+Its triangles do not make a proper body ({0}). | Jeho trojuholníky netvoria správne teleso ({0}). | Jeho trojúhelníky netvoří správné těleso ({0}). | Seine Dreiecke ergeben keinen richtigen Körper ({0}). | Ses triangles ne font pas un corps correct ({0}).
+It is not closed: 1 edge has nothing on one side. | Nie je uzavretý: 1 hrana nemá z jednej strany nič. | Není uzavřený: 1 hrana nemá z jedné strany nic. | Er ist nicht geschlossen: 1 Kante hat auf einer Seite nichts. | Il n'est pas fermé : 1 arête n'a rien d'un côté.
+It is not closed: {0} edges have nothing on one side. | Nie je uzavretý, hrany bez susednej plochy: {0}. | Není uzavřený, hrany bez sousední plochy: {0}. | Er ist nicht geschlossen, Kanten ohne Nachbarfläche: {0}. | Il n'est pas fermé, arêtes sans face voisine : {0}.
+Some of its edges belong to more than two triangles. | Niektoré jeho hrany patria viac ako dvom trojuholníkom. | Některé jeho hrany patří víc než dvěma trojúhelníkům. | Einige seiner Kanten gehören zu mehr als zwei Dreiecken. | Certaines arêtes appartiennent à plus de deux triangles.
+Its triangles do not agree on what is inside. | Jeho trojuholníky sa nezhodnú, čo je vnútri. | Jeho trojúhelníky se neshodnou, co je uvnitř. | Seine Dreiecke sind sich nicht einig, was innen ist. | Ses triangles ne s'accordent pas sur l'intérieur.
+It encloses nothing. | Nič neohraničuje. | Nic neohraničuje. | Er umschließt nichts. | Il n'enferme rien.
+It is empty. | Je prázdny. | Je prázdný. | Er ist leer. | Il est vide.
+# core: steps
+This joint does not exist any more. | Tento spoj už neexistuje. | Tento spoj už neexistuje. | Dieses Gelenk existiert nicht mehr. | Cette liaison n'existe plus.
+The part changed in the meantime. Select again. | Diel sa medzitým zmenil. Vyberte znova. | Díl se mezitím změnil. Vyberte znovu. | Das Teil hat sich inzwischen geändert. Wählen Sie neu. | La pièce a changé entre-temps. Choisissez de nouveau.
+Select two different joints. | Vyberte dva rôzne spoje. | Vyberte dva různé spoje. | Wählen Sie zwei verschiedene Gelenke. | Choisissez deux liaisons différentes.
+Unknown command. | Neznámy príkaz. | Neznámý příkaz. | Unbekannter Befehl. | Commande inconnue.
+It does not exist any more. | Už to neexistuje. | Už to neexistuje. | Es existiert nicht mehr. | Cela n'existe plus.
+Type a name. | Napíšte názov. | Napište název. | Geben Sie einen Namen ein. | Entrez un nom.
+This name is too long. | Tento názov je príliš dlhý. | Tento název je příliš dlouhý. | Dieser Name ist zu lang. | Ce nom est trop long.
+This folder does not exist any more. | Tento priečinok už neexistuje. | Tato složka už neexistuje. | Dieser Ordner existiert nicht mehr. | Ce dossier n'existe plus.
+Only a folder can go into a component. | Do komponentu sa dá vložiť iba priečinok. | Do komponenty lze vložit jen složku. | In eine Komponente kann nur ein Ordner. | Seul un dossier peut aller dans un composant.
+There is no such material. | Taký materiál nie je. | Takový materiál není. | Dieses Material gibt es nicht. | Ce matériau n'existe pas.
+This is not a number. | Toto nie je číslo. | Tohle není číslo. | Das ist keine Zahl. | Ce n'est pas un nombre.
+This step cannot be changed. | Tento krok sa nedá zmeniť. | Tento krok nelze změnit. | Dieser Schritt kann nicht geändert werden. | Cette étape ne peut pas être modifiée.
+Select an item first. | Najprv niečo vyberte. | Nejdřív něco vyberte. | Wählen Sie zuerst ein Element. | Choisissez d'abord un élément.
+The result cannot be displayed. The part is unchanged. | Výsledok sa nedá zobraziť. Diel sa nezmenil. | Výsledek nelze zobrazit. Díl se nezměnil. | Das Ergebnis kann nicht angezeigt werden. Das Teil ist unverändert. | Le résultat ne peut pas être affiché. La pièce n'a pas changé.
+The timeline is full. | Časová os je plná. | Časová osa je plná. | Die Zeitachse ist voll. | La chronologie est pleine.
+Only an extrusion with a distance can be shown soon. | Rýchly náhľad má iba vysunutie so vzdialenosťou. | Rychlý náhled má jen vysunutí se vzdáleností. | Nur eine Extrusion mit Abstand hat eine schnelle Vorschau. | Seule une extrusion avec une distance a un aperçu rapide.
+Enter a distance. | Zadajte vzdialenosť. | Zadejte vzdálenost. | Geben Sie einen Abstand ein. | Entrez une distance.
+Nothing to change. | Nie je čo zmeniť. | Není co změnit. | Nichts zu ändern. | Rien à changer.
+This step is damaged and cannot be shown. | Tento krok je poškodený a nedá sa zobraziť. | Tento krok je poškozený a nelze ho zobrazit. | Dieser Schritt ist beschädigt und kann nicht angezeigt werden. | Cette étape est abîmée et ne peut pas être affichée.
+This step is damaged. | Tento krok je poškodený. | Tento krok je poškozený. | Dieser Schritt ist beschädigt. | Cette étape est abîmée.
+This step cannot be deleted. | Tento krok sa nedá odstrániť. | Tento krok nelze odstranit. | Dieser Schritt kann nicht gelöscht werden. | Cette étape ne peut pas être supprimée.
+This step cannot be suppressed. | Tento krok sa nedá potlačiť. | Tento krok nelze potlačit. | Dieser Schritt kann nicht unterdrückt werden. | Cette étape ne peut pas être désactivée.
+This step was made by a newer version. | Tento krok vytvorila novšia verzia. | Tento krok vytvořila novější verze. | Dieser Schritt stammt von einer neueren Version. | Cette étape vient d'une version plus récente.
+This is not a sketch. | Toto nie je skica. | Tohle není skica. | Das ist keine Skizze. | Ce n'est pas une esquisse.
+This parameter does not exist. | Tento parameter neexistuje. | Tento parametr neexistuje. | Dieser Parameter existiert nicht. | Ce paramètre n'existe pas.
+"{0}" is still used. | „{0}“ sa ešte používa. | „{0}“ se ještě používá. | „{0}“ wird noch verwendet. | « {0} » est encore utilisé.
+This sketch is suppressed. | Táto skica je potlačená. | Tato skica je potlačená. | Diese Skizze ist unterdrückt. | Cette esquisse est désactivée.
+Select again. | Vyberte znova. | Vyberte znovu. | Wählen Sie neu. | Choisissez de nouveau.
+The sketch is damaged. | Skica je poškodená. | Skica je poškozená. | Die Skizze ist beschädigt. | L'esquisse est abîmée.
+Select edges of the body. | Vyberte hrany telesa. | Vyberte hrany tělesa. | Wählen Sie Kanten des Körpers. | Choisissez des arêtes du corps.
+Only straight edges and circles parallel to the sketch can be projected. | Premietnuť sa dajú iba rovné hrany a kružnice rovnobežné so skicou. | Promítnout lze jen rovné hrany a kružnice rovnoběžné se skicou. | Nur gerade Kanten und zur Skizze parallele Kreise können projiziert werden. | Seules les arêtes droites et les cercles parallèles à l'esquisse peuvent être projetés.
+No sketch is open. | Žiadna skica nie je otvorená. | Žádná skica není otevřená. | Keine Skizze ist offen. | Aucune esquisse n'est ouverte.
+Select a face or an edge. | Vyberte plochu alebo hranu. | Vyberte plochu nebo hranu. | Wählen Sie eine Fläche oder Kante. | Choisissez une face ou une arête.
+Select at least one edge. | Vyberte aspoň jednu hranu. | Vyberte aspoň jednu hranu. | Wählen Sie mindestens eine Kante. | Choisissez au moins une arête.
+This radius cannot be applied to the selected edges. Try a different radius. | Tento polomer sa na vybrané hrany nedá použiť. Skúste iný. | Tento poloměr nelze na vybrané hrany použít. Zkuste jiný. | Dieser Radius geht bei den gewählten Kanten nicht. Versuchen Sie einen anderen. | Ce rayon ne convient pas aux arêtes choisies. Essayez-en un autre.
+A face that this step used does not exist any more. | Plocha, ktorú tento krok používal, už neexistuje. | Plocha, kterou tento krok používal, už neexistuje. | Eine Fläche dieses Schritts existiert nicht mehr. | Une face utilisée par cette étape n'existe plus.
+The face that this step used does not exist any more. | Plocha, ktorú tento krok používal, už neexistuje. | Plocha, kterou tento krok používal, už neexistuje. | Die Fläche dieses Schritts existiert nicht mehr. | La face utilisée par cette étape n'existe plus.
+A face or an edge that this step used does not exist any more. | Plocha alebo hrana, ktorú tento krok používal, už neexistuje. | Plocha nebo hrana, kterou tento krok používal, už neexistuje. | Eine Fläche oder Kante dieses Schritts existiert nicht mehr. | Une face ou une arête utilisée par cette étape n'existe plus.
+The face of this sketch does not exist any more. | Plocha tejto skice už neexistuje. | Plocha této skici už neexistuje. | Die Fläche dieser Skizze existiert nicht mehr. | La face de cette esquisse n'existe plus.
+The plane that this step used does not exist any more. | Rovina, ktorú tento krok používal, už neexistuje. | Rovina, kterou tento krok používal, už neexistuje. | Die Ebene dieses Schritts existiert nicht mehr. | Le plan utilisé par cette étape n'existe plus.
+The line that this step used does not exist any more. | Čiara, ktorú tento krok používal, už neexistuje. | Čára, kterou tento krok používal, už neexistuje. | Die Linie dieses Schritts existiert nicht mehr. | La ligne utilisée par cette étape n'existe plus.
+The sketch that this step used does not exist any more. | Skica, ktorú tento krok používal, už neexistuje. | Skica, kterou tento krok používal, už neexistuje. | Die Skizze dieses Schritts existiert nicht mehr. | L'esquisse utilisée par cette étape n'existe plus.
+The text that this step used does not exist any more. | Text, ktorý tento krok používal, už neexistuje. | Text, který tento krok používal, už neexistuje. | Der Text dieses Schritts existiert nicht mehr. | Le texte utilisé par cette étape n'existe plus.
+The axis that this step used does not exist any more. | Os, ktorú tento krok používal, už neexistuje. | Osa, kterou tento krok používal, už neexistuje. | Die Achse dieses Schritts existiert nicht mehr. | L'axe utilisé par cette étape n'existe plus.
+The axis of this step does not exist any more. | Os tohto kroku už neexistuje. | Osa tohoto kroku už neexistuje. | Die Achse dieses Schritts existiert nicht mehr. | L'axe de cette étape n'existe plus.
+A curve that this step used does not exist any more. | Krivka, ktorú tento krok používal, už neexistuje. | Křivka, kterou tento krok používal, už neexistuje. | Eine Kurve dieses Schritts existiert nicht mehr. | Une courbe utilisée par cette étape n'existe plus.
+An edge that this step used does not exist any more. | Hrana, ktorú tento krok používal, už neexistuje. | Hrana, kterou tento krok používal, už neexistuje. | Eine Kante dieses Schritts existiert nicht mehr. | Une arête utilisée par cette étape n'existe plus.
+An edge that this sketch follows does not exist any more. | Hrana, ktorou sa táto skica riadi, už neexistuje. | Hrana, kterou se tato skica řídí, už neexistuje. | Eine Kante, der diese Skizze folgt, existiert nicht mehr. | Une arête suivie par cette esquisse n'existe plus.
+The area that this step used is not closed any more. | Oblasť, ktorú tento krok používal, už nie je uzavretá. | Oblast, kterou tento krok používal, už není uzavřená. | Der Bereich dieses Schritts ist nicht mehr geschlossen. | La zone utilisée par cette étape n'est plus fermée.
+The sketch does not fit the changed body. | Skica nesedí na zmenené teleso. | Skica nesedí na změněné těleso. | Die Skizze passt nicht zum geänderten Körper. | L'esquisse ne va plus avec le corps modifié.
+Select a plane or a flat face. | Vyberte rovinu alebo rovnú plochu. | Vyberte rovinu nebo rovnou plochu. | Wählen Sie eine Ebene oder eine ebene Fläche. | Choisissez un plan ou une face plane.
+Select a straight line, a plane or a flat face. | Vyberte rovnú čiaru, rovinu alebo rovnú plochu. | Vyberte přímku, rovinu nebo rovnou plochu. | Wählen Sie eine gerade Linie, eine Ebene oder eine ebene Fläche. | Choisissez une ligne droite, un plan ou une face plane.
+Select a plane, a flat face or a line of a sketch. | Vyberte rovinu, rovnú plochu alebo čiaru skice. | Vyberte rovinu, rovnou plochu nebo čáru skici. | Wählen Sie eine Ebene, eine ebene Fläche oder eine Linie einer Skizze. | Choisissez un plan, une face plane ou une ligne d'esquisse.
+Select a closed area of a sketch, or a flat face. | Vyberte uzavretú oblasť skice alebo rovnú plochu. | Vyberte uzavřenou oblast skici nebo rovnou plochu. | Wählen Sie einen geschlossenen Bereich einer Skizze oder eine ebene Fläche. | Choisissez une zone fermée d'esquisse, ou une face plane.
+Select lines, arcs or edges, not an axis. | Vyberte čiary, oblúky alebo hrany, nie os. | Vyberte čáry, oblouky nebo hrany, ne osu. | Wählen Sie Linien, Bögen oder Kanten, keine Achse. | Choisissez des lignes, arcs ou arêtes, pas un axe.
+Select an axis. | Vyberte os. | Vyberte osu. | Wählen Sie eine Achse. | Choisissez un axe.
+Select a straight line or a round face as the axis. | Ako os vyberte rovnú čiaru alebo oblú plochu. | Jako osu vyberte přímku nebo oblou plochu. | Wählen Sie eine gerade Linie oder runde Fläche als Achse. | Choisissez une ligne droite ou une face ronde comme axe.
+Select a straight line as the axis. | Ako os vyberte rovnú čiaru. | Jako osu vyberte přímku. | Wählen Sie eine gerade Linie als Achse. | Choisissez une ligne droite comme axe.
+Select a cylinder or a cone. | Vyberte valec alebo kužeľ. | Vyberte válec nebo kužel. | Wählen Sie einen Zylinder oder Kegel. | Choisissez un cylindre ou un cône.
+Select a round face. | Vyberte oblú plochu. | Vyberte oblou plochu. | Wählen Sie eine runde Fläche. | Choisissez une face ronde.
+Select a round face that goes all the way around. | Vyberte oblú plochu, ktorá ide dookola. | Vyberte oblou plochu, která jde dokola. | Wählen Sie eine runde Fläche, die ganz herum geht. | Choisissez une face ronde qui fait tout le tour.
+Select faces, not edges. | Vyberte plochy, nie hrany. | Vyberte plochy, ne hrany. | Wählen Sie Flächen, keine Kanten. | Choisissez des faces, pas des arêtes.
+Select a face of the body. | Vyberte plochu telesa. | Vyberte plochu tělesa. | Wählen Sie eine Fläche des Körpers. | Choisissez une face du corps.
+Select a direction. | Vyberte smer. | Vyberte směr. | Wählen Sie eine Richtung. | Choisissez une direction.
+Select the target body. | Vyberte cieľové teleso. | Vyberte cílové těleso. | Wählen Sie den Zielkörper. | Choisissez le corps cible.
+Select another body as the tool. | Ako nástroj vyberte iné teleso. | Jako nástroj vyberte jiné těleso. | Wählen Sie einen anderen Körper als Werkzeug. | Choisissez un autre corps comme outil.
+Select a body first. | Najprv vyberte teleso. | Nejdřív vyberte těleso. | Wählen Sie zuerst einen Körper. | Choisissez d'abord un corps.
+Select at least two bodies. | Vyberte aspoň dve telesá. | Vyberte aspoň dvě tělesa. | Wählen Sie mindestens zwei Körper. | Choisissez au moins deux corps.
+Select a profile first. | Najprv vyberte profil. | Nejdřív vyberte profil. | Wählen Sie zuerst ein Profil. | Choisissez d'abord un profil.
+Select a path. | Vyberte dráhu. | Vyberte trasu. | Wählen Sie einen Pfad. | Choisissez une trajectoire.
+Select an edge first. | Najprv vyberte hranu. | Nejdřív vyberte hranu. | Wählen Sie zuerst eine Kante. | Choisissez d'abord une arête.
+Select the faces that should be open. | Vyberte plochy, ktoré majú byť otvorené. | Vyberte plochy, které mají být otevřené. | Wählen Sie die Flächen, die offen sein sollen. | Choisissez les faces à ouvrir.
+Select at least two profiles, one after the other. | Vyberte aspoň dva profily, jeden po druhom. | Vyberte aspoň dva profily, jeden po druhém. | Wählen Sie mindestens zwei Profile nacheinander. | Choisissez au moins deux profils, l'un après l'autre.
+Select a flat or round face, or a straight or round edge. | Vyberte rovnú alebo oblú plochu, alebo rovnú či kruhovú hranu. | Vyberte rovnou nebo oblou plochu, nebo rovnou či kruhovou hranu. | Wählen Sie eine ebene oder runde Fläche oder eine gerade oder runde Kante. | Choisissez une face plane ou ronde, ou une arête droite ou ronde.
+Select a face or an edge of the part that moves. | Vyberte plochu alebo hranu dielu, ktorý sa hýbe. | Vyberte plochu nebo hranu dílu, který se hýbe. | Wählen Sie eine Fläche oder Kante des bewegten Teils. | Choisissez une face ou une arête de la pièce qui bouge.
+Select where it should go. | Vyberte, kam má ísť. | Vyberte, kam má jít. | Wählen Sie, wohin es soll. | Choisissez où elle doit aller.
+Select a place on the part that moves. | Vyberte miesto na diele, ktorý sa hýbe. | Vyberte místo na dílu, který se hýbe. | Wählen Sie einen Ort auf dem bewegten Teil. | Choisissez un endroit sur la pièce qui bouge.
+This line is too short. | Táto čiara je príliš krátka. | Tato čára je příliš krátká. | Diese Linie ist zu kurz. | Cette ligne est trop courte.
+A flat face is needed here. | Tu treba rovnú plochu. | Tady je potřeba rovná plocha. | Hier wird eine ebene Fläche gebraucht. | Il faut une face plane ici.
+Only flat faces can be used as a profile. | Ako profil sa dajú použiť iba rovné plochy. | Jako profil lze použít jen rovné plochy. | Nur ebene Flächen können ein Profil sein. | Seules les faces planes peuvent servir de profil.
+A text cannot be used here. | Text sa tu nedá použiť. | Text zde nelze použít. | Ein Text geht hier nicht. | Un texte ne peut pas servir ici.
+The axis must not be perpendicular to the plane. | Os nesmie byť kolmá na rovinu. | Osa nesmí být kolmá na rovinu. | Die Achse darf nicht senkrecht zur Ebene stehen. | L'axe ne doit pas être perpendiculaire au plan.
+Both planes are at the same place. | Obe roviny sú na tom istom mieste. | Obě roviny jsou na stejném místě. | Beide Ebenen liegen am selben Ort. | Les deux plans sont au même endroit.
+These planes are parallel, so they have no line in common. | Tieto roviny sú rovnobežné, nemajú spoločnú priamku. | Tyto roviny jsou rovnoběžné, nemají společnou přímku. | Diese Ebenen sind parallel und haben keine gemeinsame Linie. | Ces plans sont parallèles, ils n'ont pas de ligne commune.
+This part is grounded. Suppress its Ground step to move it. | Tento diel je ukotvený. Ak ho chcete presunúť, potlačte jeho krok Ukotvenie. | Tento díl je ukotvený. Chcete-li ho přesunout, potlačte jeho krok Ukotvení. | Dieses Teil ist fixiert. Unterdrücken Sie seinen Schritt Fixieren, um es zu bewegen. | Cette pièce est bloquée. Désactivez son étape Bloquer pour la déplacer.
+This part is grounded. Select it as the place where the other one goes. | Tento diel je ukotvený. Vyberte ho ako miesto, kam pôjde druhý. | Tento díl je ukotvený. Vyberte ho jako místo, kam půjde druhý. | Dieses Teil ist fixiert. Wählen Sie es als Ziel für das andere. | Cette pièce est bloquée. Choisissez-la comme destination de l'autre.
+A grounded part of this group would have to move. | Ukotvený diel tejto skupiny by sa musel pohnúť. | Ukotvený díl této skupiny by se musel pohnout. | Ein fixiertes Teil dieser Gruppe müsste sich bewegen. | Une pièce bloquée de ce groupe devrait bouger.
+Both places are on the same part. Select a place on another one. | Obe miesta sú na tom istom diele. Vyberte miesto na inom. | Obě místa jsou na stejném dílu. Vyberte místo na jiném. | Beide Orte sind auf demselben Teil. Wählen Sie einen Ort auf einem anderen. | Les deux endroits sont sur la même pièce. Choisissez-en un sur une autre.
+These parts are joined already. | Tieto diely sú už spojené. | Tyto díly už jsou spojené. | Diese Teile sind schon verbunden. | Ces pièces sont déjà reliées.
+This body has no flat or round face to hold it by. | Toto teleso nemá rovnú ani oblú plochu, za ktorú by sa dalo chytiť. | Toto těleso nemá rovnou ani oblou plochu, za kterou by šlo chytit. | Dieser Körper hat keine ebene oder runde Fläche zum Festhalten. | Ce corps n'a pas de face plane ou ronde pour le tenir.
+The joint that this one follows does not exist any more. | Spoj, podľa ktorého sa tento riadi, už neexistuje. | Spoj, podle kterého se tento řídí, už neexistuje. | Das Gelenk, dem dieses folgt, existiert nicht mehr. | La liaison que celle-ci suit n'existe plus.
+The joint that this one follows does not move any more. | Spoj, podľa ktorého sa tento riadi, sa už nehýbe. | Spoj, podle kterého se tento řídí, se už nehýbe. | Das Gelenk, dem dieses folgt, bewegt sich nicht mehr. | La liaison que celle-ci suit ne bouge plus.
+The motion of the first joint must not be zero. | Pohyb prvého spoja nesmie byť nula. | Pohyb prvního spoje nesmí být nula. | Die Bewegung des ersten Gelenks darf nicht null sein. | Le mouvement de la première liaison ne doit pas être nul.
+The ball can tilt up to {0}°. | Guľový spoj sa nakloní najviac o {0}°. | Kulový spoj se nakloní nejvýš o {0}°. | Die Kugel neigt sich höchstens um {0}°. | La rotule s'incline au plus de {0}°.
+The taper angle can be from -80 to 80 degrees. | Uhol úkosu môže byť od -80 do 80 stupňov. | Úhel úkosu může být od -80 do 80 stupňů. | Der Konuswinkel kann von -80 bis 80 Grad sein. | L'angle de conicité peut aller de -80 à 80 degrés.
+The angle can be from 0.01 to 360 degrees. | Uhol môže byť od 0,01 do 360 stupňov. | Úhel může být od 0,01 do 360 stupňů. | Der Winkel kann von 0,01 bis 360 Grad sein. | L'angle peut aller de 0,01 à 360 degrés.
+The {0} can be from {1} to {2}. | Povolený rozsah (hodnota: {0}): od {1} do {2}. | Povolený rozsah (hodnota: {0}): od {1} do {2}. | Erlaubter Bereich ({0}): von {1} bis {2}. | Plage permise ({0}) : de {1} à {2}.
+{0}: the minimum is larger than the maximum. | {0}: minimum je väčšie ako maximum. | {0}: minimum je větší než maximum. | {0}: Das Minimum ist größer als das Maximum. | {0} : le minimum dépasse le maximum.
+{0} can be from {1} to {2}. | {0}: povolené je od {1} do {2}. | {0}: povoleno je od {1} do {2}. | {0}: erlaubt ist von {1} bis {2}. | {0} : permis de {1} à {2}.
+The quantity must be a whole number. | Počet musí byť celé číslo. | Počet musí být celé číslo. | Die Anzahl muss eine ganze Zahl sein. | La quantité doit être un nombre entier.
+The quantity must be at least 2. | Počet musí byť aspoň 2. | Počet musí být aspoň 2. | Die Anzahl muss mindestens 2 sein. | La quantité doit être d'au moins 2.
+The copies would be at the same place. | Kópie by boli na tom istom mieste. | Kopie by byly na stejném místě. | Die Kopien lägen am selben Ort. | Les copies seraient au même endroit.
+The copy would be at the same place. | Kópia by bola na tom istom mieste. | Kopie by byla na stejném místě. | Die Kopie läge am selben Ort. | La copie serait au même endroit.
+There can be up to {0} bodies. | Telies môže byť najviac {0}. | Těles může být nejvýš {0}. | Es kann höchstens {0} Körper geben. | Il peut y avoir au plus {0} corps.
+The two directions must be different. | Oba smery musia byť rôzne. | Oba směry musí být různé. | Die beiden Richtungen müssen verschieden sein. | Les deux directions doivent être différentes.
+The inserted part is missing. | Vložený diel chýba. | Vložený díl chybí. | Das eingefügte Teil fehlt. | La pièce insérée manque.
+The geometry kernel could not do this. | Geometrické jadro toto nedokázalo. | Geometrické jádro tohle nedokázalo. | Der Geometriekern konnte das nicht ausführen. | Le noyau géométrique n'a pas pu le faire.
+The profile makes no solid. | Z profilu nevznikne teleso. | Z profilu nevznikne těleso. | Das Profil ergibt keinen Körper. | Le profil ne donne pas de solide.
+The result would touch or cross itself. | Výsledok by sa dotýkal alebo pretínal sám so sebou. | Výsledek by se dotýkal nebo protínal sám se sebou. | Das Ergebnis würde sich selbst berühren oder schneiden. | Le résultat se toucherait ou se croiserait lui-même.
+There is no body yet. Use Join or New Body. | Ešte tu nie je teleso. Použite Spojiť alebo Nové teleso. | Ještě tu není těleso. Použijte Spojit nebo Nové těleso. | Es gibt noch keinen Körper. Nehmen Sie Verbinden oder Neuer Körper. | Il n'y a pas encore de corps. Prenez Joindre ou Nouveau corps.
+There is no body yet. | Ešte tu nie je teleso. | Ještě tu není těleso. | Es gibt noch keinen Körper. | Il n'y a pas encore de corps.
+The profiles cannot be joined. | Profily sa nedajú spojiť. | Profily nelze spojit. | Die Profile können nicht verbunden werden. | Les profils ne peuvent pas être joints.
+The shapes cannot be combined. | Tvary sa nedajú skombinovať. | Tvary nelze zkombinovat. | Die Formen können nicht kombiniert werden. | Les formes ne peuvent pas être combinées.
+Nothing would be left of the body. | Z telesa by nič nezostalo. | Z tělesa by nic nezbylo. | Vom Körper bliebe nichts übrig. | Il ne resterait rien du corps.
+The shapes do not touch. | Tvary sa nedotýkajú. | Tvary se nedotýkají. | Die Formen berühren sich nicht. | Les formes ne se touchent pas.
+The cut does not reach the body. | Rez nedosiahne na teleso. | Řez nedosáhne na těleso. | Der Schnitt erreicht den Körper nicht. | La coupe n'atteint pas le corps.
+The distance is zero. | Vzdialenosť je nula. | Vzdálenost je nula. | Der Abstand ist null. | La distance est nulle.
+This taper angle is not possible here. Try a smaller one or a shorter distance. | Tento uhol úkosu tu nie je možný. Skúste menší alebo kratšiu vzdialenosť. | Tento úhel úkosu tu není možný. Zkuste menší, nebo kratší vzdálenost. | Dieser Konuswinkel geht hier nicht. Versuchen Sie einen kleineren oder einen kürzeren Abstand. | Cet angle de conicité n'est pas possible ici. Essayez-en un plus petit ou une distance plus courte.
+This profile cannot be extruded. | Tento profil sa nedá vysunúť. | Tento profil nelze vysunout. | Dieses Profil kann nicht extrudiert werden. | Ce profil ne peut pas être extrudé.
+The axis has to lie in the plane of the profile. | Os musí ležať v rovine profilu. | Osa musí ležet v rovině profilu. | Die Achse muss in der Ebene des Profils liegen. | L'axe doit être dans le plan du profil.
+The profile crosses the axis. | Profil pretína os. | Profil protíná osu. | Das Profil schneidet die Achse. | Le profil croise l'axe.
+This profile cannot be revolved. | Tento profil sa nedá rotovať. | Tento profil nelze rotovat. | Dieses Profil kann nicht gedreht werden. | Ce profil ne peut pas tourner autour de l'axe.
+The profile cannot follow this path. | Profil nemôže ísť po tejto dráhe. | Profil nemůže jít po této trase. | Das Profil kann diesem Pfad nicht folgen. | Le profil ne peut pas suivre cette trajectoire.
+The parts of the path are not connected. | Časti dráhy na seba nenadväzujú. | Části trasy na sebe nenavazují. | Die Teile des Pfads hängen nicht zusammen. | Les morceaux de la trajectoire ne se touchent pas.
+The path must be one line without branches. | Dráha musí byť jedna čiara bez odbočiek. | Trasa musí být jedna čára bez odboček. | Der Pfad muss eine Linie ohne Abzweigungen sein. | La trajectoire doit être une seule ligne sans branches.
+The profile is too large for the bends of the path. | Profil je na zákruty dráhy príliš veľký. | Profil je na zatáčky trasy příliš velký. | Das Profil ist für die Biegungen des Pfads zu groß. | Le profil est trop grand pour les virages de la trajectoire.
+These profiles cannot be connected. | Tieto profily sa nedajú prepojiť. | Tyto profily nelze propojit. | Diese Profile können nicht verbunden werden. | Ces profils ne peuvent pas être reliés.
+Profiles with holes cannot be connected yet. | Profily s dierami sa zatiaľ nedajú prepojiť. | Profily s dírami zatím nelze propojit. | Profile mit Löchern können noch nicht verbunden werden. | Les profils avec des trous ne peuvent pas encore être reliés.
+The thickness must be greater than zero. | Hrúbka musí byť väčšia ako nula. | Tloušťka musí být větší než nula. | Die Dicke muss größer als null sein. | L'épaisseur doit être plus grande que zéro.
+This thickness is not possible here. Try a smaller one. | Táto hrúbka tu nie je možná. Skúste menšiu. | Tato tloušťka tu není možná. Zkuste menší. | Diese Dicke geht hier nicht. Versuchen Sie eine kleinere. | Cette épaisseur n'est pas possible ici. Essayez-en une plus petite.
+Nothing would be hollow with this thickness. Try a smaller one. | S touto hrúbkou by nič nebolo duté. Skúste menšiu. | S touto tloušťkou by nic nebylo duté. Zkuste menší. | Mit dieser Dicke wäre nichts hohl. Versuchen Sie eine kleinere. | Rien ne serait creux avec cette épaisseur. Essayez-en une plus petite.
+The distance must be greater than zero. | Vzdialenosť musí byť väčšia ako nula. | Vzdálenost musí být větší než nula. | Der Abstand muss größer als null sein. | La distance doit être plus grande que zéro.
+This size is not possible for the selected edges. Try a smaller one. | Tento rozmer nie je pre vybrané hrany možný. Skúste menší. | Tento rozměr není pro vybrané hrany možný. Zkuste menší. | Dieses Maß geht bei den gewählten Kanten nicht. Versuchen Sie ein kleineres. | Cette taille n'est pas possible pour les arêtes choisies. Essayez-en une plus petite.
+This body cannot be moved. | Toto teleso sa nedá presunúť. | Toto těleso nelze přesunout. | Dieser Körper kann nicht verschoben werden. | Ce corps ne peut pas être déplacé.
+This part cannot be inserted. | Tento diel sa nedá vložiť. | Tento díl nelze vložit. | Dieses Teil kann nicht eingefügt werden. | Cette pièce ne peut pas être insérée.
+The copies cannot be made. | Kópie sa nedajú vytvoriť. | Kopie nelze vytvořit. | Die Kopien können nicht erstellt werden. | Les copies ne peuvent pas être faites.
+The bodies cannot be combined. | Telesá sa nedajú skombinovať. | Tělesa nelze zkombinovat. | Die Körper können nicht kombiniert werden. | Les corps ne peuvent pas être combinés.
+The bodies do not touch each other. | Telesá sa navzájom nedotýkajú. | Tělesa se navzájem nedotýkají. | Die Körper berühren sich nicht. | Les corps ne se touchent pas.
+This body cannot be split here. | Toto teleso sa tu nedá rozdeliť. | Toto těleso tu nelze rozdělit. | Dieser Körper kann hier nicht geteilt werden. | Ce corps ne peut pas être scindé ici.
+The plane does not go through the body. | Rovina neprechádza telesom. | Rovina neprochází tělesem. | Die Ebene geht nicht durch den Körper. | Le plan ne traverse pas le corps.
+This thread cannot be made here. | Tento závit sa tu nedá vytvoriť. | Tento závit tu nelze vytvořit. | Dieses Gewinde geht hier nicht. | Ce filetage n'est pas possible ici.
+The thread is shorter than one turn. | Závit je kratší ako jedna otáčka. | Závit je kratší než jedna otáčka. | Das Gewinde ist kürzer als eine Windung. | Le filetage est plus court qu'un tour.
+The groove is wider than the pitch. Make it narrower, or take fewer turns. | Drážka je širšia ako stúpanie. Zúžte ju alebo dajte menej závitov. | Drážka je širší než stoupání. Zužte ji, nebo dejte méně závitů. | Die Rille ist breiter als die Steigung. Machen Sie sie schmaler oder nehmen Sie weniger Windungen. | La gorge est plus large que le pas. Rétrécissez-la, ou prenez moins de tours.
+Too few turns for this diameter. Take more, or set the width of the groove. | Na tento priemer je závitov málo. Pridajte alebo nastavte šírku drážky. | Na tento průměr je závitů málo. Přidejte, nebo nastavte šířku drážky. | Zu wenige Windungen für diesen Durchmesser. Nehmen Sie mehr oder legen Sie die Rillenbreite fest. | Trop peu de tours pour ce diamètre. Prenez-en plus, ou fixez la largeur de la gorge.
+The pitch is too large for this diameter. | Stúpanie je na tento priemer príliš veľké. | Stoupání je na tento průměr příliš velké. | Die Steigung ist für diesen Durchmesser zu groß. | Le pas est trop grand pour ce diamètre.
+The groove is too deep for this diameter. Make it narrower. | Drážka je na tento priemer príliš hlboká. Zúžte ju. | Drážka je na tento průměr příliš hluboká. Zužte ji. | Die Rille ist für diesen Durchmesser zu tief. Machen Sie sie schmaler. | La gorge est trop profonde pour ce diamètre. Rétrécissez-la.
+This thread has too many turns. Take fewer, or a shorter length. | Tento závit má priveľa otáčok. Dajte menej alebo kratšiu dĺžku. | Tento závit má příliš mnoho otáček. Dejte méně, nebo kratší délku. | Dieses Gewinde hat zu viele Windungen. Nehmen Sie weniger oder eine kürzere Länge. | Ce filetage a trop de tours. Prenez-en moins, ou une longueur plus courte.
+The wall around the hole is too thin, or something is in the way of the thread. | Stena okolo diery je príliš tenká alebo závitu niečo prekáža. | Stěna kolem díry je příliš tenká, nebo závitu něco překáží. | Die Wand um das Loch ist zu dünn, oder etwas ist dem Gewinde im Weg. | La paroi autour du trou est trop mince, ou quelque chose gêne le filetage.
+The shaft is too thin inside, or something is in the way of the thread. | Hriadeľ je vnútri príliš tenký alebo závitu niečo prekáža. | Hřídel je uvnitř příliš tenká, nebo závitu něco překáží. | Die Welle ist innen zu dünn, oder etwas ist dem Gewinde im Weg. | L'arbre est trop mince à l'intérieur, ou quelque chose gêne le filetage.
+# core: drawings
+Drawings need a body. Meshes cannot be used yet. | Výkres potrebuje teleso. Siete sa zatiaľ nedajú použiť. | Výkres potřebuje těleso. Sítě zatím nelze použít. | Zeichnungen brauchen einen Körper. Netze gehen noch nicht. | Une mise en plan demande un corps. Les maillages ne marchent pas encore.
+There is no body to draw yet. | Ešte tu nie je teleso na výkres. | Ještě tu není těleso na výkres. | Es gibt noch keinen Körper zum Zeichnen. | Il n'y a pas encore de corps à dessiner.
+All bodies are hidden. | Všetky telesá sú skryté. | Všechna tělesa jsou skrytá. | Alle Körper sind ausgeblendet. | Tous les corps sont masqués.
+There is no drawing yet. | Ešte tu nie je výkres. | Ještě tu není výkres. | Es gibt noch keine Zeichnung. | Il n'y a pas encore de mise en plan.
+This is not a place on the paper. | Toto miesto nie je na papieri. | Tohle místo není na papíře. | Dieser Ort ist nicht auf dem Papier. | Cet endroit n'est pas sur le papier.
+This cannot be moved. | Toto sa nedá presunúť. | Tohle nelze přesunout. | Das kann nicht verschoben werden. | Cela ne peut pas être déplacé.
+A drawing needs at least one view. | Výkres potrebuje aspoň jeden pohľad. | Výkres potřebuje aspoň jeden pohled. | Eine Zeichnung braucht mindestens eine Ansicht. | Une mise en plan demande au moins une vue.
+Select a view or a dimension first. | Najprv vyberte pohľad alebo kótu. | Nejdřív vyberte pohled nebo kótu. | Wählen Sie zuerst eine Ansicht oder ein Maß. | Choisissez d'abord une vue ou une cote.
+There is no such view. | Taký pohľad nie je. | Takový pohled není. | Diese Ansicht gibt es nicht. | Cette vue n'existe pas.
+This is more than one line. | Toto je viac ako jeden riadok. | Tohle je víc než jeden řádek. | Das ist mehr als eine Zeile. | C'est plus d'une ligne.
+There is no such field. | Také pole nie je. | Takové pole není. | Dieses Feld gibt es nicht. | Ce champ n'existe pas.
+This is not a scale. | Toto nie je mierka. | Tohle není měřítko. | Das ist kein Maßstab. | Ce n'est pas une échelle.
+These are at the same place. | Sú na tom istom mieste. | Jsou na stejném místě. | Diese liegen am selben Ort. | Ils sont au même endroit.
+This edge has no simple size from this side. | Táto hrana nemá z tejto strany jednoduchý rozmer. | Tato hrana nemá z této strany jednoduchý rozměr. | Diese Kante hat von dieser Seite kein einfaches Maß. | Cette arête n'a pas de cote simple de ce côté.
+Tap an edge first. | Najprv ťuknite na hranu. | Nejdřív klepněte na hranu. | Tippen Sie zuerst eine Kante an. | Touchez d'abord une arête.
+This view is not suited for dimensions. | Tento pohľad sa na kóty nehodí. | Tento pohled se na kóty nehodí. | Diese Ansicht eignet sich nicht für Maße. | Cette vue ne convient pas aux cotes.
+# core: expressions
+Unexpected "{0}". | Nečakaný znak „{0}“. | Nečekaný znak „{0}“. | Unerwartetes Zeichen „{0}“. | Caractère inattendu « {0} ».
+The expression is too long. | Výraz je príliš dlhý. | Výraz je příliš dlouhý. | Der Ausdruck ist zu lang. | L'expression est trop longue.
+Division by zero. | Delenie nulou. | Dělení nulou. | Division durch null. | Division par zéro.
+A bracket is not closed. | Zátvorka nie je uzavretá. | Závorka není uzavřená. | Eine Klammer ist nicht geschlossen. | Une parenthèse n'est pas fermée.
+The value is missing. | Hodnota chýba. | Hodnota chybí. | Der Wert fehlt. | La valeur manque.
+Unknown unit after the number. | Neznáma jednotka za číslom. | Neznámá jednotka za číslem. | Unbekannte Einheit nach der Zahl. | Unité inconnue après le nombre.
+Unknown function "{0}". | Neznáma funkcia „{0}“. | Neznámá funkce „{0}“. | Unbekannte Funktion „{0}“. | Fonction inconnue « {0} ».
+"{0}" takes one value. | „{0}“ má jednu hodnotu. | „{0}“ má jednu hodnotu. | „{0}“ nimmt einen Wert. | « {0} » prend une valeur.
+Unknown name "{0}". | Neznámy názov „{0}“. | Neznámý název „{0}“. | Unbekannter Name „{0}“. | Nom inconnu « {0} ».
+The result is not a number. | Výsledok nie je číslo. | Výsledek není číslo. | Das Ergebnis ist keine Zahl. | Le résultat n'est pas un nombre.
+Parameters depend on each other in a circle. | Parametre závisia jeden od druhého dookola. | Parametry závisí jeden na druhém dokola. | Parameter hängen im Kreis voneinander ab. | Des paramètres dépendent les uns des autres en rond.
+A name starts with a letter and has only letters, digits and _. | Názov začína písmenom a má iba písmená bez diakritiky, číslice a _. | Název začíná písmenem a má jen písmena bez diakritiky, číslice a _. | Ein Name beginnt mit einem Buchstaben und hat nur Buchstaben ohne Umlaute, Ziffern und _. | Un nom commence par une lettre et n'a que des lettres sans accent, des chiffres et _.
+"{0}" has another meaning. | „{0}“ má iný význam. | „{0}“ má jiný význam. | „{0}“ hat eine andere Bedeutung. | « {0} » a un autre sens.
+"{0}" already exists. | „{0}“ už existuje. | „{0}“ už existuje. | „{0}“ gibt es schon. | « {0} » existe déjà.
+# core: what Measure says
+Between them | Medzi nimi | Mezi nimi | Dazwischen | Entre eux
+Between planes | Medzi rovinami | Mezi rovinami | Zwischen Ebenen | Entre plans
+Between centers | Medzi stredmi | Mezi středy | Zwischen Mitten | Entre centres
+Between axes | Medzi osami | Mezi osami | Zwischen Achsen | Entre axes
+From the center | Od stredu | Od středu | Von der Mitte | Depuis le centre
+From the axis | Od osi | Od osy | Von der Achse | Depuis l'axe
+Straight edge | Rovná hrana | Rovná hrana | Gerade Kante | Arête droite
+Edge | Hrana | Hrana | Kante | Arête
+Circle | Kružnica | Kružnice | Kreis | Cercle
+Arc | Oblúk | Oblouk | Bogen | Arc
+Ring | Medzikružie | Mezikruží | Ring | Anneau
+Point | Bod | Bod | Punkt | Point
+Axis | Os | Osa | Achse | Axe
+Plane | Rovina | Rovina | Ebene | Plan
+Flat face | Rovná plocha | Rovná plocha | Ebene Fläche | Face plane
+Round face | Oblá plocha | Oblá plocha | Runde Fläche | Face ronde
+Conical face | Kužeľová plocha | Kuželová plocha | Kegelfläche | Face conique
+Spherical face | Guľová plocha | Kulová plocha | Kugelfläche | Face sphérique
+Face | Plocha | Plocha | Fläche | Face
+Length | Dĺžka | Délka | Länge | Longueur
+Diameter | Priemer | Průměr | Durchmesser | Diamètre
+Radius | Polomer | Poloměr | Radius | Rayon
+Inner radius | Vnútorný polomer | Vnitřní poloměr | Innenradius | Rayon intérieur
+Inner diameter | Vnútorný priemer | Vnitřní průměr | Innendurchmesser | Diamètre intérieur
+Angle | Uhol | Úhel | Winkel | Angle
+Cone angle | Uhol kužeľa | Úhel kužele | Kegelwinkel | Angle du cône
+Area | Obsah | Obsah | Flächeninhalt | Aire
+Perimeter | Obvod | Obvod | Umfang | Périmètre
+Distance | Vzdialenosť | Vzdálenost | Abstand | Distance
+Along X | V smere X | Ve směru X | Entlang X | Selon X
+Along Y | V smere Y | Ve směru Y | Entlang Y | Selon Y
+Along Z | V smere Z | Ve směru Z | Entlang Z | Selon Z
+Total length | Celková dĺžka | Celková délka | Gesamtlänge | Longueur totale
+Total area | Celkový obsah | Celkový obsah | Gesamtfläche | Aire totale
+This cannot be measured. | Toto sa nedá zmerať. | Tohle nelze změřit. | Das kann nicht gemessen werden. | Cela ne peut pas être mesuré.
+1: {0} | 1: {0} | 1: {0} | 1: {0} | 1 : {0}
+2: {0} | 2: {0} | 2: {0} | 2: {0} | 2 : {0}
+{0} items | {0} položka ~ {0} položky ~ {0} položiek | {0} položka ~ {0} položky ~ {0} položek | {0} Element ~ {0} Elemente | {0} élément ~ {0} éléments
+# core: materials, for the parts list
+Plastic | Plast | Plast | Kunststoff | Plastique
+Glossy | Lesklý plast | Lesklý plast | Glänzend | Brillant
+Rubber | Guma | Guma | Gummi | Caoutchouc
+Aluminium | Hliník | Hliník | Aluminium | Aluminium
+Steel | Oceľ | Ocel | Stahl | Acier
+Brass | Mosadz | Mosaz | Messing | Laiton
+Copper | Meď | Měď | Kupfer | Cuivre
+Gold | Zlato | Zlato | Gold | Or
+Glass | Sklo | Sklo | Glas | Verre
+Wood | Drevo | Dřevo | Holz | Bois
+# core: the most general one comes last
+{0} is too large. | Príliš veľká hodnota: {0}. | Příliš velká hodnota: {0}. | Zu großer Wert: {0}. | Valeur trop grande : {0}.
+This value is too large. | Táto hodnota je príliš veľká. | Tato hodnota je příliš velká. | Dieser Wert ist zu groß. | Cette valeur est trop grande.
+The direction | smer | směr | Richtung | direction
+The motion | pohyb | pohyb | Bewegung | mouvement
+The tilt | náklon | náklon | Neigung | inclinaison
+{0}: {1} | {0}: {1} | {0}: {1} | {0}: {1} | {0} : {1}

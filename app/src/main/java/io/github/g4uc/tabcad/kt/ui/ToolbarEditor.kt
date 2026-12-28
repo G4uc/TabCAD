@@ -46,6 +46,8 @@ import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Tools
+import io.github.g4uc.tabcad.kt.byName
+import io.github.g4uc.tabcad.kt.tr
 
 private const val CELL = 46f // dp
 private const val TITLE = 24f
@@ -61,7 +63,7 @@ private fun zones(tools: Map<ToolGroup, Tools>, tab: ToolTab, columns: Int): Lis
     return ToolGroup.entries.filter { it.tab == tab }.flatMap { section ->
         val t = tools[section] ?: section.first
         val bar = Zone(section, true, t.shown, y + TITLE, columns)
-        val menu = Zone(section, false, t.more, bar.top + bar.height + BETWEEN, columns)
+        val menu = Zone(section, false, t.more.byName(), bar.top + bar.height + BETWEEN, columns)
         y = menu.top + menu.height + GAP
         listOf(bar, menu)
     }
@@ -75,7 +77,7 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
     var held by remember { mutableStateOf<Command?>(null) }
     var at by remember { mutableStateOf(Offset.Zero) } // of the pointer, in dp
     var top by remember { mutableFloatStateOf(0f) } // of the blocks in what is scrolled, in pixels
-    Label("Drag the tools to where you want them. Tap one to see its name.", Modifier.padding(vertical = 6.dp), 13, c.dim, lines = 2)
+    Label(tr("Drag the tools to where you want them. Tap one to see its name."), Modifier.padding(vertical = 6.dp), 13, c.dim, lines = 2)
     BoxWithConstraints(Modifier.fillMaxWidth().onGloballyPositioned { top = it.positionInParent().y }) {
         val columns = (maxWidth.value / CELL).toInt().coerceAtLeast(1)
         val all = zones(tools, tab, columns)
@@ -115,10 +117,10 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
             }
         }) {
             for (zone in all) {
-                val name = if (zone.shown) zone.section.title else "In the menu"
+                val name = if (zone.shown) zone.section.title else tr("In the menu")
                 Label(name, Modifier.offset(2.dp, (zone.top - if (zone.shown) TITLE - 4 else BETWEEN - 1).dp), if (zone.shown) 12 else 11, if (zone.shown) c.text else c.dim, bold = zone.shown)
                 Box(Modifier.offset(0.dp, zone.top.dp).size((columns * CELL).dp, zone.height.dp).background(if (zone.shown) c.raised else c.bar, Rounded).border(1.dp, c.line, Rounded), Alignment.Center) {
-                    if (zone.tools.isEmpty()) Label(if (zone.shown) "Nothing in the toolbar" else "Nothing in the menu", size = 12, color = c.dim)
+                    if (zone.tools.isEmpty()) Label(if (zone.shown) tr("Nothing in the toolbar") else tr("Nothing in the menu"), size = 12, color = c.dim)
                 }
                 zone.tools.forEachIndexed { i, command ->
                     key(command) { if (command != held) Block(command, zone.shown, command == named, Modifier.offset((i % columns * CELL).dp, (zone.top + i / columns * CELL).dp)) }
@@ -154,7 +156,7 @@ private fun Block(command: Command, shown: Boolean, lit: Boolean, modifier: Modi
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     Box(modifier.size(CELL.dp).padding(3.dp).background(if (lit) c.hover else c.panel, Rounded).border(1.dp, if (lit) c.accent else c.line, Rounded).hoverable(source)
-        .semantics { contentDescription = "${command.title} in the ${if (shown) "toolbar" else "menu"}" }, Alignment.Center) {
+        .semantics { contentDescription = tr(if (shown) "{0} in the toolbar" else "{0} in the menu", command.title) }, Alignment.Center) {
         if (command.isSwatch) SwatchPicture(command, small = true) else Glyph(command.glyph, if (shown) c.text else c.dim, if (shown) c.accent else c.dim, 26.dp)
         Hint(command.title, hovered && !lit) // a tapped one already shows its name
     }

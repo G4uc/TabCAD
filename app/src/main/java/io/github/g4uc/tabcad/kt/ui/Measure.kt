@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Native
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.core
+import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.hypot
 
 /** Results of Measure, in the place where commands have their window. */
@@ -33,26 +35,26 @@ fun MeasureWindow(work: Workspace, modifier: Modifier) {
     val c = LocalPalette.current
     BackHandler(onBack = work::closeMeasure)
     Panel(modifier.width(286.dp)) {
-        Heading("MEASURE")
+        Heading(tr("MEASURE"))
         val rows = work.measured?.rows.orEmpty()
         Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
             for ((label, value) in rows) {
-                if (value.isEmpty()) Label(label, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), 12, c.accent, bold = true)
+                if (value.isEmpty()) Label(core(label), Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), 12, c.accent, bold = true)
                 else Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 5.dp), Arrangement.SpaceBetween) {
-                    Label(label, color = c.dim)
-                    Label(value, bold = label == "Distance")
+                    Label(core(label), color = c.dim)
+                    Label(core(value), bold = label == "Distance")
                 }
             }
         }
         val hint = when {
-            rows.isEmpty() -> "Tap a face, an edge, a corner or a part of a sketch."
-            work.scene.selected.size == 1 -> "Tap a second item for the distance and the angle between them."
-            else -> "The next tap starts again. Hold a finger on the screen to add up more items."
+            rows.isEmpty() -> tr("Tap a face, an edge, a corner or a part of a sketch.")
+            work.scene.selected.size == 1 -> tr("Tap a second item for the distance and the angle between them.")
+            else -> tr("The next tap starts again. Hold a finger on the screen to add up more items.")
         }
         Label(hint, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-            DialogButton("Clear", work.scene::clearSelection, enabled = rows.isNotEmpty())
-            DialogButton("Close", work::closeMeasure, primary = true)
+            DialogButton(tr("Clear"), work.scene::clearSelection, enabled = rows.isNotEmpty())
+            DialogButton(tr("Close"), work::closeMeasure, primary = true)
         }
     }
 }
@@ -63,7 +65,7 @@ fun MeasuredLines(work: Workspace) {
     val found = work.measured ?: return
     if (!work.measuring || work.scene.frame < 0 || found.lines.isEmpty()) return
     val c = LocalPalette.current
-    val values = found.rows.filter { it.first == "Distance" || it.first.startsWith("Between ") && it.second.isNotEmpty() || it.first.startsWith("From ") }.map { it.second }
+    val values = found.rows.filter { it.first == "Distance" || it.first.startsWith("Between ") && it.second.isNotEmpty() || it.first.startsWith("From ") }.map { core(it.second) }
     // With no gap between the items the first line is already one of the others.
     val shown = found.lines.zip(values.takeLast(found.lines.size)).map { (line, value) ->
         val see = FloatArray(5)

@@ -1,0 +1,125 @@
+.SVG
+3MF
+<svg xmlns="http://www.w3.org/2000/svg" {}> {}</svg>
+Aa1
+Approved by
+Arc 3 Points
+Arc Center
+Between
+Boss-
+Boss-Ext…1
+CASCADE Topology
+CSV
+Casual
+Center ____ _ ____
+Classification
+Condensed
+Created by
+Cursive
+Cut-
+DBRep_DrawableShape
+DXF
+Date of issue
+Deutsch
+Document status
+Document type
+Documents/
+Documents/TabCAD/
+English
+Fillet1
+Font
+Français
+From
+General tolerances
+HEAD
+Hex #
+Hidden __ __ __
+Icon{}
+Identification number
+Item,Part,Quantity,Volume mm3,Material
+Lang.
+Legal owner
+Letter
+Light
+Location
+MMGS
+MainActivity
+Mass
+Material
+Mono
+OBJ
+OK
+Open Features to extrude
+PDF
+Paper size
+Part drawing
+Pictures/TabCAD
+Polygon To corner
+Polygon To side
+Projection
+Rectangle 2 Points
+Rectangle 3 Points
+Relationship
+Responsible department
+Rev.
+STL
+Samsung S Pen
+Sans
+Scale
+Serif
+Sheet
+Sketch1
+Slovenčina
+Solid line
+Supplementary title
+Surface texture
+TabCAD
+TabCAD export, units: millimetres
+Tap Extrude to pull
+Target
+Technical reference
+This device has no suitable OpenGL ES 3 mode
+Title
+Units
+Untitled
+User-Agent
+XY
+XZ
+YZ
+[A-Za-z -]*\{0\}
+block
+check
+clipPath
+endlessGrid
+foreignObject
+frame
+https://github.com/G4uc/TabCAD/releases/latest
+iconColor
+leftHanded
+linearGradient
+new component
+new folder
+no release in the answer
+open Features to extrude
+ownAccent
+p:XY
+p:XZ
+p:YZ
+paper
+penMode
+primary:Documents
+radialGradient
+sheet
+sketchMenu
+strongDark
+strongLight
+tap Extrude to pull
+titleBlock
+treeTools
+treeTools{}
+viewBox
+width="%.5fmm" height="%.5fmm" viewBox="0 0 %d %d"
+windowX
+windowY
+{} DESC
+{} LIKE ?

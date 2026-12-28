@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.StepInfo
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeNames
 import io.github.g4uc.tabcad.kt.treeRows
 import io.github.g4uc.tabcad.kt.treeStyle
@@ -53,15 +55,15 @@ fun Timeline(work: Workspace) {
             Label(work.scene.selection, end, 12)
             if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, end, 12, c.dim)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
-            Label(if (work.sheet != null) "Editing Drawing" else if (work.sketch != null) "Editing Sketch" else "Editing Part", size = 12)
+            Label(if (work.sheet != null) tr("Editing Drawing") else if (work.sketch != null) tr("Editing Sketch") else tr("Editing Part"), size = 12)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
             Label("MMGS", size = 12)
         } else Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row {
-                IconButton("first", "Go to the start", { work.goTo(0) }, enabled = free && now > 0, size = 34.dp)
-                IconButton("back", "One step back", { work.goTo(now - 1) }, enabled = free && now > 0, size = 34.dp)
-                IconButton("next", "One step forward", { work.goTo(now + 1) }, enabled = free && now < last, size = 34.dp)
-                IconButton("last", "Go to the end", { work.goTo(last) }, enabled = free && now < last, size = 34.dp)
+                IconButton("first", tr("Go to the start"), { work.goTo(0) }, enabled = free && now > 0, size = 34.dp)
+                IconButton("back", tr("One step back"), { work.goTo(now - 1) }, enabled = free && now > 0, size = 34.dp)
+                IconButton("next", tr("One step forward"), { work.goTo(now + 1) }, enabled = free && now < last, size = 34.dp)
+                IconButton("last", tr("Go to the end"), { work.goTo(last) }, enabled = free && now < last, size = 34.dp)
             }
             val steps = rememberLazyListState()
             val hidden = if (part?.steps?.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
@@ -85,7 +87,7 @@ private fun StepButton(work: Workspace, i: Int, step: StepInfo, marker: Boolean,
     val kind = Kind.of(step.kind)
     val edited = work.form?.step == i || work.sketch?.step == i
     Box {
-        Pressable({ open = true }, Modifier.size(40.dp, 38.dp).alpha(if (later || step.suppressed) 0.45f else 1f), free, marker || edited, step.label + if (wrong) ", has a problem" else "", c.raised, if (wrong) c.warning else if (marker || edited) c.accent else c.line) {
+        Pressable({ open = true }, Modifier.size(40.dp, 38.dp).alpha(if (later || step.suppressed) 0.45f else 1f), free, marker || edited, if (wrong) tr("{0}, has a problem", step.label) else step.label, c.raised, if (wrong) c.warning else if (marker || edited) c.accent else c.line) {
             Glyph(kind?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 22.dp)
             if (step.suppressed) Glyph("close", c.warning, c.warning, 34.dp)
             if (wrong) Glyph("warning", c.warning, c.warning, 15.dp, Modifier.align(Alignment.TopEnd))
@@ -107,23 +109,23 @@ private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, l
             if (wrong) Label(step.error, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), 12, c.warning, lines = 4)
             MenuLine()
             if (step.isSketch) {
-                PictureItem("Edit Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.editSketch(i) })
-                PictureItem("Change Plane…", true, "offsetplane", onClick = item { work.editStep(i) })
-                PictureItem(if (step.visible) "Hide Sketch" else "Show Sketch", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+                PictureItem(tr("Edit Sketch"), !step.suppressed && !wrong, "sketch", onClick = item { work.editSketch(i) })
+                PictureItem(tr("Change Plane…"), true, "offsetplane", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) tr("Hide Sketch") else tr("Show Sketch"), !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
             } else if (kind == Kind.Svg) {
-                PictureItem("Edit SVG…", !step.suppressed, "importsvg", onClick = item { work.editStep(i) })
-                PictureItem("Turn into Sketch", !step.suppressed && !wrong, "sketch", onClick = item { work.loosen(i) })
-                PictureItem(if (step.visible) "Hide SVG" else "Show SVG", !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+                PictureItem(tr("Edit SVG…"), !step.suppressed, "importsvg", onClick = item { work.editStep(i) })
+                PictureItem(tr("Turn into Sketch"), !step.suppressed && !wrong, "sketch", onClick = item { work.loosen(i) })
+                PictureItem(if (step.visible) tr("Hide SVG") else tr("Show SVG"), !step.suppressed && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
             } else if (step.isConstruction) {
-                PictureItem("Edit ${kind?.title}…", true, "edit", onClick = item { work.editStep(i) })
-                PictureItem(if (step.visible) "Hide" else "Show", !step.suppressed && !wrong && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
-            } else if (kind != null) PictureItem(if (treeStyle) "Edit Feature…" else "Edit ${kind.title}…", true, "edit", onClick = item { work.editStep(i) })
-            if (kind == Kind.Insert) PictureItem("Replace Part…", true, "insert", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
-            if (!marker) PictureItem("Move Marker Here", true, "last", onClick = item { work.goTo(i) })
+                PictureItem(tr("Edit {0}…", kind?.title.orEmpty()), true, "edit", onClick = item { work.editStep(i) })
+                PictureItem(if (step.visible) tr("Hide") else tr("Show"), !step.suppressed && !wrong && !later, if (step.visible) "eyeoff" else "eye", onClick = item { work.showSketch(i, !step.visible) })
+            } else if (kind != null) PictureItem(if (treeStyle) tr("Edit Feature…") else tr("Edit {0}…", kind.title), true, "edit", onClick = item { work.editStep(i) })
+            if (kind == Kind.Insert) PictureItem(tr("Replace Part…"), true, "insert", onClick = item { work.files = FileWindow(null, inserts = true, step = i) })
+            if (!marker) PictureItem(tr("Move Marker Here"), true, "last", onClick = item { work.goTo(i) })
             if (i > 0) {
-                PictureItem(if (step.suppressed) "Unsuppress" else "Suppress", true, if (step.suppressed) "check" else "eyeoff", onClick = item { work.suppress(i, !step.suppressed) })
+                PictureItem(if (step.suppressed) tr("Unsuppress") else tr("Suppress"), true, if (step.suppressed) "check" else "eyeoff", onClick = item { work.suppress(i, !step.suppressed) })
                 MenuLine()
-                PictureItem("Delete", true, "delete", danger = true, onClick = item { work.delete(i) })
+                PictureItem(tr("Delete"), true, "delete", danger = true, onClick = item { work.delete(i) })
             }
         }
     }
@@ -147,7 +149,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
         Glyph("file", c.dim, c.accent, 17.dp)
         Label(part.name, Modifier.weight(1f).padding(horizontal = 6.dp), bold = true)
     }
-    val names = remember(part.steps) { treeNames(part.steps) }
+    val names = remember(part.steps, Texts.language) { treeNames(part.steps) }
     LazyColumn(Modifier.heightIn(max = most), list) {
         items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
         itemsIndexed(rows, { _, row -> row.step }) { at, row ->
@@ -157,9 +159,9 @@ fun FeatureTree(work: Workspace, most: Dp) {
             val wrong = step.error.isNotEmpty()
             val edited = work.form?.step == i || work.sketch?.step == i
             Column {
-                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, names[i] + if (wrong) ", has a problem" else "") {
+                Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp).alpha(if (i > now || step.suppressed) 0.45f else 1f), free, edited, if (wrong) tr("{0}, has a problem", names[i]) else names[i]) {
                     Row(Modifier.fillMaxWidth().padding(start = if (row.below) 40.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (row.sketches) IconButton(if (i in opened) "down" else "right", "Sketches of ${names[i]}", { opened = if (i in opened) opened - i else opened + i }, size = 20.dp) else Spacer(Modifier.size(20.dp))
+                        if (row.sketches) IconButton(if (i in opened) "down" else "right", tr("Sketches of {0}", names[i]), { opened = if (i in opened) opened - i else opened + i }, size = 20.dp) else Spacer(Modifier.size(20.dp))
                         Glyph(Kind.of(step.kind)?.glyph ?: "block", c.text, if (wrong) c.warning else c.accent, 20.dp)
                         Label(names[i], Modifier.weight(1f).padding(horizontal = 6.dp), color = if (wrong) c.warning else c.text)
                         if (step.suppressed) Glyph("close", c.warning, c.warning, 18.dp, Modifier.padding(end = 8.dp))
@@ -184,6 +186,6 @@ private fun PlaneRow(work: Workspace, id: String, name: String, free: Boolean) {
             Glyph("offsetplane", c.dim, c.accent, 18.dp)
             Label(name, Modifier.weight(1f).padding(horizontal = 6.dp))
         }
-        MenuPopup(open, { open = false }) { PictureItem("Sketch", free, "sketch") { open = false; work.usePlane(id) } }
+        MenuPopup(open, { open = false }) { PictureItem(tr("Sketch"), free, "sketch") { open = false; work.usePlane(id) } }
     }
 }

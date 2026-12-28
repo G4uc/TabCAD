@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.FileWindow
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Part
@@ -58,11 +59,13 @@ import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Where
-import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Workspace
-import io.github.g4uc.tabcad.kt.scaledDensity
-import io.github.g4uc.tabcad.kt.treeStyle
+import io.github.g4uc.tabcad.kt.byName
+import io.github.g4uc.tabcad.kt.inside
 import io.github.g4uc.tabcad.kt.paneWidth
+import io.github.g4uc.tabcad.kt.scaledDensity
+import io.github.g4uc.tabcad.kt.tr
+import io.github.g4uc.tabcad.kt.treeStyle
 import java.io.File
 
 /** Space above and below the 3D view, which is a separate Android view underneath. */
@@ -123,8 +126,8 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     val tool = work.scene.sketch?.tool
                     val notice = when {
                         !work.scene.holding -> work.scene.hint
-                        tool in STRAIGHT -> "Steps of 45°"
-                        else -> "Selecting several: ${work.scene.selection.lowercase()}"
+                        tool in STRAIGHT -> tr("Steps of 45°")
+                        else -> tr("Selecting several: {0}", inside(work.scene.selection))
                     }
                     if (notice.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding)
@@ -157,23 +160,23 @@ private fun TopBar(work: Workspace, actions: Actions) {
     if (settingsOpen) SettingsWindow(actions.settings, work) { settingsOpen = false }
     Row(Modifier.fillMaxWidth().height(44.dp).background(c.bar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            IconButton("menu", "File", { fileMenu = true })
+            IconButton("menu", tr("File"), { fileMenu = true })
             MenuPopup(fileMenu, { fileMenu = false }) {
                 fun item(action: () -> Unit) = { fileMenu = false; action() }
-                PictureItem("New File", true, "file", onClick = item(work::newFile))
-                PictureItem("Open…", true, "folder", onClick = item(actions::open))
+                PictureItem(tr("New File"), true, "file", onClick = item(work::newFile))
+                PictureItem(tr("Open…"), true, "folder", onClick = item(actions::open))
                 MenuLine()
-                PictureItem("Save", part?.canEdit == true, "save", onClick = item { part?.let(actions::save) })
-                PictureItem("Save As…", part?.canEdit == true, "save", onClick = item { part?.let(actions::saveAs) })
-                PictureItem("Close", part != null, "close", onClick = item { part?.let(actions::close) })
+                PictureItem(tr("Save"), part?.canEdit == true, "save", onClick = item { part?.let(actions::save) })
+                PictureItem(tr("Save As…"), part?.canEdit == true, "save", onClick = item { part?.let(actions::saveAs) })
+                PictureItem(tr("Close"), part != null, "close", onClick = item { part?.let(actions::close) })
                 MenuLine()
-                PictureItem("Parameters…", Command.Parameters.enabled(work), "fx", onClick = item { work.parametersOpen = true })
-                PictureItem("Settings…", true, "wheel", onClick = item { settingsOpen = true })
+                PictureItem(tr("Parameters…"), Command.Parameters.enabled(work), "fx", onClick = item { work.parametersOpen = true })
+                PictureItem(tr("Settings…"), true, "wheel", onClick = item { settingsOpen = true })
             }
         }
-        IconButton("save", "Save", { part?.let(actions::save) }, enabled = part?.canEdit == true)
-        IconButton("undo", "Undo", work::undo, enabled = Command.Undo.enabled(work))
-        IconButton("redo", "Redo", work::redo, enabled = Command.Redo.enabled(work))
+        IconButton("save", tr("Save"), { part?.let(actions::save) }, enabled = part?.canEdit == true)
+        IconButton("undo", tr("Undo"), work::undo, enabled = Command.Undo.enabled(work))
+        IconButton("redo", tr("Redo"), work::redo, enabled = Command.Redo.enabled(work))
         Spacer(Modifier.width(8.dp))
         val tabs = rememberLazyListState()
         LaunchedEffect(part, work.parts.size) { work.parts.indexOf(part).takeIf { it >= 0 }?.let { tabs.animateScrollToItem(it) } }
@@ -182,17 +185,17 @@ private fun TopBar(work: Workspace, actions: Actions) {
                 itemsIndexed(work.parts, key = { _, p -> p.id }) { _, p -> Tab(p, p === part, { work.select(p) }, { actions.close(p) }) }
             }
             Box { // right after the last tab, as in a web browser; with many tabs it stays at the end of the row
-                IconButton("plus", "New or open", { newMenu = true })
+                IconButton("plus", tr("New or open"), { newMenu = true })
                 MenuPopup(newMenu, { newMenu = false }) {
                     fun item(action: () -> Unit) = { newMenu = false; action() }
-                    PictureItem("New File", true, "file", onClick = item(work::newFile))
-                    PictureItem("Open…", true, "folder", onClick = item(actions::open))
+                    PictureItem(tr("New File"), true, "file", onClick = item(work::newFile))
+                    PictureItem(tr("Open…"), true, "folder", onClick = item(actions::open))
                     if (work.recent.isNotEmpty()) MenuLine()
                     for (r in work.recent) PictureItem(r.name, true, "block", onClick = item { work.open(r.uri) })
                 }
             }
         }
-        IconButton(if (c.dark) "sun" else "moon", if (c.dark) "Light theme" else "Dark theme", actions::toggleTheme)
+        IconButton(if (c.dark) "sun" else "moon", if (c.dark) tr("Light theme") else tr("Dark theme"), actions::toggleTheme)
     }
 }
 
@@ -205,7 +208,7 @@ private fun Tab(part: Part, active: Boolean, onSelect: () -> Unit, onClose: () -
             Label(part.name + if (part.dirty) " *" else "", Modifier.align(Alignment.CenterStart).padding(start = 32.dp, end = 38.dp), color = if (active) c.text else c.dim)
         }
         if (active) Spacer(Modifier.fillMaxWidth().height(2.dp).background(c.accent))
-        IconButton("close", "Close ${part.name}", onClose, Modifier.align(Alignment.CenterEnd), size = 36.dp)
+        IconButton("close", tr("Close {0}", part.name), onClose, Modifier.align(Alignment.CenterEnd), size = 36.dp)
     }
 }
 private val IntrinsicTab = 170.dp
@@ -223,18 +226,18 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val special = sketching || sheet != null || studio != null || picture != null
     Box(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         Box(Modifier.at(if (special) 12.dp else 130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
-            Label(if (sheet != null) "DRAWING" else if (picture != null) "PICTURE" else if (studio != null) "RENDER" else if (sketching) "SKETCH" else if (work.assembling) "ASSEMBLE" else "SOLID", Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
+            Label(if (sheet != null) tr("DRAWING") else if (picture != null) tr("PICTURE") else if (studio != null) tr("RENDER") else if (sketching) tr("SKETCH") else if (work.assembling) tr("ASSEMBLE") else tr("SOLID"), Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
         if (sheet != null) {
             ModeRibbon(ToolTab.Drawing, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton("Finish Drawing", work::closeDrawing, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+            FinishButton(tr("Finish Drawing"), work::closeDrawing, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (picture != null) {
             ModeRibbon(ToolTab.Picture, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton("Finish Picture", work::closePicture, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+            FinishButton(tr("Finish Picture"), work::closePicture, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (studio != null) {
             ModeRibbon(ToolTab.Render, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton("Finish Render", work::closeRender, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+            FinishButton(tr("Finish Render"), work::closeRender, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
         } else if (sketching) {
             ModeRibbon(ToolTab.Sketch, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
             FinishButton(Command.Finish.title, work::finishSketch, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
@@ -242,11 +245,11 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
             Box(Modifier.at(8.dp, 30.dp)) {
                 var open by remember { mutableStateOf(false) }
                 Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) "ASSEMBLE" else "DESIGN", size = if (work.assembling) 13 else 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), size = if (work.assembling) 13 else 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
                 }
                 MenuPopup(open, { open = false }, 64.dp) {
-                    PictureItem("Design", true, "extrude", !work.assembling, "Sketches and solids") { open = false; work.assembling = false }
-                    PictureItem("Assemble", true, "joint", work.assembling, "Parts and joints") { open = false; work.assembling = true }
+                    PictureItem(tr("Design"), true, "extrude", !work.assembling, tr("Sketches and solids")) { open = false; work.assembling = false }
+                    PictureItem(tr("Assemble"), true, "joint", work.assembling, tr("Parts and joints")) { open = false; work.assembling = true }
                     MenuLine()
                     for (t in OUTPUT) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) }
                 }
@@ -274,7 +277,7 @@ fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions
             first = false
             Group(section.title) {
                 if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
-                MoreTools(section, tools.more, work, actions, 60)
+                MoreTools(section, tools.more.byName(), work, actions, 60)
             }
         }
     }
@@ -288,7 +291,7 @@ internal fun MoreTools(section: ToolGroup, more: List<Command>, work: Workspace,
     Box {
         var open by remember { mutableStateOf(false) }
         val lit = more.any { it.lit(work) }
-        Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = "More of ${section.title}", border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
+        Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = tr("More of {0}", section.title), border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
         MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
     }
 }
@@ -315,13 +318,13 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
     val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (tall) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
-        IconButton("home", "Home view", scene::fit, size = 32.dp)
+        IconButton("home", tr("Home view"), scene::fit, size = 32.dp)
     }
     if (docked) { // the window is in the pane, and what ends it is up here as well
         val form = work.form
         if (scene.sketch != null || form != null) Column(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 140.dp)) {
-            IconButton("check", if (form != null) "Accept" else "Accept the sketch", { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
-            if (form != null) IconButton("close", "Reject", { work.closeForm() }, size = 48.dp)
+            IconButton("check", if (form != null) tr("Accept") else tr("Accept the sketch"), { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
+            if (form != null) IconButton("close", tr("Reject"), { work.closeForm() }, size = 48.dp)
         }
     } else SideWindow(place, if (tall) 8.dp else 140.dp) { SideContent(work, actions, Modifier) }
 }
@@ -345,12 +348,12 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
     val scene = work.scene
     Panel(modifier) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            IconButton("fit", "Fit", scene::fit)
-            IconButton("plus", "Zoom in", { scene.zoom(1.3f) })
-            IconButton("minus", "Zoom out", { scene.zoom(1 / 1.3f) })
-            IconButton("grid", "Grid", scene::toggleGrid, enabled = work.studio == null, lit = scene.gridVisible)
-            IconButton("section", "Section view", { Command.Section.run(work, actions) }, enabled = Command.Section.enabled(work), lit = work.current?.section != null)
-            if (actions.settings.menuButton) IconButton("wheel", "Commands", scene::openMenu)
+            IconButton("fit", tr("Fit"), scene::fit)
+            IconButton("plus", tr("Zoom in"), { scene.zoom(1.3f) })
+            IconButton("minus", tr("Zoom out"), { scene.zoom(1 / 1.3f) })
+            IconButton("grid", tr("Grid"), scene::toggleGrid, enabled = work.studio == null, lit = scene.gridVisible)
+            IconButton("section", tr("Section view"), { Command.Section.run(work, actions) }, enabled = Command.Section.enabled(work), lit = work.current?.section != null)
+            if (actions.settings.menuButton) IconButton("wheel", tr("Commands"), scene::openMenu)
         }
     }
 }
@@ -358,19 +361,19 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
 @Composable
 private fun Questions(work: Workspace, actions: Actions) {
     actions.closing?.let { part ->
-        MessageBox("Save changes to ${part.name}?", { actions.closeAnswer(CloseAnswer.Cancel) }) {
+        MessageBox(tr("Save changes to {0}?", part.name), { actions.closeAnswer(CloseAnswer.Cancel) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialogButton("Save", { actions.closeAnswer(CloseAnswer.Save) }, primary = true)
-                DialogButton("Don't save", { actions.closeAnswer(CloseAnswer.Discard) })
-                DialogButton("Cancel", { actions.closeAnswer(CloseAnswer.Cancel) })
+                DialogButton(tr("Save"), { actions.closeAnswer(CloseAnswer.Save) }, primary = true)
+                DialogButton(tr("Don't save"), { actions.closeAnswer(CloseAnswer.Discard) })
+                DialogButton(tr("Cancel"), { actions.closeAnswer(CloseAnswer.Cancel) })
             }
         }
     }
     work.reopen?.let { answer ->
-        MessageBox("TabCAD did not finish opening your last parts. Starting without them loses changes that were not saved.", {}) {
+        MessageBox(tr("TabCAD did not finish opening your last parts. Starting without them loses changes that were not saved."), {}) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialogButton("Try again", { answer.complete(true) }, primary = true)
-                DialogButton("Start without them", { answer.complete(false) })
+                DialogButton(tr("Try again"), { answer.complete(true) }, primary = true)
+                DialogButton(tr("Start without them"), { answer.complete(false) })
             }
         }
     }

@@ -36,8 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +59,10 @@ import io.github.g4uc.tabcad.kt.Limit
 import io.github.g4uc.tabcad.kt.Role
 import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Size
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.inside
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeLabel
 import io.github.g4uc.tabcad.kt.treeNote
 import io.github.g4uc.tabcad.kt.treePlane
@@ -86,7 +89,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
         LaunchedEffect(preview.failed) { if (preview.failed) snapshotFlow { scroll.maxValue }.collect { if (it != Int.MAX_VALUE) scroll.animateScrollTo(it) } }
         BackHandler(onBack = cancel)
         Panel(modifier.width(286.dp)) {
-            Heading((if (form.step >= 0) "EDIT " else "") + if (form.kind == Kind.Sketch && form.step < 0) (if (treeStyle) "SKETCH" else "CREATE SKETCH") else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
+            Heading(if (form.kind == Kind.Sketch && form.step < 0) tr(if (treeStyle) "SKETCH" else "CREATE SKETCH") else if (form.step >= 0) tr("EDIT {0}", form.title.uppercase()) else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
             Column(Modifier.weight(1f, false).verticalScroll(scroll)) {
                 for (role in form.kind.roles) PickRow(work, form, role)
                 for (field in form.kind.fields) {
@@ -99,38 +102,38 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                 val largest = preview.largest
                 when {
                     preview.failed -> Label(preview.error.orEmpty(), note, 12, c.warning, lines = 4)
-                    form.kind == Kind.Sketch && form.step < 0 -> Label("Set the offset first when the sketch should lie above the plane.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Move -> Label("Pull an arrow or enter the distances. A face stands for its whole body.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Svg -> Label("Pull the arrows or enter the numbers. The browser keeps it as an SVG, so all this can be changed later.", note, 11, c.dim, lines = 4)
-                    form.kind == Kind.Insert -> Label(treeNote("Pull an arrow, or press OK and use Joint or Align to put it in its place."), note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Align -> Label("Flat faces go against each other, round faces and edges into one line. A component moves as a whole.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Rectangular && form.picks["axis2"].isNullOrEmpty() -> Label("Direction 2 is square to the first one unless you select another.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.Split -> Label("A line of a sketch cuts straight through, upright on its sketch.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.Thread && form.values["groove"] == "own" -> Label("The width of the groove in the bolt, at the top; it gets as deep as fits it. The same numbers in a hole make the nut for it.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Thread -> Label("Standard fits ordinary bolts and nuts. For printing use a clearance of 0.1 to 0.2 mm.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Canvas -> Label("Choose a plane, then pull the arrows or enter the numbers. The picture is only for looking and drawing after it.", note, 11, c.dim, lines = 4)
-                    form.kind == Kind.OffsetPlane -> Label("Pull the arrow or enter the distance.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.AnglePlane -> Label("The angle is measured from level, or from the plane that you select.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.Midplane -> Label("Halfway between two parallel planes, or between two sides of a corner.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.TangentPlane -> Label("The angle turns the plane around the cylinder.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.Axis -> Label("A round face or a circle gives the axis through its center.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.CrossAxis -> Label("The line where both planes meet.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.NormalAxis -> Label("It stands on the middle of the face.", note, 11, c.dim, lines = 2)
-                    form.kind == Kind.Joint -> Label("Both places meet, and the part can move there as the type allows. What is joined to it goes along.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.AsBuilt -> Label("The parts stay where they are. The first place is the center of the motion.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.RigidGroup -> Label("These parts keep their places to each other. When the first one moves, the others follow.", note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Ground -> Label(treeNote("A grounded part stays where it is: no joint, Align or Move takes it away."), note, 11, c.dim, lines = 3)
-                    form.kind == Kind.Contact -> Label(treeNote("When a joint is driven, these parts stop where they touch."), note, 11, c.dim, lines = 3)
-                    form.kind == Kind.JointOrigin -> Label(treeNote("A place for joints that is not in the middle of a face. It goes with its part."), note, 11, c.dim, lines = 3)
-                    form.active?.adds == true -> Label("Tap the sections one after the other.", note, 11, c.dim, lines = 2)
-                    form.kind.roles.isNotEmpty() -> Label("Hold a finger on the screen to select more.", note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Sketch && form.step < 0 -> Label(tr("Set the offset first when the sketch should lie above the plane."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Move -> Label(tr("Pull an arrow or enter the distances. A face stands for its whole body."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Svg -> Label(tr("Pull the arrows or enter the numbers. The browser keeps it as an SVG, so all this can be changed later."), note, 11, c.dim, lines = 4)
+                    form.kind == Kind.Insert -> Label(treeNote(tr("Pull an arrow, or press OK and use Joint or Align to put it in its place.")), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Align -> Label(tr("Flat faces go against each other, round faces and edges into one line. A component moves as a whole."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Rectangular && form.picks["axis2"].isNullOrEmpty() -> Label(tr("Direction 2 is square to the first one unless you select another."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Split -> Label(tr("A line of a sketch cuts straight through, upright on its sketch."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Thread && form.values["groove"] == "own" -> Label(tr("The width of the groove in the bolt, at the top; it gets as deep as fits it. The same numbers in a hole make the nut for it."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Thread -> Label(tr("Standard fits ordinary bolts and nuts. For printing use a clearance of 0.1 to 0.2 mm."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Canvas -> Label(tr("Choose a plane, then pull the arrows or enter the numbers. The picture is only for looking and drawing after it."), note, 11, c.dim, lines = 4)
+                    form.kind == Kind.OffsetPlane -> Label(tr("Pull the arrow or enter the distance."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.AnglePlane -> Label(tr("The angle is measured from level, or from the plane that you select."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Midplane -> Label(tr("Halfway between two parallel planes, or between two sides of a corner."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.TangentPlane -> Label(tr("The angle turns the plane around the cylinder."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Axis -> Label(tr("A round face or a circle gives the axis through its center."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.CrossAxis -> Label(tr("The line where both planes meet."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.NormalAxis -> Label(tr("It stands on the middle of the face."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Joint -> Label(tr("Both places meet, and the part can move there as the type allows. What is joined to it goes along."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.AsBuilt -> Label(tr("The parts stay where they are. The first place is the center of the motion."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.RigidGroup -> Label(tr("These parts keep their places to each other. When the first one moves, the others follow."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Ground -> Label(treeNote(tr("A grounded part stays where it is: no joint, Align or Move takes it away.")), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Contact -> Label(treeNote(tr("When a joint is driven, these parts stop where they touch.")), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.JointOrigin -> Label(treeNote(tr("A place for joints that is not in the middle of a face. It goes with its part.")), note, 11, c.dim, lines = 3)
+                    form.active?.adds == true -> Label(tr("Tap the sections one after the other."), note, 11, c.dim, lines = 2)
+                    form.kind.roles.isNotEmpty() -> Label(tr("Hold a finger on the screen to select more."), note, 11, c.dim, lines = 2)
                 }
-                if (preview.failed && preview.searching) Label("Looking for the largest value…", note, 11, c.dim)
-                if (preview.failed && largest != null) DialogButton("Use the largest: ${Limit.shown(largest)} ${if (form.kind == Kind.Extrude) "°" else "mm"}", { form.kind.limit?.let { form.values[it] = Limit.text(largest) } }, note.fillMaxWidth())
+                if (preview.failed && preview.searching) Label(tr("Looking for the largest value…"), note, 11, c.dim)
+                if (preview.failed && largest != null) DialogButton(tr("Use the largest: {0}", Texts.typed("${Limit.shown(largest)} ${if (form.kind == Kind.Extrude) "°" else "mm"}")), { form.kind.limit?.let { form.values[it] = Limit.text(largest) } }, note.fillMaxWidth())
             }
             if (treeStyle) Spacer(Modifier.height(12.dp)) else Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-                DialogButton(if (work.current?.busy == true) "Working…" else "OK", ok, primary = true, enabled = form.ready && !preview.failed && work.current?.canEdit == true)
-                DialogButton("Cancel", cancel)
+                DialogButton(if (work.current?.busy == true) tr("Working…") else "OK", ok, primary = true, enabled = form.ready && !preview.failed && work.current?.canEdit == true)
+                DialogButton(tr("Cancel"), cancel)
             }
         }
     }
@@ -143,11 +146,11 @@ fun Heading(title: String, ok: (() -> Unit)? = null, ready: Boolean = true, canc
     val place = LocalWindowPlace.current
     Box(Modifier.fillMaxWidth().height(if (ok != null) 40.dp else 32.dp).background(c.bar, Rounded).movesWindow(place), Alignment.CenterStart) {
         Label(title, Modifier.padding(start = 12.dp), 12, bold = true)
-        if (place?.moved == true) IconButton("dock", "Put the window back", { place.settle(Offset.Zero) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
+        if (place?.moved == true) IconButton("dock", tr("Put the window back"), { place.settle(Offset.Zero) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
         else if (place != null) Glyph("grip", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-7).dp, 0.dp)))
         if (ok != null) Row(Modifier.align(Alignment.CenterEnd).padding(end = if (place != null) 32.dp else 0.dp)) {
             IconButton("check", "OK", ok, enabled = ready)
-            IconButton("close", "Cancel", cancel)
+            IconButton("close", tr("Cancel"), cancel)
         }
     }
 }
@@ -160,16 +163,16 @@ private fun PickRow(work: Workspace, form: Form, role: Role) {
     val active = form.active === role
     val name = role.fixed.firstOrNull { it.first == picks.firstOrNull() }?.let { treePlane(it.first, it.second) }
     val text = when {
-        picks.isEmpty() -> if (active) role.prompt else "Select"
-        name != null -> if (role.fixed.first().first.startsWith("a")) "$name axis" else "$name plane"
-        else -> Form.ids(picks).let { if (it.size == picks.size) Scene3D.describe(it) else "${picks.size} selected, ${picks.size - it.size} missing" }
+        picks.isEmpty() -> tr(if (active) role.prompt else "Select")
+        name != null -> if (role.fixed.first().first.startsWith("a")) tr("{0} axis", name) else tr("{0} plane", name)
+        else -> Form.ids(picks).let { if (it.size == picks.size) Scene3D.describe(it) else tr("{0} selected, {1} missing", picks.size, picks.size - it.size) }
     }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(treeRole(form.kind, role), Modifier.width(LABEL))
-        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${role.label}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12) }
+        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${tr(role.label)}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12) }
     }
     if (role.fixed.isNotEmpty()) Row(Modifier.padding(start = 12.dp + LABEL, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp)) {
-        for ((id, title) in role.fixed.map { it.first to treePlane(it.first, it.second) }) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${role.label}: $title axis" else "$title axis") else "$title plane") { Label(title, bold = true) }
+        for ((id, title) in role.fixed.map { it.first to treePlane(it.first, it.second) }) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${tr(role.label)}: ${tr("{0} axis", title)}" else tr("{0} axis", title)) else tr("{0} plane", title)) { Label(title, bold = true) }
     }
 }
 
@@ -180,8 +183,8 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(treeNote(treeWord(field, field.label)), Modifier.width(LABEL))
         Box(Modifier.weight(1f)) {
-            val title = options.firstOrNull { it.first == now }?.second?.let { treeWord(field, it) } ?: if (field.key == "pitch") "$now mm" else now
-            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${field.label}: $title") {
+            val title = options.firstOrNull { it.first == now }?.second?.let { treeWord(field, it) } ?: if (field.key == "pitch") Texts.typed("$now mm") else now
+            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${tr(field.label)}: $title") {
                 Label(title, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-6).dp, 0.dp)))
             }
@@ -201,8 +204,9 @@ fun ValueField(text: String, onText: (String) -> Unit, name: String, modifier: M
 @Composable
 private fun TextValueField(text: String, onText: (String) -> Unit, name: String, modifier: Modifier, unit: String, wrong: Boolean, focused: Boolean, onFocus: (Boolean) -> Unit, onDone: () -> Unit) {
     val c = LocalPalette.current
-    var field by remember { mutableStateOf(TextFieldValue(text, TextRange(0, text.length))) }
-    if (field.text != text) field = TextFieldValue(text, TextRange(text.length)) // changed from outside
+    val shown = Texts.typed(text)
+    var field by remember { mutableStateOf(TextFieldValue(shown, TextRange(0, shown.length))) }
+    if (field.text != shown) field = TextFieldValue(shown, if (field.text.length == shown.length) field.selection else TextRange(shown.length)) // changed from outside, or a point that became a comma
     val request = remember { FocusRequester() }
     var has by remember { mutableStateOf(false) }
     var entered by remember { mutableLongStateOf(0) }
@@ -212,7 +216,7 @@ private fun TextValueField(text: String, onText: (String) -> Unit, name: String,
     BasicTextField(
         field, {
             // The tap that enters the field also places the cursor. The whole value stays selected, so typing replaces it.
-            if (it.text != field.text || SystemClock.uptimeMillis() - entered > 400) { field = it; if (it.text != text) onText(it.text) }
+            if (it.text != field.text || SystemClock.uptimeMillis() - entered > 400) { field = it; val typed = if (Texts.english || '(' in it.text) it.text else it.text.replace(',', '.'); if (typed != text) onText(typed) }
         },
         modifier.height(34.dp).background(c.raised, Rounded).border(1.dp, if (wrong) c.warning else if (has) c.accent else c.line, Rounded).focusRequester(request)
             .onFocusChanged { if (it.isFocused && !has) { entered = SystemClock.uptimeMillis(); field = field.copy(selection = TextRange(if (goesOn) field.text.length else 0, field.text.length)); goesOn = false }; if (has != it.isFocused) onFocus(it.isFocused); has = it.isFocused }
@@ -239,23 +243,23 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
     val low = if (field.flips) -Double.MAX_VALUE else if (field.zero) 0.0 else field.step.coerceAtMost(number ?: field.step)
     fun change(d: Double) { if (number != null) onText(Format.number((number + d).coerceAtLeast(low))) }
     Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (field.flips) Pressable({ onText(Form.flipped(text)) }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = "Flip ${label.lowercase()}") {
+        if (field.flips) Pressable({ onText(Form.flipped(text)) }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = tr("Flip {0}", inside(label))) {
             Label(label, Modifier.align(Alignment.CenterStart).padding(end = if (label.length < 9) 20.dp else 0.dp))
             if (label.length < 9) Glyph("flip", c.dim, c.accent, 18.dp, Modifier.align(Alignment.CenterEnd))
         } else Label(label, Modifier.width(LABEL - 4.dp))
-        IconButton("minus", "Smaller ${label.lowercase()}", { change(-field.step) }, enabled = number != null, size = 34.dp)
-        ValueField(text, onText, "${label} value", Modifier.weight(1f), field.unit, wrong || result?.isNaN() == true, letters, parameters = parameters, onKeypad = { focus.clearFocus() }, onDone = onDone)
-        IconButton("plus", "Larger ${label.lowercase()}", { change(field.step) }, enabled = number != null, size = 34.dp)
+        IconButton("minus", tr("Smaller {0}", inside(label)), { change(-field.step) }, enabled = number != null, size = 34.dp)
+        ValueField(text, onText, tr("{0} value", label), Modifier.weight(1f), field.unit, wrong || result?.isNaN() == true, letters, parameters = parameters, onKeypad = { focus.clearFocus() }, onDone = onDone)
+        IconButton("plus", tr("Larger {0}", inside(label)), { change(field.step) }, enabled = number != null, size = 34.dp)
         Box {
-            IconButton("fx", "Expression for ${label.lowercase()}", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 32.dp)
+            IconButton("fx", tr("Expression for {0}", inside(label)), { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 32.dp)
             MenuPopup(choosing, { choosing = false }) {
                 for (p in parameters) PictureItem(p, true, "fx") { choosing = false; onText(if (number != null || text.isBlank()) p else "$text$p") }
                 MenuLine()
-                PictureItem("Use the keyboard", true, "text") { choosing = false; letters = true }
+                PictureItem(tr("Use the keyboard"), true, "text") { choosing = false; letters = true }
             }
         }
     }
-    if (number == null && result != null && !result.isNaN()) Label("= ${Format.number(result)} ${field.unit}", Modifier.padding(start = 12.dp + LABEL, top = 2.dp), 11, c.dim)
+    if (number == null && result != null && !result.isNaN()) Label("= ${Texts.typed(Format.number(result))} ${field.unit}", Modifier.padding(start = 12.dp + LABEL, top = 2.dp), 11, c.dim)
 }
 
 /** Where each command of the marking menu is, clockwise from the top. */

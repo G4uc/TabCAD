@@ -19,7 +19,7 @@ class Place(private val resolver: ContentResolver, private val tree: Uri) {
     private val ids = ConcurrentHashMap(mapOf("" to DocumentsContract.getTreeDocumentId(tree)))
     val name: String = runCatching {
         resolver.query(uri(ids.getValue("")), arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull() ?: tree.lastPathSegment?.trimEnd('/')?.substringAfterLast('/')?.substringAfterLast(':').orEmpty().ifEmpty { "Other place" }
+    }.getOrNull() ?: tree.lastPathSegment?.trimEnd('/')?.substringAfterLast('/')?.substringAfterLast(':').orEmpty().ifEmpty { tr("Other place") }
 
     private fun uri(id: String): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
 

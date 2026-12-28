@@ -60,7 +60,10 @@ import io.github.g4uc.tabcad.kt.Paper
 import io.github.g4uc.tabcad.kt.PrintCheck
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.Sheet
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.inside
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
 
@@ -180,14 +183,14 @@ fun BoxScope.DrawingView(work: Workspace, sheet: Sheet, settings: Settings) {
         }
     }
     if (paper == null) return
-    val hint = if (!sheet.dimensioning) "" else when (paper.picks) { 0 -> "Tap an edge or circle"; 1 -> "Tap a free place for the number, or a second edge"; else -> "Tap a free place for the number" }
+    val hint = if (!sheet.dimensioning) "" else when (paper.picks) { 0 -> tr("Tap an edge or circle"); 1 -> tr("Tap a free place for the number, or a second edge"); else -> tr("Tap a free place for the number") }
     if (hint.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) { Label(hint, Modifier.padding(12.dp, 8.dp)) }
     SideWindow(place, 8.dp) { SheetPanel(work, sheet, paper, settings, Modifier.aboveKeyboard()) }
     Panel(Modifier.align(Alignment.BottomStart).padding(8.dp)) { // the title block is on the right
         Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            IconButton("fit", "Fit", { zoom = 1f; pan = Offset.Zero })
-            IconButton("plus", "Zoom in", { zoom = (zoom * 1.3f).coerceAtMost(40f); pan *= 1.3f })
-            IconButton("minus", "Zoom out", { zoom = (zoom / 1.3f).coerceAtLeast(0.5f); pan /= 1.3f })
+            IconButton("fit", tr("Fit"), { zoom = 1f; pan = Offset.Zero })
+            IconButton("plus", tr("Zoom in"), { zoom = (zoom * 1.3f).coerceAtMost(40f); pan *= 1.3f })
+            IconButton("minus", tr("Zoom out"), { zoom = (zoom / 1.3f).coerceAtLeast(0.5f); pan /= 1.3f })
         }
     }
 }
@@ -209,35 +212,35 @@ private fun SheetPanel(work: Workspace, sheet: Sheet, paper: Paper, settings: Se
         settings.titleBlock = "block ${paper.block.joinToString(" ")}" + KEPT.filter { paper[it].isNotEmpty() }.joinToString("") { "\n$it ${paper[it]}" }
     }
     Panel(modifier.width(270.dp)) {
-        Heading("SHEET")
+        Heading(tr("SHEET"))
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
             for ((field, value) in listOf(PAPER to paper["paper"], WAY to if (paper.landscape) "1" else "0", SCALE to paper.wantedScale, METHOD to if (paper.firstAngle) "1" else "0"))
                 ChoiceRow(field, value) { work.draw("${field.key} $it") }
-            Toggle("Hidden edges", paper.hidden) { work.draw("hidden ${if (paper.hidden) 0 else 1}") }
-            Toggle("Tangent edges", paper.tangent) { work.draw("tangent ${if (paper.tangent) 0 else 1}") }
+            Toggle(tr("Hidden edges"), paper.hidden) { work.draw("hidden ${if (paper.hidden) 0 else 1}") }
+            Toggle(tr("Tangent edges"), paper.tangent) { work.draw("tangent ${if (paper.tangent) 0 else 1}") }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            Label("TITLE BLOCK", Modifier.padding(start = 12.dp, top = 10.dp), 11, c.dim, bold = true)
+            Label(tr("TITLE BLOCK"), Modifier.padding(start = 12.dp, top = 10.dp), 11, c.dim, bold = true)
             for (f in FIELDS) if (f.key in paper.block) key(f.key, paper[f.key]) {
                 var text by remember { mutableStateOf(paper[f.key]) }
                 fun done() { if (text.trim() != paper[f.key]) change("${f.key} ${text.trim()}") }
                 Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(f.title, Modifier.width(84.dp).padding(end = 4.dp), 12, lines = 2)
-                    if (f.made) Label("Fills itself in", Modifier.weight(1f).padding(start = 8.dp), 12, c.dim)
-                    else TextBox(text, { text = it }, f.title, Modifier.weight(1f), "", ::done, ::done, letters = true)
-                    IconButton("close", "Take ${f.title} away", { change("remove ${f.key}") }, size = 32.dp)
+                    Label(tr(f.title), Modifier.width(84.dp).padding(end = 4.dp), 12, lines = 2)
+                    if (f.made) Label(tr("Fills itself in"), Modifier.weight(1f).padding(start = 8.dp), 12, c.dim)
+                    else TextBox(text, { text = it }, tr(f.title), Modifier.weight(1f), "", ::done, ::done, letters = true)
+                    IconButton("close", tr("Take {0} away", tr(f.title)), { change("remove ${f.key}") }, size = 32.dp)
                 }
             }
             Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
-                    DialogButton("Add Field…", { adding = true }, Modifier.fillMaxWidth(), enabled = paper.block.size < FIELDS.size)
+                    DialogButton(tr("Add Field…"), { adding = true }, Modifier.fillMaxWidth(), enabled = paper.block.size < FIELDS.size)
                     MenuPopup(adding, { adding = false }) {
-                        for (f in FIELDS.filter { it.key !in paper.block }.sortedBy { it.title }) MenuItem(if (f.needed) "${f.title}  (EU standard)" else f.title) { adding = false; change("add ${f.key}") }
+                        for (f in FIELDS.filter { it.key !in paper.block }.sortedBy { tr(it.title) }) MenuItem(if (f.needed) tr("{0}  (EU standard)", tr(f.title)) else tr(f.title)) { adding = false; change("add ${f.key}") }
                     }
                 }
-                DialogButton("EU Standard", { change("standard") }, Modifier.weight(1f))
+                DialogButton(tr("EU Standard"), { change("standard") }, Modifier.weight(1f))
             }
             val missing = FIELDS.filter { it.needed && (it.key !in paper.block || paper[it.key].isEmpty()) }
-            Label(if (missing.isEmpty()) "Everything that EN ISO 7200 wants is there." else "EN ISO 7200 also wants: ${missing.joinToString { it.title.lowercase() }}.", Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 4)
+            Label(if (missing.isEmpty()) tr("Everything that EN ISO 7200 wants is there.") else tr("EN ISO 7200 also wants: {0}.", missing.joinToString { inside(tr(it.title)) }), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 4)
         }
     }
 }
@@ -272,34 +275,34 @@ fun ExportWindow(work: Workspace, actions: Actions) {
         val keyboard = LocalSoftwareKeyboardController.current
         Column(Modifier.widthIn(max = 480.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label("3D Print", Modifier.weight(1f), 17, bold = true)
-                IconButton("close", "Close 3D print", close)
+                Label(tr("3D Print"), Modifier.weight(1f), 17, bold = true)
+                IconButton("close", tr("Close 3D print"), close)
             }
             MenuLine()
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label("Name", Modifier.width(96.dp), 14)
-                    TextBox(name, { name = it.take(80) }, "Model name", Modifier.weight(1f), "Name", {}, { keyboard?.hide() }, letters = true) // it covers the buttons; without the focus this only field of the window would get it again
+                    Label(tr("Name"), Modifier.width(96.dp), 14)
+                    TextBox(name, { name = it.take(80) }, tr("Model name"), Modifier.weight(1f), tr("Name"), {}, { keyboard?.hide() }, letters = true) // it covers the buttons; without the focus this only field of the window would get it again
                 }
-                Switcher("Format", Output.PRINT.map { it to it.title }, output) { output = it }
-                if (!part.isMesh) Switcher("Quality", listOf(0 to "Coarse", 1 to "Medium", 2 to "Fine"), quality) { quality = it }
+                Switcher(tr("Format"), Output.PRINT.map { it to it.title }, output) { output = it }
+                if (!part.isMesh) Switcher(tr("Quality"), listOf(0 to tr("Coarse"), 1 to tr("Medium"), 2 to tr("Fine")), quality) { quality = it }
                 val now = check
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).background(c.raised, Rounded).border(1.dp, if (now != null && now.open > 0) c.warning else c.line, Rounded).padding(12.dp), Arrangement.spacedBy(4.dp)) {
-                    if (now == null) Label(if (slow) "Still checking. A model with threads takes a while…" else "Checking the model…", color = c.dim)
+                    if (now == null) Label(if (slow) tr("Still checking. A model with threads takes a while…") else tr("Checking the model…"), color = c.dim)
                     else {
-                        Label(now.size.joinToString(" × ") { Format.number(it) } + " mm", size = 14)
-                        Label("${Format.number(now.volume / 1000)} cm³, ${now.triangles} triangles", color = c.dim)
-                        Label(if (now.open == 0) "The model is closed and can be printed." else "The model has holes (${now.open} open edges). The print may fail.", color = if (now.open == 0) c.text else c.warning, lines = 2)
+                        Label(now.size.joinToString(" × ") { Texts.typed(Format.number(it)) } + " mm", size = 14)
+                        Label("${Texts.typed(Format.number(now.volume / 1000))} cm³, ${tr("{0} triangles", now.triangles)}", color = c.dim)
+                        Label(if (now.open == 0) tr("The model is closed and can be printed.") else tr("The model has holes ({0} open edges). The print may fail.", now.open), color = if (now.open == 0) c.text else c.warning, lines = 2)
                     }
                 }
                 Label(when (output) {
-                    Output.Stl -> "STL works everywhere. It has no units: choose millimetres when the slicer asks."
-                    Output.Obj -> "OBJ is for other 3D programs. It has no units: they are millimetres."
-                    else -> "3MF keeps the units, so it is the best choice for a slicer."
+                    Output.Stl -> tr("STL works everywhere. It has no units: choose millimetres when the slicer asks.")
+                    Output.Obj -> tr("OBJ is for other 3D programs. It has no units: they are millimetres.")
+                    else -> tr("3MF keeps the units, so it is the best choice for a slicer.")
                 }, size = 12, color = c.dim, lines = 2)
                 Row(Modifier.padding(top = 14.dp).align(Alignment.End), Arrangement.spacedBy(8.dp)) {
-                    DialogButton("Share…", { close(); actions.share(part, output, quality, called) })
-                    DialogButton("Save File…", { close(); actions.export(part, output, quality, called) }, primary = true)
+                    DialogButton(tr("Share…"), { close(); actions.share(part, output, quality, called) })
+                    DialogButton(tr("Save File…"), { close(); actions.export(part, output, quality, called) }, primary = true)
                 }
             }
         }

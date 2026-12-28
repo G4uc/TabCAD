@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import io.github.g4uc.tabcad.kt.ParameterInfo
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.core
+import io.github.g4uc.tabcad.kt.tr
 import kotlinx.coroutines.launch
 
 /** Names for sizes. They can be used in every field and dimension, and in each other. */
@@ -60,23 +62,23 @@ fun ParametersWindow(work: Workspace) {
     ScaledDialog(close, DialogProperties(dismissOnClickOutside = false)) {
         Column(Modifier.widthIn(max = 560.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label("Parameters", Modifier.weight(1f), 17, bold = true)
-                IconButton("close", "Close parameters", close)
+                Label(tr("Parameters"), Modifier.weight(1f), 17, bold = true)
+                IconButton("close", tr("Close parameters"), close)
             }
             MenuLine()
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.padding(top = 4.dp)) {
-                    Label("Name", Modifier.width(140.dp).padding(start = 4.dp), 12, c.dim)
-                    Label("Expression", Modifier.weight(1f).padding(start = 8.dp), 12, c.dim)
-                    Label("Value", Modifier.width(120.dp), 12, c.dim)
+                    Label(tr("Name"), Modifier.width(140.dp).padding(start = 4.dp), 12, c.dim)
+                    Label(tr("Expression"), Modifier.weight(1f).padding(start = 8.dp), 12, c.dim)
+                    Label(tr("Value"), Modifier.width(120.dp), 12, c.dim)
                 }
                 list.forEachIndexed { i, p ->
                     key(i, p.name, p.text) { ParameterRow(p, { name, text -> run({ work.setParameter(i, name, text) }) }) { run({ work.removeParameter(i) }) } }
                 }
                 key("new") { ParameterRow(null, { name, text -> run({ work.setParameter(list.size, name, text) }) { ++added } }, added, null) }
             }
-            error?.let { Label(it, Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp), 13, c.warning, lines = 3) }
-            Label("Lengths are in mm. For example: width / 2 + 3 mm, max(a, b), 1 in.", Modifier.padding(18.dp, 12.dp), 12, c.dim, lines = 2)
+            error?.let { Label(core(it), Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp), 13, c.warning, lines = 3) }
+            Label(tr("Lengths are in mm. For example: width / 2 + 3 mm, max(a, b), 1 in."), Modifier.padding(18.dp, 12.dp), 12, c.dim, lines = 2)
         }
     }
 }
@@ -91,13 +93,13 @@ private fun ParameterRow(now: ParameterInfo?, onChange: (String, String) -> Unit
     LaunchedEffect(added) { if (added > 0) { name = ""; text = ""; first.requestFocus() } }
     fun commit() { if (name.isNotBlank() && text.isNotBlank() && (name != now?.name || text != now.text)) onChange(name, text) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextBox(name, { name = it }, if (now == null) "New parameter name" else "Name of ${now.name}", Modifier.width(140.dp).focusRequester(first), "name", { if (now != null) commit() }, ::commit)
-        TextBox(text, { text = it }, if (now == null) "New parameter expression" else "Expression of ${now.name}", Modifier.weight(1f).padding(start = 8.dp), "20 mm", { if (now != null) commit() }, ::commit)
+        TextBox(name, { name = it }, if (now == null) tr("New parameter name") else tr("Name of {0}", now.name), Modifier.width(140.dp).focusRequester(first), "name", { if (now != null) commit() }, ::commit)
+        TextBox(text, { text = it }, if (now == null) tr("New parameter expression") else tr("Expression of {0}", now.name), Modifier.weight(1f).padding(start = 8.dp), "20 mm", { if (now != null) commit() }, ::commit)
         Row(Modifier.width(120.dp).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (now == null) DialogButton("Add", ::commit, primary = true, enabled = name.isNotBlank() && text.isNotBlank())
+            if (now == null) DialogButton(tr("Add"), ::commit, primary = true, enabled = name.isNotBlank() && text.isNotBlank())
             else {
-                Label(if (now.wrong) "Error" else now.value, Modifier.weight(1f), color = if (now.wrong) c.warning else c.text)
-                IconButton("delete", "Delete ${now.name}", { onDelete?.invoke() }, size = 36.dp)
+                Label(if (now.wrong) tr("Error") else now.value, Modifier.weight(1f), color = if (now.wrong) c.warning else c.text)
+                IconButton("delete", tr("Delete {0}", now.name), { onDelete?.invoke() }, size = 36.dp)
             }
         }
     }

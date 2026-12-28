@@ -7,9 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** What a body can be made of in the Render mode; the same list with the same colours is in render/Paint.cpp. */
-enum class Material(val title: String, val color: Int, val shine: Float) {
+enum class Material(private val usual: String, val color: Int, val shine: Float) {
     Plastic("Plastic", 0xDBDEE0, 0.25f), Glossy("Glossy", 0xDBDEE0, 0.8f), Rubber("Rubber", 0x2E3033, 0.08f), Aluminium("Aluminium", 0xE6E8EA, 0.6f), Steel("Steel", 0xC3C6CA, 1f),
     Brass("Brass", 0xE6C878, 1f), Copper("Copper", 0xEFA585, 1f), Gold("Gold", 0xFFCF70, 1f), Glass("Glass", 0xDCEBEE, 0.9f), Wood("Wood", 0xC79A63, 0.15f);
+    val title get() = tr(usual)
     val id = name.lowercase()
     val metal get() = this in Aluminium..Gold
 }
@@ -46,9 +47,9 @@ class Studio(val part: Part) {
         return all.singleOrNull()?.let(Paint::read)
     }
     val about: String get() = when (bodies.size) {
-        0 -> "Whole part"
-        1 -> part.browser.firstOrNull { it.id in bodies }?.name ?: "1 body"
-        else -> "${bodies.size} bodies"
+        0 -> tr("Whole part")
+        1 -> part.browser.firstOrNull { it.id in bodies }?.name ?: tr("1 body")
+        else -> tr("{0} bodies", bodies.size)
     }
 
     companion object {

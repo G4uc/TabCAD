@@ -33,8 +33,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -52,13 +50,16 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Command
+import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 import io.github.g4uc.tabcad.kt.treeStyle
 import kotlin.math.cos
@@ -74,19 +75,19 @@ private fun lessons(settings: Settings): List<Lesson> {
     val button = settings.menuButton
     val menu = settings.menu
     return listOf(
-        Lesson("Turn", "Drag one finger over the screen. The cube in the corner turns with your part: tap one of its sides to look from there.") { turn(it) },
-        Lesson("Move and zoom", "Drag with two fingers to move, spread or pinch them to zoom. Fit ${if (treeStyle) "in the bar over the part" else "at the bottom"} shows everything again." +
-            if (pen) "" else " In a sketch one finger draws, and two still move the view.") { zoom(it) },
-        Lesson("Select", if (pen) "The pen selects faces, edges and areas of a sketch. A finger selects only faces and areas, so it never catches a line by mistake."
-            else "Tap a face, an edge or an area of a sketch.") { select(it, pen, left) },
-        Lesson("Select several", if (pen) "Hold a finger on the screen to the ${if (left) "right" else "left"} of the pen, and tap with the pen. A second tap takes something away again."
-            else "Hold one finger on the screen and tap with another one. A second tap takes something away again.") { several(it, pen, left) },
-        Lesson("Your commands", (if (!button) "Hold the pen just above the screen and press its button. Your favourite commands appear around it."
-            else "Tap Commands ${if (treeStyle) "in the bar over the part" else "at the bottom"}. Your favourite commands appear in the middle.") + " A sketch has a menu of its own. Choose what is in them in Settings, Input.") { commands(it, button, left, menu) },
-        Lesson("Sketch", "Tap ${Command.Sketch.title}, then a plane. Draw with ${if (pen) "the pen" else "one finger"}, and give exact sizes with ${Command.Dimension.title}. ${Command.Finish.title} brings you back.") { sketch(it, pen, left) },
-        Lesson("Make it solid", "Tap the area between the lines, then ${Command.Extrude.title}. Pull the arrow or enter the distance, and tap OK.") { extrude(it, pen, left) },
-        Lesson("Change it later", "Every step stands in the ${if (treeStyle) "tree at the left" else "timeline at the bottom"}. Tap one and choose Edit: everything after it follows.") { change(it, pen, left) },
-        Lesson("Calibrate the screen", "$CALIBRATE You find this again in Settings, General.", null))
+        Lesson(tr("Turn"), tr("Drag one finger over the screen. The cube in the corner turns with your part: tap one of its sides to look from there.")) { turn(it) },
+        Lesson(tr("Move and zoom"), tr(if (treeStyle) "Drag with two fingers to move, spread or pinch them to zoom. Fit in the bar over the part shows everything again." else "Drag with two fingers to move, spread or pinch them to zoom. Fit at the bottom shows everything again.") +
+            if (pen) "" else " " + tr("In a sketch one finger draws, and two still move the view.")) { zoom(it) },
+        Lesson(tr("Select"), if (pen) tr("The pen selects faces, edges and areas of a sketch. A finger selects only faces and areas, so it never catches a line by mistake.")
+            else tr("Tap a face, an edge or an area of a sketch.")) { select(it, pen, left) },
+        Lesson(tr("Select several"), if (pen) tr(if (left) "Hold a finger on the screen to the right of the pen, and tap with the pen. A second tap takes something away again." else "Hold a finger on the screen to the left of the pen, and tap with the pen. A second tap takes something away again.")
+            else tr("Hold one finger on the screen and tap with another one. A second tap takes something away again.")) { several(it, pen, left) },
+        Lesson(tr("Your commands"), (if (!button) tr("Hold the pen just above the screen and press its button. Your favourite commands appear around it.")
+            else tr(if (treeStyle) "Tap Commands in the bar over the part. Your favourite commands appear in the middle." else "Tap Commands at the bottom. Your favourite commands appear in the middle.")) + " " + tr("A sketch has a menu of its own. Choose what is in them in Settings, Input.")) { commands(it, button, left, menu) },
+        Lesson(tr("Sketch"), tr(if (pen) "Tap {0}, then a plane. Draw with the pen, and give exact sizes with {1}. {2} brings you back." else "Tap {0}, then a plane. Draw with one finger, and give exact sizes with {1}. {2} brings you back.", Command.Sketch.title, Command.Dimension.title, Command.Finish.title)) { sketch(it, pen, left) },
+        Lesson(tr("Make it solid"), tr("Tap the area between the lines, then {0}. Pull the arrow or enter the distance, and tap OK.", Command.Extrude.title)) { extrude(it, pen, left) },
+        Lesson(tr("Change it later"), tr(if (treeStyle) "Every step stands in the tree at the left. Tap one and choose Edit: everything after it follows." else "Every step stands in the timeline at the bottom. Tap one and choose Edit: everything after it follows.")) { change(it, pen, left) },
+        Lesson(tr("Calibrate the screen"), "$CALIBRATE ${tr("You find this again in Settings, General.")}", null))
 }
 
 /** The instructions at the first start. They can be skipped up to the calibration of the screen, which has to be confirmed. */
@@ -102,12 +103,12 @@ fun TutorialWindow(settings: Settings, onClose: () -> Unit) {
     ScaledDialog(::skip, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         Column(Modifier.padding(12.dp).widthIn(max = 520.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label("How TabCAD works", Modifier.weight(1f), 17, bold = true)
-                if (at < all.lastIndex) DialogButton("Skip", ::skip)
+                Label(tr("How TabCAD works"), Modifier.weight(1f), 17, bold = true)
+                if (at < all.lastIndex) DialogButton(tr("Skip"), ::skip)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) { LessonView(all[at], at, settings) }
-            Steps(at, all.size, { at = it }) { if (at == all.lastIndex) DialogButton("Confirm", { settings.measure(glass, settings.pxPerMm(glass)); onClose() }, primary = true) else DialogButton("Next", { ++at }, primary = true) }
-            Label(if (at == all.lastIndex) "Press Confirm when the scale matches. You can change it later in Settings, General." else "You find this again in Settings, Tutorial.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), 12, c.dim)
+            Steps(at, all.size, { at = it }) { if (at == all.lastIndex) DialogButton(tr("Confirm"), { settings.measure(glass, settings.pxPerMm(glass)); onClose() }, primary = true) else DialogButton(tr("Next"), { ++at }, primary = true) }
+            Label(if (at == all.lastIndex) tr("Press Confirm when the scale matches. You can change it later in Settings, General.") else tr("You find this again in Settings, Tutorial."), Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp), 12, c.dim)
         }
     }
 }
@@ -120,21 +121,21 @@ internal fun TutorialPage(settings: Settings) {
     var at by rememberSaveable { mutableIntStateOf(0) }
     Spacer(Modifier.height(10.dp))
     LessonView(all[at], at, settings)
-    Steps(at, all.size, { at = it }) { DialogButton("Next", { ++at }, primary = true, enabled = at < all.lastIndex) }
+    Steps(at, all.size, { at = it }) { DialogButton(tr("Next"), { ++at }, primary = true, enabled = at < all.lastIndex) }
     all.forEachIndexed { i, lesson ->
-        Pressable({ at = i }, Modifier.fillMaxWidth().height(40.dp), lit = i == at, hint = "Tutorial ${lesson.title}") {
+        Pressable({ at = i }, Modifier.fillMaxWidth().height(40.dp), lit = i == at, hint = tr("Tutorial {0}", lesson.title)) {
             Label("${i + 1}   ${lesson.title}", Modifier.align(Alignment.CenterStart).padding(start = 12.dp), 14, if (i == at) c.accent else c.text, bold = i == at)
         }
     }
-    Label("It describes how your pen, hand and menu are set now.", Modifier.padding(top = 8.dp), 12, c.dim, lines = 2)
+    Label(tr("It describes how your pen, hand and menu are set now."), Modifier.padding(top = 8.dp), 12, c.dim, lines = 2)
 }
 
 @Composable
 private fun Steps(at: Int, count: Int, go: (Int) -> Unit, next: @Composable () -> Unit) {
     val c = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        DialogButton("Back", { go(at - 1) }, enabled = at > 0)
-        Row(Modifier.weight(1f).semantics { contentDescription = "Step ${at + 1} of $count" }, Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        DialogButton(tr("Back"), { go(at - 1) }, enabled = at > 0)
+        Row(Modifier.weight(1f).semantics { contentDescription = tr("Step {0} of {1}", at + 1, count) }, Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             for (i in 0 until count) Spacer(Modifier.size(if (i == at) 10.dp else 7.dp).background(if (i == at) c.accent else c.off, CircleShape))
         }
         next()
@@ -290,7 +291,7 @@ private fun Stage.commands(t: Float, button: Boolean, left: Boolean, menu: List<
     val open = ramp(t, 0.35f, 0.42f)
     if (button) {
         val at = Offset(WIDTH / 2, 150f)
-        if (open < 1) { plate(at, 34f, 30f, if (t > 0.27f) c.hover else c.raised, c.line); icon("wheel", at, 22f); words("Commands", at + Offset(52f, 0f)) }
+        if (open < 1) { plate(at, 34f, 30f, if (t > 0.27f) c.hover else c.raised, c.line); icon("wheel", at, 22f); words(tr("Commands"), at + Offset(52f, 0f)) }
         if (t < 0.4f) drawFinger(at + Offset(12f, 24f) * (1 - ramp(t, 0f, 0.2f)), tap(t, 0.27f))
     } else if (t < 0.6f) drawPen(middle, 0f, left, pressed = t > 0.25f && t < 0.5f)
     if (open <= 0) return

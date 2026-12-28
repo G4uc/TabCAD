@@ -33,7 +33,9 @@ import io.github.g4uc.tabcad.kt.Form
 import io.github.g4uc.tabcad.kt.Format
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Native
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -101,7 +103,7 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
         drawPath(Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(d.x, d.y); close() }, color)
     }
     val touch = held ?: middle
-    Box(Modifier.at((touch.x - 30).dp, (touch.y - 30).dp).size(60.dp).semantics { contentDescription = "Pull ${handle.key}" }.pointerInput(Unit) {
+    Box(Modifier.at((touch.x - 30).dp, (touch.y - 30).dp).size(60.dp).semantics { contentDescription = tr("Pull {0}", handle.key) }.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
@@ -131,7 +133,7 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
             }
         }
     })
-    if (held != null) Box(Modifier.at((middle.x + 34).dp, (middle.y - 14).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label("${Format.number(value)} mm", Modifier.padding(8.dp, 5.dp), 13) }
+    if (held != null) Box(Modifier.at((middle.x + 34).dp, (middle.y - 14).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label(Texts.typed("${Format.number(value)} mm"), Modifier.padding(8.dp, 5.dp), 13) }
     LaunchedEffect(handle.color) { MOVES.firstOrNull { it.second == handle.color }?.let { trace("colour of ${handle.key} is ${it.first}") } }
     LaunchedEffect(middle.x.toInt(), middle.y.toInt()) { trace("arrow ${handle.key} ${middle.x} ${middle.y} ${way.x} ${way.y} $value") }
 }

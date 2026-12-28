@@ -81,7 +81,7 @@ internal fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () ->
     Pressable(onClick, Modifier.size(55.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(36.dp), Alignment.Center) { picture() }
-            Label(name, size = 11, color = if (enabled) c.text else c.off)
+            Label(name, size = 11, color = if (enabled) c.text else c.off, fit = true)
         }
     }
 }
@@ -115,7 +115,7 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
                 Glyph("block", c.dim, c.accent, 18.dp)
                 Label(studio.about, Modifier.padding(start = 6.dp), bold = true)
             }
-            Label(if (studio.bodies.isEmpty()) tr("Tap a body to change only that one.") else tr("Tap beside the part to change all of it."), Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp), 11, c.dim)
+            Label(if (studio.bodies.isEmpty()) tr("Tap a body to change only that one.") else tr("Tap beside the part to change all of it."), Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp), 11, c.dim, lines = 2)
             Label(tr("Colour"), Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp))
             for (row in Studio.COLORS.chunked(6) + settings.colors.chunked(6)) Row(Modifier.padding(horizontal = 8.dp)) {
                 for (rgb in row) Pressable({ paint(rgb) }, Modifier.size(39.dp, 38.dp), !studio.part.busy, hint = tr("Colour {0}", "%06x".format(rgb))) {

@@ -151,7 +151,7 @@ fun DialogButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     val filled = primary && enabled
     Box(modifier.widthIn(min = 80.dp).height(36.dp).background(if (filled) c.accent else Color.Transparent, Rounded)) {
         Pressable(onClick, Modifier.matchParentSize(), enabled, idle = if (filled) c.accent else if (enabled) c.raised else c.panel, border = if (filled) c.accent else c.line) {}
-        Label(text, Modifier.align(Alignment.Center).padding(horizontal = 12.dp), color = if (!enabled) c.off else if (primary) c.onAccent else c.text, align = TextAlign.Center)
+        Label(text, Modifier.align(Alignment.Center).padding(horizontal = 12.dp), color = if (!enabled) c.off else if (primary) c.onAccent else c.text, align = TextAlign.Center, fit = true)
     }
 }
 
@@ -261,7 +261,7 @@ fun PictureItem(text: String, enabled: Boolean, glyph: String?, picked: Boolean 
     MenuRow(onClick, enabled, picked, more != null) {
         if (glyph != null) Glyph(glyph, ink, if (!enabled) c.off else if (danger) c.warning else c.accent, 21.dp, Modifier.align(Alignment.CenterStart).padding(start = 13.dp))
         Column(Modifier.align(Alignment.CenterStart).padding(start = if (glyph != null) 44.dp else 14.dp, end = 10.dp)) {
-            Label(text, size = 14, color = ink, bold = picked)
+            Label(text, size = 14, color = ink, bold = picked, fit = true)
             if (more != null) Label(more, Modifier.clearAndSetSemantics {}, 12, if (c.contrast) c.text else c.dim) // the name of the row stays its own
         }
     }

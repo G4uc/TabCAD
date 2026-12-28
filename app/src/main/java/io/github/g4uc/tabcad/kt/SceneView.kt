@@ -200,7 +200,7 @@ class SceneView(context: Context, private val scene: Scene3D, private val settin
         val name = if (tool == 2) "Eraser" else "Pen"
         val tilt = Math.toDegrees(e.getAxisValue(MotionEvent.AXIS_TILT, i).toDouble()).toInt()
         scene.penInfo = if (what == "away" || what == "up") "" else
-            "$name $what  pressure ${(e.getPressure(i) * 100).toInt()}%  tilt $tilt°" + if (button) "  button" else ""
+            tr(name) + (if (what == "hover") "  ${tr("hover")}" else "") + "  ${tr("pressure")} ${(e.getPressure(i) * 100).toInt()}%  ${tr("tilt")} $tilt°" + if (button) "  ${tr("button")}" else ""
         trace("${name.lowercase()} $what button $button")
     }
 }

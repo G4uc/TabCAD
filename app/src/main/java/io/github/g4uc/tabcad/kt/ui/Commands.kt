@@ -281,7 +281,7 @@ fun MarkingMenu(work: Workspace, actions: Actions, width: Float, height: Float) 
             if (command == Command.None) continue
             val enabled = command.enabled(work)
             Pressable({ close(); command.run(work, actions) }, Modifier.at((x + place.first - 48).dp, (y + place.second - 20).dp).size(96.dp, 40.dp), enabled, idle = c.panel, border = c.line) {
-                Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (enabled) c.text else c.off, fit = true)
+                Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (enabled) c.text else c.off, lines = 2, align = TextAlign.Center, fit = true)
             }
         }
     }

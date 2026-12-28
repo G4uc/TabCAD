@@ -395,7 +395,7 @@ private fun MenuEditor(menu: List<Command>, options: List<Command>, onChange: (L
             val (x, y) = MENU_PLACES[i]
             Box(Modifier.offset(x.dp, y.dp)) {
                 Pressable({ choosing = i }, Modifier.size(96.dp, 40.dp), idle = c.raised, border = if (command == Command.None) c.off else c.line, lit = choosing == i) {
-                    Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (command == Command.None) c.off else c.text, fit = true)
+                    Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (command == Command.None) c.off else c.text, lines = 2, align = TextAlign.Center, fit = true)
                 }
                 MenuPopup(choosing == i, { choosing = -1 }) {
                     for (option in options) PictureItem(option.title, true, option.glyph.ifEmpty { null }, option == command) {

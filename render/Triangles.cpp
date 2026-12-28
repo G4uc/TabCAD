@@ -13,6 +13,8 @@
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepMesh_MeshAlgoFactory.hxx>
 #include <BRepMesh_NURBSRangeSplitter.hxx>
+#include <BRepMesh_SphereRangeSplitter.hxx>
+#include <BRepMesh_TorusRangeSplitter.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
@@ -42,6 +44,22 @@ protected:
         return {std::max(1, c.first / 5), std::max(1, c.second / 5)};
     }
 };
+template <class Splitter> class Curved : public IMeshTools_MeshAlgo {
+    class All : public BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo> {
+        using Base = BRepMesh_DelaunayDeflectionControlMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo>;
+    public:
+        All() { this->SetPreProcessSurfaceNodes(Standard_True); }
+    protected:
+        Cells getCellsCount(const Standard_Integer nodes) override { const Cells c = Base::getCellsCount(nodes); return {std::max(1, c.first / 5), std::max(1, c.second / 5)}; }
+    };
+public:
+    void Perform(const IMeshData::IFaceHandle& face, const IMeshTools_Parameters& how, const Message_ProgressRange& range) override {
+        All().Perform(face, how, range);
+        if (!face->IsSet(IMeshData_Failure)) return;
+        face->UnsetStatus(IMeshData_Failure);
+        Free<Splitter>().Perform(face, how, range);
+    }
+};
 class Few : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelaunayBaseMeshAlgo> {
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
@@ -50,6 +68,24 @@ protected:
 class Many : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelabellaBaseMeshAlgo> {
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
+};
+// A round face gets all its points at once instead of one after the other.
+template <class Splitter> class Round : public IMeshTools_MeshAlgo {
+    class All : public BRepMesh_DelaunayNodeInsertionMeshAlgo<Splitter, BRepMesh_DelabellaBaseMeshAlgo> {
+    public:
+        All() { this->SetPreProcessSurfaceNodes(Standard_True); }
+    protected:
+        Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
+    };
+    Handle(IMeshTools_MeshAlgo) m_usual;
+public:
+    explicit Round(const Handle(IMeshTools_MeshAlgo)& usual) : m_usual(usual) {}
+    void Perform(const IMeshData::IFaceHandle& face, const IMeshTools_Parameters& how, const Message_ProgressRange& range) override {
+        All().Perform(face, how, range);
+        if (!face->IsSet(IMeshData_Failure)) return;
+        face->UnsetStatus(IMeshData_Failure);
+        m_usual->Perform(face, how, range);
+    }
 };
 class Flat : public IMeshTools_MeshAlgo {
 public:
@@ -80,8 +116,11 @@ public:
     Handle(IMeshTools_MeshAlgo) GetAlgo(const GeomAbs_SurfaceType type, const IMeshTools_Parameters& how) const override {
         if (type == GeomAbs_Plane) return new Flat;
         if (type == GeomAbs_SurfaceOfExtrusion) return new Wall;
-        if (type == GeomAbs_BSplineSurface) return new Free<BRepMesh_NURBSRangeSplitter>;
-        return BRepMesh_MeshAlgoFactory::GetAlgo(type, how);
+        if (type == GeomAbs_BSplineSurface) return new Curved<BRepMesh_NURBSRangeSplitter>;
+        const Handle(IMeshTools_MeshAlgo) usual = BRepMesh_MeshAlgoFactory::GetAlgo(type, how);
+        if (type == GeomAbs_Torus) return new Round<BRepMesh_TorusRangeSplitter>(usual);
+        if (type == GeomAbs_Sphere) return new Round<BRepMesh_SphereRangeSplitter>(usual);
+        return usual;
     }
 };
 

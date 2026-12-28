@@ -138,7 +138,7 @@ private fun PartsList(work: Workspace, bench: Bench, actions: Actions) {
             Row(Modifier.fillMaxWidth().padding(start = if (inside) 28.dp else 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(r[0], Modifier.width(if (inside) 36.dp else 24.dp), color = c.dim)
                 Column(Modifier.weight(1f)) {
-                    Label(r[1], bold = !inside)
+                    Label(core(r[1]), bold = !inside)
                     Label(Texts.typed("${Format.number(r[3].toDoubleOrNull() ?: 0.0)} mm³") + if (r[4].isEmpty()) "" else ", ${core(r[4])}", size = 11, color = c.dim)
                 }
                 Label(r[2], Modifier.width(40.dp), bold = true, align = TextAlign.End)

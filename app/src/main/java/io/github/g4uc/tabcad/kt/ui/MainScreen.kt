@@ -247,7 +247,7 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
             Box(Modifier.at(8.dp, 30.dp)) {
                 var open by remember { mutableStateOf(false) }
                 Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), Modifier.weight(1f, false).padding(start = 3.dp), if (work.assembling) 13 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, 18.dp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), Modifier.weight(1f, false).padding(start = 3.dp), if (work.assembling) 12 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, if (work.assembling) 14.dp else 18.dp) }
                 }
                 MenuPopup(open, { open = false }, 64.dp) {
                     PictureItem(tr("Design"), true, "extrude", !work.assembling, tr("Sketches and solids")) { open = false; work.assembling = false }

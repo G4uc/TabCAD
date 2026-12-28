@@ -54,7 +54,7 @@ fun Timeline(work: Workspace) {
             Label(part?.message ?: "", Modifier.weight(1f), 12, c.dim)
             val end = Modifier.widthIn(max = 260.dp)
             Label(work.scene.selection, end, 12)
-            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, end, 12, c.dim)
+            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, end, 12, c.dim, lines = 2, fit = true)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
             Label(if (work.sheet != null) tr("Editing Drawing") else if (work.sketch != null) tr("Editing Sketch") else tr("Editing Part"), size = 12)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
@@ -76,7 +76,7 @@ fun Timeline(work: Workspace) {
             Label(part?.message ?: "", Modifier.widthIn(max = if (narrow) 150.dp else 330.dp), if (narrow) 11 else 12, c.dim, lines = if (narrow) 2 else 1, fit = narrow)
             Spacer(Modifier.size(1.dp, 24.dp).background(c.line))
             Label(work.scene.selection, size = 12)
-            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, size = 12, color = c.dim)
+            if (work.scene.penInfo.isNotEmpty()) Label(work.scene.penInfo, size = 12, color = c.dim, lines = 2, fit = true)
         }
     }
 }

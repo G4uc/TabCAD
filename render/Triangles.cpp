@@ -12,6 +12,7 @@
 #include <BRepMesh_FaceDiscret.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepMesh_MeshAlgoFactory.hxx>
+#include <BRepMesh_ModelPostProcessor.hxx>
 #include <BRepMesh_NURBSRangeSplitter.hxx>
 #include <BRepMesh_SphereRangeSplitter.hxx>
 #include <BRepMesh_TorusRangeSplitter.hxx>
@@ -19,9 +20,11 @@
 #include <BRep_Tool.hxx>
 #include <IMeshData_Curve.hxx>
 #include <IMeshData_Edge.hxx>
+#include <IMeshData_Model.hxx>
 #include <IMeshData_Wire.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
 #include <Poly_Triangulation.hxx>
+#include <Poly_TriangulationParameters.hxx>
 #include <TColStd_HArray1OfReal.hxx>
 #include <TopExp.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
@@ -129,6 +132,27 @@ public:
     }
 };
 
+// In the end the kernel measures how far the triangles are from each face. Cuts::keep writes what was asked for in its
+// place, so the kernel gets to see only the edges here.
+class OnlyEdges : public IMeshData_Model {
+    Handle(IMeshData_Model) m_all;
+public:
+    explicit OnlyEdges(const Handle(IMeshData_Model)& all) : IMeshData_Model(all->GetShape()), m_all(all) {}
+    Standard_Real GetMaxSize() const override { return m_all->GetMaxSize(); }
+    Standard_Integer FacesNb() const override { return 0; }
+    const IMeshData::IFaceHandle& AddFace(const TopoDS_Face& f) override { return m_all->AddFace(f); }
+    const IMeshData::IFaceHandle& GetFace(const Standard_Integer i) const override { return m_all->GetFace(i); }
+    Standard_Integer EdgesNb() const override { return m_all->EdgesNb(); }
+    const IMeshData::IEdgeHandle& AddEdge(const TopoDS_Edge& e) override { return m_all->AddEdge(e); }
+    const IMeshData::IEdgeHandle& GetEdge(const Standard_Integer i) const override { return m_all->GetEdge(i); }
+};
+class Finish : public BRepMesh_ModelPostProcessor {
+protected:
+    Standard_Boolean performInternal(const Handle(IMeshData_Model)& model, const IMeshTools_Parameters& how, const Message_ProgressRange& range) override {
+        return !model.IsNull() && BRepMesh_ModelPostProcessor::performInternal(new OnlyEdges(model), how, range);
+    }
+};
+
 // The triangles of the faces that were seen last. A command changes only a few faces, and the others get theirs back.
 struct Line { Handle(Poly_PolygonOnTriangulation) one, two; }; // of an edge on that face; a seam has two
 struct Cut { TopoDS_Face face; double deflection, angle; Handle(Poly_Triangulation) triangles; std::vector<Line> lines; };
@@ -175,6 +199,7 @@ public:
                 forget(at->second);
             }
             t->Deflection(deflection); // what was asked for, so that it is not made again
+            t->Parameters(new Poly_TriangulationParameters(deflection, angle));
             Cut c{TopoDS::Face(face.Located(TopLoc_Location())), deflection, angle, t, {}};
             TopTools_IndexedMapOfShape edges;
             TopExp::MapShapes(face, TopAbs_EDGE, edges);
@@ -213,6 +238,7 @@ void triangulate(const TopoDS_Shape& shape, double deflection, double angle) {
     cuts().lay(faces, deflection, angle);
     Handle(IMeshTools_Context) context = new BRepMesh_Context;
     context->SetFaceDiscret(new BRepMesh_FaceDiscret(new Factory));
+    context->SetPostProcessor(new Finish);
     BRepMesh_IncrementalMesh mesh;
     mesh.SetShape(shape);
     mesh.ChangeParameters().Deflection = deflection;

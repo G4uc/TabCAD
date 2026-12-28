@@ -143,4 +143,7 @@ Linux PC with `cmake`, OpenCASCADE and Mesa.
 
 ## License
 
-GPL-3.0. TabCAD is an independent project, not affiliated with any software company.
+The code is under the [GPL-3.0](LICENSE). The name TabCAD and the icon are not: a changed version needs its own
+name and icon, see [NAME-AND-ICON.md](NAME-AND-ICON.md).
+
+TabCAD is an independent project, not affiliated with any software company.

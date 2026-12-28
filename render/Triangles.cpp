@@ -17,6 +17,9 @@
 #include <BRepMesh_TorusRangeSplitter.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
+#include <IMeshData_Curve.hxx>
+#include <IMeshData_Edge.hxx>
+#include <IMeshData_Wire.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
 #include <Poly_Triangulation.hxx>
 #include <TColStd_HArray1OfReal.hxx>
@@ -64,7 +67,7 @@ class Few : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeS
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
 };
-// With many holes this one is far quicker.
+// With many points this one is far quicker.
 class Many : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelabellaBaseMeshAlgo> {
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
@@ -90,7 +93,9 @@ public:
 class Flat : public IMeshTools_MeshAlgo {
 public:
     void Perform(const IMeshData::IFaceHandle& face, const IMeshTools_Parameters& how, const Message_ProgressRange& range) override {
-        if (face->WiresNb() > 8) {
+        int points = 0;
+        for (int w = 0; w < face->WiresNb(); ++w) for (int e = 0; e < face->GetWire(w)->EdgesNb(); ++e) points += face->GetWire(w)->GetEdge(e)->GetCurve()->ParametersNb();
+        if (points > 60) {
             Many().Perform(face, how, range);
             if (!face->IsSet(IMeshData_Failure)) return;
             face->UnsetStatus(IMeshData_Failure);

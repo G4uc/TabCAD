@@ -134,7 +134,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                         tool in STRAIGHT -> tr("Steps of 45°")
                         else -> tr("Selecting several: {0}", inside(work.scene.selection))
                     }
-                    if (notice.isNotEmpty()) Panel(if (tight) Modifier.align(Alignment.TopStart).padding(start = 200.dp, top = 8.dp).widthIn(max = (maxWidth - 634.dp).coerceAtLeast(150.dp)) // between the browser and the cube
+                    if (notice.isNotEmpty()) Panel(if (tight) Modifier.align(Alignment.TopStart).padding(start = 252.dp, top = 8.dp).widthIn(max = (maxWidth - 686.dp).coerceAtLeast(150.dp)) // between the browser and the cube
                         else Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding, lines = if (tight) 3 else 1)
                     }

@@ -6,15 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +33,7 @@ fun MeasureWindow(work: Workspace, modifier: Modifier) {
     Panel(modifier.width(286.dp)) {
         Heading(tr("MEASURE"))
         val rows = work.measured?.rows.orEmpty()
-        Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
+        Scrolled(380.dp) {
             for ((label, value) in rows) {
                 if (value.isEmpty()) Label(core(label), Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp), 12, c.accent, bold = true)
                 else Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 5.dp), Arrangement.SpaceBetween) {
@@ -45,13 +41,13 @@ fun MeasureWindow(work: Workspace, modifier: Modifier) {
                     Label(core(value), bold = label == "Distance")
                 }
             }
+            val hint = when {
+                rows.isEmpty() -> tr("Tap a face, an edge, a corner or a part of a sketch.")
+                work.scene.selected.size == 1 -> tr("Tap a second item for the distance and the angle between them.")
+                else -> tr("The next tap starts again. Hold a finger on the screen to add up more items.")
+            }
+            Label(hint, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         }
-        val hint = when {
-            rows.isEmpty() -> tr("Tap a face, an edge, a corner or a part of a sketch.")
-            work.scene.selected.size == 1 -> tr("Tap a second item for the distance and the angle between them.")
-            else -> tr("The next tap starts again. Hold a finger on the screen to add up more items.")
-        }
-        Label(hint, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
             DialogButton(tr("Clear"), work.scene::clearSelection, enabled = rows.isNotEmpty())
             DialogButton(tr("Close"), work::closeMeasure, primary = true)

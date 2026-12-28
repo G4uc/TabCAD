@@ -174,7 +174,7 @@ private fun General(settings: Settings, work: Workspace) {
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     Title(tr("ABOUT"))
-    Label(tr("TabCAD, version {0}", version), Modifier.padding(top = 4.dp), 13)
+    Label(tr("TabCAD, version {0}").replace("{0}", version), Modifier.padding(top = 4.dp), 13)
     UpdateRow(version)
 }
 
@@ -185,7 +185,7 @@ private fun UpdateRow(version: String) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var newer by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf(tr("Asks GitHub for the newest version. Only this needs the internet.")) }
+    var text by remember(Texts.language) { mutableStateOf(tr("Asks GitHub for the newest version. Only this needs the internet.")) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         DialogButton(if (busy) tr("Checking…") else tr("Check for Updates"), {
             busy = true
@@ -237,7 +237,7 @@ private fun ThemePage(look: Look, dark: Boolean, onChange: (Look) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Label(tr("Interface scale"), Modifier.weight(1f), 14)
         IconButton("minus", tr("Smaller interface"), { size(now - 5) }, enabled = now > least)
-        Label(if (look.scale > 0) "$now %" else tr("Automatic"), Modifier.width(78.dp), 14, bold = true, align = TextAlign.Center)
+        Label(if (look.scale > 0) "$now %" else tr("Automatic"), Modifier.width(78.dp), 14, bold = true, align = TextAlign.Center, fit = true)
         IconButton("plus", tr("Larger interface"), { size(now + 5) }, enabled = now < most)
         DialogButton(tr("Automatic"), { onChange(look.copy(scale = 0f)) }, enabled = look.scale > 0)
     }
@@ -372,7 +372,7 @@ private fun Switch(name: String, about: String, on: Boolean, onChange: (Boolean)
 internal fun <T> Switcher(name: String, options: List<Pair<T, String>>, now: T, onChange: (T) -> Unit) {
     val c = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(name, Modifier.weight(1f), 14)
+        Label(name, Modifier.weight(1f).padding(end = 6.dp), 14, lines = 2)
         Row(Modifier.background(c.raised, Rounded).border(1.dp, c.line, Rounded)) {
             for ((value, text) in options) {
                 val lit = value == now
@@ -395,7 +395,7 @@ private fun MenuEditor(menu: List<Command>, options: List<Command>, onChange: (L
             val (x, y) = MENU_PLACES[i]
             Box(Modifier.offset(x.dp, y.dp)) {
                 Pressable({ choosing = i }, Modifier.size(96.dp, 40.dp), idle = c.raised, border = if (command == Command.None) c.off else c.line, lit = choosing == i) {
-                    Label(command.title, color = if (command == Command.None) c.off else c.text)
+                    Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (command == Command.None) c.off else c.text, fit = true)
                 }
                 MenuPopup(choosing == i, { choosing = -1 }) {
                     for (option in options) PictureItem(option.title, true, option.glyph.ifEmpty { null }, option == command) {

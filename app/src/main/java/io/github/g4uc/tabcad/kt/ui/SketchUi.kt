@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.g4uc.tabcad.kt.Command
@@ -96,7 +97,7 @@ fun FinishButton(name: String, onClick: () -> Unit, modifier: Modifier) {
     Pressable(onClick, modifier.size(104.dp, 76.dp), idle = c.raised, border = green, hint = name) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph("check", green, green, 32.dp)
-            Label(name.uppercase(), Modifier.padding(top = 4.dp), 11, bold = true)
+            Label(name.uppercase(), Modifier.padding(start = 4.dp, top = 4.dp, end = 4.dp), 11, bold = true, lines = 2, align = TextAlign.Center, fit = true)
         }
     }
 }

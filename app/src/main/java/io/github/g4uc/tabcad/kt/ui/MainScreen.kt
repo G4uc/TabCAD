@@ -56,6 +56,7 @@ import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Part
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Where
@@ -101,6 +102,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
     val pxPerMm = actions.settings.pxPerMm(glass)
     val measured = actions.settings.isMeasured(glass)
     LaunchedEffect(pxPerMm, measured) { work.useGlass(pxPerMm, measured) }
+    LaunchedEffect(Texts.language) { work.useLanguage(Texts.language) }
     val density = Density(LocalContext.current.resources.scaledDensity(), LocalDensity.current.fontScale)
     // The bars have a fixed height, so very large text settings are followed only up to here.
     CompositionLocalProvider(LocalPalette provides palette, LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
@@ -245,7 +247,7 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
             Box(Modifier.at(8.dp, 30.dp)) {
                 var open by remember { mutableStateOf(false) }
                 Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), size = if (work.assembling) 13 else 14, bold = true); Glyph("down", c.dim, c.dim, 18.dp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), Modifier.weight(1f, false).padding(start = 3.dp), if (work.assembling) 13 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, 18.dp) }
                 }
                 MenuPopup(open, { open = false }, 64.dp) {
                     PictureItem(tr("Design"), true, "extrude", !work.assembling, tr("Sketches and solids")) { open = false; work.assembling = false }

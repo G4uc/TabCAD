@@ -70,6 +70,9 @@ object Texts {
         return if (with.isEmpty()) found else fill(b, found, with.map(Any::toString))
     }
 
+    /** For the tests: a text of the app that is shown as it stands in the code */
+    fun missed(text: String) { if (!english && book.words.find(text).let { it != null && it != text }) trace("left in English: $text") }
+
     private fun fill(b: Book, text: String, with: List<String>): String {
         val forms = text.split(" ~ ")
         val one = if (forms.size == 1) text else forms[(with.firstNotNullOfOrNull { it.toDoubleOrNull() } ?: 1.0).let(b.language::form).coerceAtMost(forms.lastIndex)]

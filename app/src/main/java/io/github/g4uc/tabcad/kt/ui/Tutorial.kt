@@ -134,7 +134,7 @@ internal fun TutorialPage(settings: Settings) {
 private fun Steps(at: Int, count: Int, go: (Int) -> Unit, next: @Composable () -> Unit) {
     val c = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        DialogButton(tr("Back"), { go(at - 1) }, enabled = at > 0)
+        DialogButton(tr("Back§step"), { go(at - 1) }, enabled = at > 0)
         Row(Modifier.weight(1f).semantics { contentDescription = tr("Step {0} of {1}", at + 1, count) }, Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             for (i in 0 until count) Spacer(Modifier.size(if (i == at) 10.dp else 7.dp).background(if (i == at) c.accent else c.off, CircleShape))
         }

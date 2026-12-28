@@ -1063,6 +1063,7 @@ How TabCAD works | Ako funguje TabCAD | Jak funguje TabCAD | So funktioniert Tab
 Skip | Preskočiť | Přeskočit | Überspringen | Passer
 Confirm | Potvrdiť | Potvrdit | Bestätigen | Confirmer
 Next | Ďalej | Další | Weiter | Suivant
+Back§step | Späť | Zpět | Zurück | Retour
 Press Confirm when the scale matches. You can change it later in Settings, General. | Keď stupnica sedí, stlačte Potvrdiť. Zmeniť sa dá neskôr v Nastaveniach, Všeobecné. | Když stupnice sedí, stiskněte Potvrdit. Změnit ji lze později v Nastavení, Obecné. | Drücken Sie Bestätigen, wenn die Skala passt. Ändern können Sie es später in Einstellungen, Allgemein. | Touchez Confirmer quand l'échelle correspond. Vous pourrez la changer dans Réglages, Général.
 You find this again in Settings, Tutorial. | Nájdete to aj v Nastaveniach, Návod. | Najdete to i v Nastavení, Návod. | Sie finden das auch in Einstellungen, Anleitung. | Vous le retrouvez dans Réglages, Guide.
 Tutorial {0} | Návod: {0} | Návod: {0} | Anleitung: {0} | Guide : {0}

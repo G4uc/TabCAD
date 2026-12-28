@@ -168,8 +168,8 @@ private fun PickRow(work: Workspace, form: Form, role: Role) {
         else -> Form.ids(picks).let { if (it.size == picks.size) Scene3D.describe(it) else tr("{0} selected, {1} missing", picks.size, picks.size - it.size) }
     }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(treeRole(form.kind, role), Modifier.width(LABEL))
-        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${tr(role.label)}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12) }
+        Label(treeRole(form.kind, role), Modifier.width(LABEL), fit = true)
+        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${tr(role.label)}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12, lines = 2, align = TextAlign.Center, fit = true) }
     }
     if (role.fixed.isNotEmpty()) Row(Modifier.padding(start = 12.dp + LABEL, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp)) {
         for ((id, title) in role.fixed.map { it.first to treePlane(it.first, it.second) }) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${tr(role.label)}: ${tr("{0} axis", title)}" else tr("{0} axis", title)) else tr("{0} plane", title)) { Label(title, bold = true) }
@@ -181,7 +181,7 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
     val c = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(treeNote(treeWord(field, field.label)), Modifier.width(LABEL))
+        Label(treeNote(treeWord(field, field.label)), Modifier.width(LABEL), fit = true)
         Box(Modifier.weight(1f)) {
             val title = options.firstOrNull { it.first == now }?.second?.let { treeWord(field, it) } ?: if (field.key == "pitch") Texts.typed("$now mm") else now
             Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${tr(field.label)}: $title") {
@@ -244,9 +244,9 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
     fun change(d: Double) { if (number != null) onText(Format.number((number + d).coerceAtLeast(low))) }
     Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (field.flips) Pressable({ onText(Form.flipped(text)) }, Modifier.width(LABEL - 4.dp).height(34.dp), hint = tr("Flip {0}", inside(label))) {
-            Label(label, Modifier.align(Alignment.CenterStart).padding(end = if (label.length < 9) 20.dp else 0.dp))
+            Label(label, Modifier.align(Alignment.CenterStart).padding(end = if (label.length < 9) 20.dp else 0.dp), fit = true)
             if (label.length < 9) Glyph("flip", c.dim, c.accent, 18.dp, Modifier.align(Alignment.CenterEnd))
-        } else Label(label, Modifier.width(LABEL - 4.dp))
+        } else Label(label, Modifier.width(LABEL - 4.dp), fit = true)
         IconButton("minus", tr("Smaller {0}", inside(label)), { change(-field.step) }, enabled = number != null, size = 34.dp)
         ValueField(text, onText, tr("{0} value", label), Modifier.weight(1f), field.unit, wrong || result?.isNaN() == true, letters, parameters = parameters, onKeypad = { focus.clearFocus() }, onDone = onDone)
         IconButton("plus", tr("Larger {0}", inside(label)), { change(field.step) }, enabled = number != null, size = 34.dp)
@@ -281,7 +281,7 @@ fun MarkingMenu(work: Workspace, actions: Actions, width: Float, height: Float) 
             if (command == Command.None) continue
             val enabled = command.enabled(work)
             Pressable({ close(); command.run(work, actions) }, Modifier.at((x + place.first - 48).dp, (y + place.second - 20).dp).size(96.dp, 40.dp), enabled, idle = c.panel, border = c.line) {
-                Label(if (treeStyle) command.brief else command.title, color = if (enabled) c.text else c.off)
+                Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (enabled) c.text else c.off, fit = true)
             }
         }
     }

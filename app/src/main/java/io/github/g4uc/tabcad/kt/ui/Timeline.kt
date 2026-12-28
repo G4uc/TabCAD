@@ -181,10 +181,10 @@ private val PLANES = listOf("p:XZ" to "Front Plane", "p:XY" to "Top Plane", "p:Y
 private fun PlaneRow(work: Workspace, id: String, name: String, free: Boolean) {
     val c = LocalPalette.current
     var open by remember { mutableStateOf(false) }
-    Pressable({ if (work.form != null) work.usePlane(id) else open = true }, Modifier.fillMaxWidth().height(30.dp), free, hint = name) {
+    Pressable({ if (work.form != null) work.usePlane(id) else open = true }, Modifier.fillMaxWidth().height(30.dp), free, hint = tr(name)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph("offsetplane", c.dim, c.accent, 18.dp)
-            Label(name, Modifier.weight(1f).padding(horizontal = 6.dp))
+            Label(tr(name), Modifier.weight(1f).padding(horizontal = 6.dp))
         }
         MenuPopup(open, { open = false }) { PictureItem(tr("Sketch"), free, "sketch") { open = false; work.usePlane(id) } }
     }

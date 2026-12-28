@@ -104,7 +104,7 @@ private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, onClick
     Pressable(onClick, Modifier.height(78.dp).widthIn(min = 60.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
         Column(Modifier.padding(horizontal = 4.dp).height(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 32.dp, Modifier.padding(top = 2.dp))
-            Label(title, Modifier.padding(top = 4.dp).widthIn(max = 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center)
+            Label(title, Modifier.padding(top = 4.dp).widthIn(max = if (title.length > 26) 94.dp else 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center, fit = true)
         }
     }
 }
@@ -120,7 +120,7 @@ private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, wi
             Pressable({ t.run(work, actions) }, Modifier.fillMaxWidth().height(26.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 19.dp)
-                    Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off)
+                    Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off, fit = true)
                 }
             }
         }

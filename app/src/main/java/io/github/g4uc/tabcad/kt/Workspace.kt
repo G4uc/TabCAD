@@ -1231,9 +1231,18 @@ class Workspace(private val context: Context, private val settings: Settings) {
             scene.contentChanged()
             scene.openSketch(opened, !settings.penMode)
             sketch?.version = scene.sketch?.version ?: 0
-            part.say(if (step < 0) tr("Draw with the tools above, then {0}", Command.Finish.title) else tr("Editing {0}", part.steps[step].label))
+            guide()
         }
     }
+    private fun guide() { sketch?.run { part.say(if (step < 0) tr("Draw with the tools above, then {0}", Command.Finish.title) else tr("Editing {0}", part.steps[step].label)) } }
+    /** What was said in the language before goes away, and what helps now is said again. */
+    fun useLanguage(new: Language) {
+        if (new == spoken) return
+        spoken = new
+        parts.forEach { it.say("") }
+        guide()
+    }
+    private var spoken = Texts.language
     private fun sketched(changed: Boolean, message: String?) {
         val s = sketch ?: return
         message?.let(s.part::say)

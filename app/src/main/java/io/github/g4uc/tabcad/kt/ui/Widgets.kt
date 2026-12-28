@@ -33,6 +33,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,16 +73,20 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.debug
 import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
 
 val Rounded = RoundedCornerShape(4.dp)
 
+/** With [fit] a text that is too long gets up to a quarter smaller before it is cut off: some languages need more room than English. */
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null) {
-    BasicText(text, modifier, TextStyle(color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontFamily = font, textAlign = align),
-        onTextLayout = if (debug) { l -> if (l.hasVisualOverflow) trace("cut off: $text") } else null, overflow = TextOverflow.Ellipsis, maxLines = lines)
+fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null, fit: Boolean = false) {
+    var part by remember(text, size) { mutableFloatStateOf(1f) }
+    if (debug) remember(text) { Texts.missed(text) }
+    BasicText(text, modifier, TextStyle(color = color, fontSize = (size * part).sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontFamily = font, textAlign = align),
+        onTextLayout = if (fit || debug) { l -> if (l.hasVisualOverflow) { if (fit && part > 0.78f) part -= 0.06f else trace("cut off: $text") } } else null, overflow = TextOverflow.Ellipsis, maxLines = lines)
 }
 
 /** Something to press, with the state colours all controls share. */

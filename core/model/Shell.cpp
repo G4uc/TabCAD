@@ -374,13 +374,24 @@ bool wallsAreRight(const TopoDS_Shape& solid, const TopTools_ListOfShape& open, 
     TopTools_IndexedMapOfShape old, now;
     TopExp::MapShapes(solid, TopAbs_FACE, old);
     TopExp::MapShapes(hollow, TopAbs_FACE, now);
-    TopoDS_Compound closed;
-    BRep_Builder b;
-    b.MakeCompound(closed);
-    for (int i = 1; i <= old.Extent(); ++i) if (!opened.Contains(old(i))) b.Add(closed, old(i));
-    TopoDS_Compound skin;
-    b.MakeCompound(skin);
-    for (int i = 1; i <= old.Extent(); ++i) b.Add(skin, old(i));
+    struct Near { TopoDS_Shape face; Bnd_Box box; bool closed; };
+    std::vector<Near> skin;
+    for (int i = 1; i <= old.Extent(); ++i) {
+        Near n{old(i), {}, !opened.Contains(old(i))};
+        BRepBndLib::Add(n.face, n.box, Standard_False);
+        skin.push_back(std::move(n));
+    }
+    // Is one of the faces nearer than this? Only those are looked at whose boxes are.
+    const auto nearer = [&](const gp_Pnt& p, double d, bool closed) {
+        const TopoDS_Shape at = BRepBuilderAPI_MakeVertex(p).Shape();
+        const gp_Pnt low = p.Translated(gp_Vec(-d, -d, -d)), high = p.Translated(gp_Vec(d, d, d));
+        for (const auto& n : skin) {
+            if ((closed && !n.closed) || n.box.IsOut(Bnd_Box(low, high))) continue;
+            const BRepExtrema_DistShapeShape gap(at, n.face);
+            if (!gap.IsDone() ? closed : gap.Value() < d) return true;
+        }
+        return false;
+    };
     // Where a closed face runs smoothly into an open one, its wall ends with a cut across it.
     struct Lip { TopoDS_Edge edge; TopoDS_Face beside[2]; int stays; };
     std::vector<Lip> lips;
@@ -424,11 +435,9 @@ bool wallsAreRight(const TopoDS_Shape& solid, const TopTools_ListOfShape& open, 
         for (int k = 0; k < 9; ++k) {
             const gp_Pnt2d uv(u0 + (u1 - u0) * (1 + 2 * (k % 3)) / 6, v0 + (v1 - v0) * (1 + 2 * (k / 3)) / 6);
             if (BRepClass_FaceClassifier(f, uv, 1e-7).State() != TopAbs_IN) continue;
-            const TopoDS_Shape p = BRepBuilderAPI_MakeVertex(s.Value(uv.X(), uv.Y())).Shape();
-            const BRepExtrema_DistShapeShape onSkin(p, skin);
-            if (onSkin.IsDone() && onSkin.Value() < 1e-5) continue; // a piece of an old face
-            const BRepExtrema_DistShapeShape far(p, closed);
-            if (!far.IsDone() || (far.Value() < t - 1e-3 * std::max(1., t) && !onLip(p))) return false;
+            const gp_Pnt p = s.Value(uv.X(), uv.Y());
+            if (nearer(p, 1e-5, false)) continue; // a piece of an old face
+            if (const double least = t - 1e-3 * std::max(1., t); least > 0 && nearer(p, least, true) && !onLip(BRepBuilderAPI_MakeVertex(p).Shape())) return false;
         }
     }
     return true;

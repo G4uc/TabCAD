@@ -51,38 +51,40 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
     BackHandler(onBack = work::closeSection)
     Panel(modifier.width(286.dp)) {
         Heading(tr("SECTION ANALYSIS"))
-        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Label(tr("Plane"), Modifier.width(76.dp), fit = true)
-            for (name in listOf("XY", "XZ", "YZ")) Pressable({ work.cutAlong(name) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = section?.plane == name, border = c.line, hint = tr("Cut along {0}", name)) { Label(name) }
-        }
-        if (planes.isNotEmpty()) Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(tr("Own plane"), Modifier.width(82.dp), fit = true)
-            Box(Modifier.weight(1f)) {
-                val own = planes.firstOrNull { it.name == section?.plane }
-                Pressable({ choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, lit = own != null, border = c.line, hint = tr("Cut along a construction plane")) {
-                    Label(own?.name ?: tr("Choose…"), Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
-                    Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
+        Scrolled {
+            Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Label(tr("Plane"), Modifier.width(76.dp), fit = true)
+                for (name in listOf("XY", "XZ", "YZ")) Pressable({ work.cutAlong(name) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = section?.plane == name, border = c.line, hint = tr("Cut along {0}", name)) { Label(name) }
+            }
+            if (planes.isNotEmpty()) Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Label(tr("Own plane"), Modifier.width(82.dp), fit = true)
+                Box(Modifier.weight(1f)) {
+                    val own = planes.firstOrNull { it.name == section?.plane }
+                    Pressable({ choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, lit = own != null, border = c.line, hint = tr("Cut along a construction plane")) {
+                        Label(own?.name ?: tr("Choose…"), Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
+                        Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
+                    }
+                    MenuPopup(choosing, { choosing = false }) { for (p in planes) PictureItem(p.name, true, "plane", p.name == own?.name) { choosing = false; work.cutAlong(p) } }
                 }
-                MenuPopup(choosing, { choosing = false }) { for (p in planes) PictureItem(p.name, true, "plane", p.name == own?.name) { choosing = false; work.cutAlong(p) } }
             }
+            if (section != null) key(section.plane, section.x, section.y, section.z, section.low, section.high) {
+                var text by remember { mutableStateOf(Format.number(section.depth.toDouble())) }
+                LaunchedEffect(section) { // Flip, or a tap on another face
+                    val now = Form.number(text)
+                    if (now != null && abs(now - section.depth) > 0.006) text = Format.number(section.depth.toDouble())
+                }
+                Slider(section.depth, -section.size..section.size, tr("Section position"), { work.scene.faceCut(work.current?.section ?: section) }, 0f) {
+                    text = Format.number(Math.round(it * 10) / 10.0)
+                    cut(section.deep(text.toFloatOrNull() ?: 0f), false)
+                }
+                ValueRow(DEPTH, text, emptyList(), null, Form.number(text) == null, { focus.clearFocus() }) {
+                    text = it
+                    Form.number(it)?.let { value -> cut(section.deep(value.toFloat()), true) }
+                }
+            }
+            Label(tr(if (work.studio == null) "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face or a plane to cut along it." else "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face to cut along it."),
+                Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         }
-        if (section != null) key(section.plane, section.x, section.y, section.z, section.low, section.high) {
-            var text by remember { mutableStateOf(Format.number(section.depth.toDouble())) }
-            LaunchedEffect(section) { // Flip, or a tap on another face
-                val now = Form.number(text)
-                if (now != null && abs(now - section.depth) > 0.006) text = Format.number(section.depth.toDouble())
-            }
-            Slider(section.depth, -section.size..section.size, tr("Section position"), { work.scene.faceCut(work.current?.section ?: section) }, 0f) {
-                text = Format.number(Math.round(it * 10) / 10.0)
-                cut(section.deep(text.toFloatOrNull() ?: 0f), false)
-            }
-            ValueRow(DEPTH, text, emptyList(), null, Form.number(text) == null, { focus.clearFocus() }) {
-                text = it
-                Form.number(it)?.let { value -> cut(section.deep(value.toFloat()), true) }
-            }
-        }
-        Label(tr(if (work.studio == null) "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face or a plane to cut along it." else "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face to cut along it."),
-            Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
             DialogButton(tr("Flip"), { section?.let { cut(it.flipped(), true) } }, enabled = section != null)
             DialogButton(tr("Clear"), { work.cut(null); work.closeSection() })

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -195,6 +196,10 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     val frame = if (LocalDocked.current) Modifier.background(c.panel) else Modifier.shadow(2.dp, Rounded).background(c.panel, Rounded).border(1.dp, c.line, Rounded)
     Column(modifier.then(frame).pointerInput(Unit) {}, content = content)
 }
+
+/** What is in a window between its heading and its buttons: it scrolls when there is not enough room, so the buttons are always seen. */
+@Composable
+fun ColumnScope.Scrolled(most: Dp = Dp.Infinity, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.weight(1f, false).heightIn(max = most).verticalScroll(rememberScrollState()), content = content)
 
 private val MenuShape = RoundedCornerShape(14.dp)
 private val RowShape = RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp) // the stripe of a chosen row stands at the straight side

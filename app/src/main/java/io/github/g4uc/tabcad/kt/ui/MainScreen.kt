@@ -134,7 +134,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     if (notice.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         Label(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding)
                     }
-                    CubeAndCommand(work, actions, pane > 0) // over the others, because its window can be moved
+                    CubeAndCommand(work, actions, pane > 0, maxWidth >= 600.dp && maxHeight < 420.dp) // over the others, because its window can be moved
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }
@@ -312,13 +312,15 @@ fun Group(title: String, tools: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean) {
+private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean, low: Boolean) {
     val settings = actions.settings
     val scene = work.scene
     val place = remember { WindowPlace(settings) }
     val wide = LocalConfiguration.current.screenWidthDp >= 600 // not on a phone
     val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
-    Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (tall) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
+    val tight = low && !docked && (scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null) // a phone on its side: under the cube only a heading would fit
+    val beside = tall || tight
+    Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
         IconButton("home", tr("Home view"), scene::fit, size = 32.dp)
     }
@@ -328,7 +330,7 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
             IconButton("check", if (form != null) tr("Accept") else tr("Accept the sketch"), { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
             if (form != null) IconButton("close", tr("Reject"), { work.closeForm() }, size = 48.dp)
         }
-    } else SideWindow(place, if (tall) 8.dp else 140.dp) { SideContent(work, actions, Modifier) }
+    } else SideWindow(place, if (beside) 8.dp else 140.dp) { SideContent(work, actions, Modifier) }
 }
 
 /** The window that belongs to what is being done */

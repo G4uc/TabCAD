@@ -578,7 +578,7 @@ FEATURES list | Zoznam prvkov | Seznam prvků | Liste der Features | Liste des f
 BODIES list | Zoznam telies | Seznam těles | Liste der Körper | Liste des corps
 PROPERTIES | VLASTNOSTI | VLASTNOSTI | EIGENSCHAFTEN | PROPRIÉTÉS
 {0} tab | Karta {0} | Karta {0} | Register {0} | Onglet {0}
-Reference Geometry | Referenčná geometria | Referenční geometrie | Referenzgeometrie | Géométrie de référence
+Reference Geometry | Referenčná geometria | Referenční geometrie | Referenz­geometrie | Géométrie de référence
 New folder or component | Nový priečinok alebo komponent | Nová složka nebo komponenta | Neuer Ordner oder neue Komponente | Nouveau dossier ou composant
 New Folder | Nový priečinok | Nová složka | Neuer Ordner | Nouveau dossier
 Folder added | Priečinok pridaný | Složka přidána | Ordner hinzugefügt | Dossier ajouté

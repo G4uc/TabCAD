@@ -180,6 +180,12 @@ private const val SELECTING_MS = 1500L // after the last tap, when nobody tells 
  * The open parts, files and automatic backup. Call it from the UI thread; the slow
  * work happens on one background thread, because the geometry kernel wants it so.
  */
+/** Their windows open with an oblique view. */
+private val FROM_SKETCHES = setOf(Kind.Sketch, Kind.Extrude, Kind.Revolve, Kind.Sweep, Kind.Loft)
+
+/** What the large button at the left chooses between */
+enum class Mode { Design, Assemble, Picture, Drawing, Render }
+
 class Workspace(private val context: Context, private val settings: Settings) {
     val scene = Scene3D()
     val parts = mutableStateListOf<Part>()
@@ -217,6 +223,32 @@ class Workspace(private val context: Context, private val settings: Settings) {
     var measuring by mutableStateOf(false); private set
     /** The toolbar is the one for putting parts together. */
     var assembling by mutableStateOf(false)
+    /** What the large button at the left says; a sketch belongs to Design or Assemble. */
+    val mode get() = if (sheet != null) Mode.Drawing else if (picture != null) Mode.Picture else if (studio != null) Mode.Render else if (assembling) Mode.Assemble else Mode.Design
+    fun allows(mode: Mode): Boolean {
+        val part = current ?: return false
+        return when (mode) { Mode.Design, Mode.Assemble -> true; Mode.Picture -> part.canEdit; Mode.Drawing -> part.canEdit && part.hasBody; Mode.Render -> !part.busy && part.hasBody }
+    }
+    /** From any mode straight to another one. An open sketch is finished first, and stays open when that is not possible. */
+    fun go(to: Mode) {
+        if (to == mode || !allows(to)) return
+        scope.launch {
+            val part = current
+            if (!leaveSketch() || current !== part || to == mode || !allows(to)) return@launch
+            closeDrawing()
+            closePicture()
+            closeRender()
+            trace("mode $to")
+            when (to) {
+                Mode.Design, Mode.Assemble -> assembling = to == Mode.Assemble
+                Mode.Picture -> openPicture()
+                Mode.Drawing -> openDrawing()
+                Mode.Render -> openRender()
+            }
+        }
+    }
+    /** The window for 3D printing opens over every mode; a sketch is finished first, because the files hold only bodies that are ready. */
+    fun print() { scope.launch { if (leaveSketch()) exportOpen = true } }
     var bench by mutableStateOf<Bench?>(null); private set
     private var benchJob: Job? = null
     private var benchWanted = false
@@ -499,14 +531,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sheet ?: return
         launch {
             val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, if (it.startsWith("open ")) it else it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
-            if (sheet !== s) return@launch
             error?.let(s.part::say)
             val had = s.part.hasDrawing
             refresh(s.part, after)
-            if (paper == null) { closeDrawing(); return@launch } // its creation was undone, or there is no body
+            if (paper == null) { if (sheet === s) closeDrawing(); return@launch } // its creation was undone, or there is no body
             val before = s.paper
             s.paper = paper
-            if (command != null && (if (before == null) !had else before.text != paper.text)) touch(s.part)
+            if (command != null && (if (before == null) !had else before.text != paper.text)) touch(s.part) // also when the mode or the tab was changed meanwhile
             trace("sheet scale ${paper.scale} picks ${paper.picks} view ${paper.view} dimension ${paper.dimension} dimensions ${paper.held.count { it.dimension }}")
         }
     }
@@ -981,6 +1012,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         scene.watched = next.kind.pulls
         trace("form ${next.kind.id} ${next.step}")
         use(next.active)
+        if (next.kind in FROM_SKETCHES) scene.overview()
     }
     /** Taps in the view go into this field from now on. */
     fun use(role: Role?) {

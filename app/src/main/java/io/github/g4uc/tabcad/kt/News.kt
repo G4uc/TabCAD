@@ -9,6 +9,8 @@ import android.content.Context
 object News {
     private val all get() = listOf(
         "6.1" to listOf(
+            tr("The large button at the left is in every mode, and leads straight to another one without Finish."),
+            tr("Sketch, Extrude and the like turn a straight view to an oblique one, so that you see more."),
             tr("A new drawing of a complicated part is ready several times sooner."),
             tr("The names that you give to bodies, folders and components are not translated any more."),
             tr("Calibration has the button Save, for a scale that is right from the start."),

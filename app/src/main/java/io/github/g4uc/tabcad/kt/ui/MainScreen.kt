@@ -48,11 +48,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Glass
+import io.github.g4uc.tabcad.kt.Mode
 import io.github.g4uc.tabcad.kt.News
 import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
@@ -229,7 +232,6 @@ private fun Tab(part: Part, active: Boolean, onSelect: () -> Unit, onClose: () -
 private val IntrinsicTab = 170.dp
 
 private const val NARROW = 56 // so that all of the ribbon fits on a screen of 1333 dp
-private val OUTPUT = listOf(Command.Picture, Command.Drawing, Command.Render, Command.Print)
 
 @Composable
 private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
@@ -239,41 +241,50 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val studio = work.studio
     val picture = work.picture
     val special = sketching || sheet != null || studio != null || picture != null
-    Box(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
-        Box(Modifier.at(if (special) 12.dp else 130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
+    BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
+        val small = special && maxWidth < 600.dp // on an upright phone the large button would leave no room for the tools beside Finish
+        val left = if (small) 8.dp else 122.dp
+        Box(Modifier.at(130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
             Label(if (sheet != null) tr("DRAWING") else if (picture != null) tr("PICTURE") else if (studio != null) tr("RENDER") else if (sketching) tr("SKETCH") else if (work.assembling) tr("ASSEMBLE") else tr("SOLID"), Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
-        if (sheet != null) {
-            ModeRibbon(ToolTab.Drawing, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton(tr("Finish Drawing"), work::closeDrawing, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-        } else if (picture != null) {
-            ModeRibbon(ToolTab.Picture, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton(tr("Finish Picture"), work::closePicture, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-        } else if (studio != null) {
-            ModeRibbon(ToolTab.Render, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton(tr("Finish Render"), work::closeRender, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-        } else if (sketching) {
-            ModeRibbon(ToolTab.Sketch, work, settings, actions, Modifier.padding(start = 8.dp, top = 30.dp, end = 122.dp))
-            FinishButton(Command.Finish.title, work::finishSketch, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
-        } else {
-            Box(Modifier.at(8.dp, 30.dp)) {
-                var open by remember { mutableStateOf(false) }
-                Pressable({ open = true }, Modifier.size(104.dp, 60.dp), idle = c.raised, border = c.line) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Label(if (work.assembling) tr("ASSEMBLE") else tr("DESIGN"), Modifier.weight(1f, false).padding(start = 3.dp), if (work.assembling) 12 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, if (work.assembling) 14.dp else 18.dp) }
-                }
-                MenuPopup(open, { open = false }, 64.dp) {
-                    PictureItem(tr("Design"), true, "extrude", !work.assembling, tr("Sketches and solids")) { open = false; work.assembling = false }
-                    PictureItem(tr("Assemble"), true, "joint", work.assembling, tr("Parts and joints")) { open = false; work.assembling = true }
-                    MenuLine()
-                    for (t in OUTPUT) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) }
-                }
-            }
-            Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
-            }
+        ModeButton(work, if (small) Modifier.at(8.dp, 1.dp).size(104.dp, 27.dp) else Modifier.at(8.dp, 30.dp).size(104.dp, 60.dp), if (small) 30.dp else 64.dp)
+        if (special) {
+            val tab = if (sheet != null) ToolTab.Drawing else if (picture != null) ToolTab.Picture else if (studio != null) ToolTab.Render else ToolTab.Sketch
+            key(tab) { ModeRibbon(tab, work, settings, actions, Modifier.padding(start = left, top = 30.dp, end = 122.dp)) } // each one begins at its left end
+            val focus = LocalFocusManager.current
+            FinishButton(if (sheet != null) tr("Finish Drawing") else if (picture != null) tr("Finish Picture") else if (studio != null) tr("Finish Render") else Command.Finish.title, {
+                focus.clearFocus() // what is typed in a field counts
+                if (sheet != null) work.closeDrawing() else if (picture != null) work.closePicture() else if (studio != null) work.closeRender() else work.finishSketch()
+            }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+        } else Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
         }
         Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(c.line))
+    }
+}
+
+/** It says the mode and leads straight to every other one. */
+@Composable
+private fun ModeButton(work: Workspace, modifier: Modifier, drop: Dp) {
+    val c = LocalPalette.current
+    val focus = LocalFocusManager.current
+    var open by remember { mutableStateOf(false) }
+    val mode = work.mode
+    val name = when (mode) { Mode.Design -> tr("DESIGN"); Mode.Assemble -> tr("ASSEMBLE"); Mode.Picture -> tr("PICTURE"); Mode.Drawing -> tr("DRAWING"); Mode.Render -> tr("RENDER") }
+    val narrow = mode == Mode.Assemble
+    Box(modifier) {
+        Pressable({ focus.clearFocus(); open = true }, Modifier.fillMaxSize(), idle = c.raised, border = c.line) { // what is typed in a field counts
+            Row(verticalAlignment = Alignment.CenterVertically) { Label(name, Modifier.weight(1f, false).padding(start = 3.dp), if (narrow) 12 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, if (narrow) 14.dp else 18.dp) }
+        }
+        MenuPopup(open, { open = false }, drop) {
+            fun to(next: Mode) { open = false; work.go(next) }
+            PictureItem(tr("Design"), true, "extrude", mode == Mode.Design, tr("Sketches and solids")) { to(Mode.Design) }
+            if (!treeStyle) PictureItem(tr("Assemble"), true, "joint", mode == Mode.Assemble, tr("Parts and joints")) { to(Mode.Assemble) } // the other layout has a tab for it in Design
+            MenuLine()
+            for ((next, t) in listOf(Mode.Picture to Command.Picture, Mode.Drawing to Command.Drawing, Mode.Render to Command.Render)) PictureItem(t.title, next == mode || work.allows(next), t.glyph, mode == next) { to(next) }
+            PictureItem(Command.Print.title, work.allows(Mode.Render), Command.Print.glyph) { open = false; work.print() }
+        }
     }
 }
 

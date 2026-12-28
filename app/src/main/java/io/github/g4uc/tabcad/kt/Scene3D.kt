@@ -15,6 +15,8 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.withSign
+import kotlin.math.abs
 
 /** The open sketch as the toolbar sees it; the numbers come from sketchState() in jni.cpp. */
 class SketchState(private val n: IntArray) {
@@ -206,6 +208,15 @@ class Scene3D {
         redraw()
     }
 
+    private var straight: FloatArray? = null // onto the sketch that was opened last
+    /** Turns a view that looks straight onto something, where neither a height nor the other planes can be seen. One that is oblique already stays as it is. */
+    fun overview() {
+        val e = towardsEye()
+        val s = straight
+        if (e.none { abs(it) > FACING } && (s == null || abs(e[0] * s[0] + e[1] * s[1] + e[2] * s[2]) <= FACING)) return
+        turnTo(yaw + 30, if (abs(pitch) > 60) 30f.withSign(pitch) else if (pitch > 30) pitch - 30 else pitch + 30)
+        trace("view oblique")
+    }
     fun turnTo(toYaw: Float, toPitch: Float) {
         turn?.cancel()
         val fromYaw = yaw
@@ -276,6 +287,7 @@ class Scene3D {
         bodiesInSketch = false
         rubber = 0.0
         perform(Native.viewOpenSketch(handle, sketch, fingerDraws))
+        straight = towardsEye()
     }
     fun closeSketch() {
         project(false)
@@ -368,3 +380,5 @@ class Scene3D {
         }
     }
 }
+
+private const val FACING = 0.966f // within 15 degrees

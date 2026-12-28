@@ -166,7 +166,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
                 }
             }
         }
-        DialogButton(Command.LookAt.title, scene::lookAtSketch, Modifier.padding(10.dp).fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
         }
     }
     key(work.sketch) { // a new editor starts with its own values

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.BrowserItem
 import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import kotlin.math.floor
 
@@ -73,18 +74,18 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
             Pressable({ expanded = !expanded }, Modifier.weight(1f).height(36.dp), hint = null) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(if (expanded) "down" else "right", c.dim, c.dim, 18.dp)
-                    if (!tabs) Label(if (docked) "SOLID BODIES" else "BROWSER", Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
+                    if (!tabs) Label(if (docked) tr("SOLID BODIES") else tr("BROWSER"), Modifier.padding(start = 4.dp), 11, c.dim, bold = true)
                 }
             }
-            if (tabs) for ((name, on) in listOf("FEATURES" to false, "BODIES" to true)) Pressable({ bodies = on; expanded = true }, Modifier.height(36.dp), hint = "$name list") {
+            if (tabs) for ((name, on) in listOf(tr("FEATURES") to false, tr("BODIES") to true)) Pressable({ bodies = on; expanded = true }, Modifier.height(36.dp), hint = tr("{0} list", name)) {
                 Label(name, Modifier.padding(horizontal = 9.dp), 11, if (bodies == on) c.accent else c.dim, bold = true)
                 if (bodies == on) Spacer(Modifier.align(Alignment.BottomCenter).size(40.dp, 2.dp).background(c.accent))
             }
             Box {
-                IconButton("newfolder", "New folder or component", { adding = true }, enabled = free, size = 36.dp)
+                IconButton("newfolder", tr("New folder or component"), { adding = true }, enabled = free, size = 36.dp)
                 MenuPopup(adding, { adding = false }) {
-                    PictureItem("New Component", true, "newcomponent") { adding = false; expanded = true; work.arrange("new component", "Component added") }
-                    PictureItem("New Folder", true, "newfolder") { adding = false; expanded = true; work.arrange("new folder", "Folder added") }
+                    PictureItem(tr("New Component"), true, "newcomponent") { adding = false; expanded = true; work.arrange("new component", tr("Component added")) }
+                    PictureItem(tr("New Folder"), true, "newfolder") { adding = false; expanded = true; work.arrange("new folder", tr("Folder added")) }
                 }
             }
         }
@@ -92,9 +93,9 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         if (tabs && !bodies) { FeatureTree(work, most); return@Panel }
         Entry(0, "file", part?.name ?: "")
-        Entry(1, "grid", "Grid", scene.gridVisible, scene::toggleGrid)
-        Entry(1, "origin", "Origin", scene.originVisible, scene::toggleOrigin)
-        if (part?.isMesh == true) Entry(1, "block", "Mesh1", scene.bodyVisible, scene::toggleBody)
+        Entry(1, "grid", tr("Grid"), scene.gridVisible, scene::toggleGrid)
+        Entry(1, "origin", tr("Origin"), scene.originVisible, scene::toggleOrigin)
+        if (part?.isMesh == true) Entry(1, "block", tr("Mesh1"), scene.bodyVisible, scene::toggleBody)
         val items = part?.browser.orEmpty()
         val shown = ArrayList<BrowserItem>()
         val full = HashSet<String>()
@@ -114,8 +115,8 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
         val drop by rememberUpdatedState({ h: Held ->
             val to = goal(h, now, scroll.value, density)
             held = null
-            if (items.none { it.kind == "folder" || it.kind == "component" }) part?.say("Make a folder first, with the button above")
-            else if (to != null) work.arrange("in ${h.item.id} ${to.ifEmpty { "-" }}", "${h.item.name} moved to ${items.firstOrNull { it.id == to }?.name ?: "the top"}")
+            if (items.none { it.kind == "folder" || it.kind == "component" }) part?.say(tr("Make a folder first, with the button above"))
+            else if (to != null) work.arrange("in ${h.item.id} ${to.ifEmpty { "-" }}", items.firstOrNull { it.id == to }?.name.let { if (it == null) tr("{0} moved to the top", h.item.name) else tr("{0} moved to {1}", h.item.name, it) })
         })
         Box(Modifier.draggedBodies(scroll, { now }, { move(it) }, { drop(it) })) {
             Column(Modifier.heightIn(max = 306.dp).verticalScroll(scroll).border(1.dp, if (target == "") c.accent else Color.Transparent, Rounded)) {
@@ -140,7 +141,7 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
             }
         }
     }
-    renaming?.let { item -> Rename(item, { renaming = null }) { renaming = null; work.arrange("name ${item.id} $it", "Renamed") } }
+    renaming?.let { item -> Rename(item, { renaming = null }) { renaming = null; work.arrange("name ${item.id} $it", tr("Renamed")) } }
 }
 
 private val ROW = 34.dp
@@ -203,8 +204,8 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
     Box(Modifier.background(if (aimed) c.hover else Color.Transparent, Rounded).border(1.dp, if (aimed) c.accent else Color.Transparent, Rounded)) {
         Row(Modifier.fillMaxWidth().height(ROW), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width((2 + item.depth * 16).dp))
-            if (full) Pressable(onFold, Modifier.width(24.dp).height(34.dp), hint = "Fold ${item.name}") { Glyph(if (shut) "right" else "down", c.dim, c.dim, 18.dp) } else Spacer(Modifier.width(24.dp))
-            IconButton(if (item.visible) "eye" else "eyeoff", "Show or hide ${item.name}", { work.showItem(item) }, enabled = free, size = 32.dp)
+            if (full) Pressable(onFold, Modifier.width(24.dp).height(34.dp), hint = tr("Fold {0}", item.name)) { Glyph(if (shut) "right" else "down", c.dim, c.dim, 18.dp) } else Spacer(Modifier.width(24.dp))
+            IconButton(if (item.visible) "eye" else "eyeoff", tr("Show or hide {0}", item.name), { work.showItem(item) }, enabled = free, size = 32.dp)
             Pressable({ // the first tap selects at once, a second one soon after it opens the menu
                 val now = SystemClock.uptimeMillis()
                 if (now - tapped < 400) { tapped = 0; moving = false; open = free } else { tapped = now; work.browse(item) }
@@ -219,19 +220,19 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
         MenuPopup(open, { open = false }) {
             fun act(command: String, done: String) { open = false; work.arrange(command, done) }
             if (moving) {
-                PictureItem("Top of the browser", true, "up") { act("in ${item.id} -", "Moved") }
-                for (g in all) if (g.id != item.id && (g.kind == "component" || g.kind == "folder" && item.kind != "folder")) PictureItem(g.name, true, g.kind) { act("in ${item.id} ${g.id}", "Moved to ${g.name}") }
+                PictureItem(tr("Top of the browser"), true, "up") { act("in ${item.id} -", tr("Moved")) }
+                for (g in all) if (g.id != item.id && (g.kind == "component" || g.kind == "folder" && item.kind != "folder")) PictureItem(g.name, true, g.kind) { act("in ${item.id} ${g.id}", tr("Moved to {0}", g.name)) }
                 return@MenuPopup
             }
-            PictureItem("Rename…", true, "edit") { open = false; onRename() }
-            if (item.kind != "component") PictureItem("Move to…", all.any { it.id != item.id && (it.kind == "component" || it.kind == "folder" && item.kind != "folder") }, "folder") { moving = true }
-            if (item.kind == "plane" || item.kind == "axis" || item.kind == "canvas") PictureItem("Edit…", work.studio == null, "properties") { open = false; work.editStep(item.step) }
+            PictureItem(tr("Rename…"), true, "edit") { open = false; onRename() }
+            if (item.kind != "component") PictureItem(tr("Move to…"), all.any { it.id != item.id && (it.kind == "component" || it.kind == "folder" && item.kind != "folder") }, "folder") { moving = true }
+            if (item.kind == "plane" || item.kind == "axis" || item.kind == "canvas") PictureItem(tr("Edit…"), work.studio == null, "properties") { open = false; work.editStep(item.step) }
             if (item.kind == "svg") {
-                PictureItem("Edit SVG…", work.studio == null, "importsvg") { open = false; work.editStep(item.step) }
-                PictureItem("Turn into Sketch", work.studio == null, "sketch") { open = false; work.loosen(item.step) }
+                PictureItem(tr("Edit SVG…"), work.studio == null, "importsvg") { open = false; work.editStep(item.step) }
+                PictureItem(tr("Turn into Sketch"), work.studio == null, "sketch") { open = false; work.loosen(item.step) }
             }
-            if (item.kind == "sketch") PictureItem("Edit Sketch", work.studio == null, "sketch") { open = false; work.editSketch(item.step) }
-            if (item.kind == "folder" || item.kind == "component") PictureItem("Remove, Keep What Is Inside", true, "close") { act("delete ${item.id}", "${item.name} removed") }
+            if (item.kind == "sketch") PictureItem(tr("Edit Sketch"), work.studio == null, "sketch") { open = false; work.editSketch(item.step) }
+            if (item.kind == "folder" || item.kind == "component") PictureItem(tr("Remove, Keep What Is Inside"), true, "close") { act("delete ${item.id}", tr("{0} removed", item.name)) }
         }
     }
 }
@@ -241,12 +242,12 @@ private fun Rename(item: BrowserItem, onClose: () -> Unit, onName: (String) -> U
     var name by remember { mutableStateOf(item.name) }
     val first = remember { FocusRequester() }
     fun done() { if (name.isNotBlank()) onName(name.trim()) }
-    MessageBox("Rename ${item.name}", onClose) {
+    MessageBox(tr("Rename {0}", item.name), onClose) {
         Column {
-            TextBox(name, { name = it.take(60) }, "New name", Modifier.fillMaxWidth().focusRequester(first), "Name", {}, ::done, letters = true)
+            TextBox(name, { name = it.take(60) }, tr("New name"), Modifier.fillMaxWidth().focusRequester(first), tr("Name"), {}, ::done, letters = true)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
                 DialogButton("OK", ::done, primary = true, enabled = name.isNotBlank())
-                DialogButton("Cancel", onClose)
+                DialogButton(tr("Cancel"), onClose)
             }
         }
         LaunchedEffect(Unit) { first.requestFocus() }
@@ -258,7 +259,7 @@ private fun Entry(depth: Int, glyph: String, name: String, visible: Boolean = tr
     val c = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(if (depth == 0) 10.dp else 26.dp))
-        if (onToggle != null) IconButton(if (visible) "eye" else "eyeoff", "Show or hide $name", onToggle, size = 32.dp)
+        if (onToggle != null) IconButton(if (visible) "eye" else "eyeoff", tr("Show or hide {0}", name), onToggle, size = 32.dp)
         Glyph(glyph, c.dim, c.accent, 17.dp)
         Label(name, Modifier.padding(start = 6.dp, end = 6.dp), bold = depth == 0)
     }

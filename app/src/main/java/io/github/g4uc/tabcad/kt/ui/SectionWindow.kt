@@ -34,6 +34,7 @@ import io.github.g4uc.tabcad.kt.Format
 import io.github.g4uc.tabcad.kt.Section
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.abs
 
 private val DEPTH = Size("depth", "Depth", "0", 1.0, flips = true)
@@ -49,17 +50,17 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
     fun cut(to: Section, turn: Boolean) { work.cut(to); if (turn) work.scene.faceCut(to) }
     BackHandler(onBack = work::closeSection)
     Panel(modifier.width(286.dp)) {
-        Heading("SECTION ANALYSIS")
+        Heading(tr("SECTION ANALYSIS"))
         Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Label("Plane", Modifier.width(76.dp))
-            for (name in listOf("XY", "XZ", "YZ")) Pressable({ work.cutAlong(name) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = section?.plane == name, border = c.line, hint = "Cut along $name") { Label(name) }
+            Label(tr("Plane"), Modifier.width(76.dp))
+            for (name in listOf("XY", "XZ", "YZ")) Pressable({ work.cutAlong(name) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = section?.plane == name, border = c.line, hint = tr("Cut along {0}", name)) { Label(name) }
         }
         if (planes.isNotEmpty()) Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label("Own plane", Modifier.width(82.dp))
+            Label(tr("Own plane"), Modifier.width(82.dp))
             Box(Modifier.weight(1f)) {
                 val own = planes.firstOrNull { it.name == section?.plane }
-                Pressable({ choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, lit = own != null, border = c.line, hint = "Cut along a construction plane") {
-                    Label(own?.name ?: "Choose…", Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
+                Pressable({ choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, lit = own != null, border = c.line, hint = tr("Cut along a construction plane")) {
+                    Label(own?.name ?: tr("Choose…"), Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                     Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
                 }
                 MenuPopup(choosing, { choosing = false }) { for (p in planes) PictureItem(p.name, true, "plane", p.name == own?.name) { choosing = false; work.cutAlong(p) } }
@@ -71,7 +72,7 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
                 val now = Form.number(text)
                 if (now != null && abs(now - section.depth) > 0.006) text = Format.number(section.depth.toDouble())
             }
-            Slider(section.depth, -section.size..section.size, "Section position", { work.scene.faceCut(work.current?.section ?: section) }, 0f) {
+            Slider(section.depth, -section.size..section.size, tr("Section position"), { work.scene.faceCut(work.current?.section ?: section) }, 0f) {
                 text = Format.number(Math.round(it * 10) / 10.0)
                 cut(section.deep(text.toFloatOrNull() ?: 0f), false)
             }
@@ -80,11 +81,11 @@ fun SectionWindow(work: Workspace, modifier: Modifier) {
                 Form.number(it)?.let { value -> cut(section.deep(value.toFloat()), true) }
             }
         }
-        Label("Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face${if (work.studio == null) " or a plane" else ""} to cut along it.",
+        Label(tr(if (work.studio == null) "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face or a plane to cut along it." else "Only for looking, the part is not changed. A minus takes away from the other side. Tap a flat face to cut along it."),
             Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, c.dim, lines = 3)
         Row(Modifier.align(Alignment.End).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-            DialogButton("Flip", { section?.let { cut(it.flipped(), true) } }, enabled = section != null)
-            DialogButton("Clear", { work.cut(null); work.closeSection() })
+            DialogButton(tr("Flip"), { section?.let { cut(it.flipped(), true) } }, enabled = section != null)
+            DialogButton(tr("Clear"), { work.cut(null); work.closeSection() })
             DialogButton("OK", work::closeSection, primary = true)
         }
     }

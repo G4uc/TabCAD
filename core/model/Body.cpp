@@ -4,9 +4,6 @@
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepClass_FaceClassifier.hxx>
 #include <BRepGProp.hxx>
-#include <BRepGProp_Domain.hxx>
-#include <BRepGProp_Face.hxx>
-#include <BRepGProp_Vinert.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <GProp_GProps.hxx>
@@ -17,10 +14,7 @@
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
-#include <OSD_Parallel.hxx>
 #include <algorithm>
-#include <atomic>
-#include <numeric>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -217,33 +211,6 @@ Body without(const Body& body, const std::vector<std::string>& gone) {
     return out;
 }
 
-double volumeOf(const TopoDS_Shape& shape) {
-    GProp_GProps p;
-    if (shape.IsNull()) return 0;
-    std::vector<TopoDS_Face> faces;
-    for (TopExp_Explorer f(shape, TopAbs_FACE); f.More(); f.Next()) faces.push_back(TopoDS::Face(f.Current()));
-    TopTools_IndexedMapOfShape corners;
-    if (faces.size() > 7) TopExp::MapShapes(shape, TopAbs_VERTEX, corners);
-    if (corners.Extent()) { // the same as below, on all cores: what every face adds, seen from one point in the middle
-        gp_XYZ middle(0, 0, 0);
-        for (int i = 1; i <= corners.Extent(); ++i) middle += BRep_Tool::Pnt(TopoDS::Vertex(corners(i))).XYZ() / corners.Extent();
-        std::vector<double> parts(faces.size());
-        std::atomic<bool> bad{false};
-        OSD_Parallel::For(0, int(faces.size()), [&](int i) {
-            const TopoDS_Face& face = faces[size_t(i)];
-            if (face.Orientation() != TopAbs_FORWARD && face.Orientation() != TopAbs_REVERSED) return;
-            if (!TopExp_Explorer(face, TopAbs_WIRE).More()) { bad = true; return; }
-            try {
-                BRepGProp_Face on(face);
-                BRepGProp_Domain borders(face);
-                parts[size_t(i)] = BRepGProp_Vinert(on, borders, gp_Pnt(middle)).Mass();
-            } catch (const Standard_Failure&) { bad = true; }
-        });
-        if (!bad) return std::accumulate(parts.begin(), parts.end(), 0.);
-    }
-    BRepGProp::VolumeProperties(shape, p);
-    return p.Mass();
-}
 TopoDS_Shape onlySolids(const TopoDS_Shape& shape) {
     if (shape.IsNull()) return shape;
     TopTools_IndexedMapOfShape solids;

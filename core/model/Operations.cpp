@@ -16,7 +16,6 @@
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
-#include <BRepCheck_Analyzer.hxx>
 #include <BRepClass3d_SolidClassifier.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
@@ -81,10 +80,9 @@ gp_Pnt centreOf(const TopoDS_Shape& s) {
     BRepGProp::VolumeProperties(s, p);
     return p.CentreOfMass();
 }
-bool valid(const TopoDS_Shape& s) { return BRepCheck_Analyzer(s, Standard_True, Standard_True).IsValid(); } // on all cores
 // `volume` is what was found out about it on the way
 bool sound(const TopoDS_Shape& s, double* volume = nullptr) {
-    if (s.IsNull() || !valid(s)) return false;
+    if (s.IsNull() || !wellFormed(s)) return false;
     const double v = volumeOf(s);
     if (volume) *volume = v;
     return v > 1e-9;
@@ -95,6 +93,12 @@ bool large(const TopTools_ListOfShape& shapes) {
     int faces = 0;
     for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) if (++faces > 60) return true;
     return false;
+}
+
+// The kernel looks again and again whether a solid is inside out. Its volume, which is known, says it too.
+template <class Op> void trust(Op& op, const TopTools_ListOfShape& a, const TopTools_ListOfShape& b) {
+    for (const auto* l : {&a, &b}) for (const auto& s : *l) for (TopExp_Explorer x(s, TopAbs_SOLID); x.More(); x.Next()) if (!(volumeOf(x.Current()) > 0)) return;
+    op.SetCheckInverted(Standard_False);
 }
 
 template <class Op> void follow(Op& op, const Body& from, FaceNames& to) {
@@ -123,7 +127,7 @@ TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& na
         const TopoDS_Shape result = unify.Shape();
         if (result.IsNull() || result.IsSame(shape)) return shape; // there was nothing to join
         if (volume == 0) volume = volumeOf(shape);
-        if (!valid(result) || std::abs(volumeOf(result) - volume) > 1e-6 * std::abs(volume)) return shape;
+        if (!wellFormed(result) || std::abs(volumeOf(result) - volume) > 1e-6 * std::abs(volume)) return shape;
         TopTools_IndexedMapOfShape faces;
         TopExp::MapShapes(shape, TopAbs_FACE, faces);
         std::vector<std::pair<std::string, TopoDS_Shape>> to; // of joined faces the first name in order stays
@@ -137,7 +141,8 @@ TopoDS_Shape merged(const TopoDS_Shape& shape, const Body& before, FaceNames& na
 }
 
 // Solids that keep clear of each other need no boolean operation, which takes most of the time while an arrow is pulled.
-bool apart(const std::vector<Solid>& solids) {
+// `flats`, if there are any, are what the solids were pulled or turned from: those are apart when these are, and that is quicker to see.
+bool apart(const std::vector<Solid>& solids, const std::vector<TopoDS_Face>& flats) {
     constexpr double kClear = 1e-4; // far more than the tolerance of any corner
     std::map<std::string, size_t> walls; // areas side by side have a curve of the sketch in common, which is quickly seen
     for (size_t i = 0; i < solids.size(); ++i) for (TopExp_Explorer f(solids[i].shape, TopAbs_FACE); f.More(); f.Next())
@@ -146,13 +151,13 @@ bool apart(const std::vector<Solid>& solids) {
     for (size_t i = 0; i < solids.size(); ++i) { BRepBndLib::Add(solids[i].shape, boxes[i], Standard_False); boxes[i].Enlarge(kClear); }
     for (size_t i = 0; i < solids.size(); ++i) for (size_t k = i + 1; k < solids.size(); ++k) {
         if (boxes[i].IsOut(boxes[k])) continue;
-        const BRepExtrema_DistShapeShape gap(solids[i].shape, solids[k].shape);
+        const BRepExtrema_DistShapeShape gap(flats.empty() ? solids[i].shape : flats[i], flats.empty() ? solids[k].shape : flats[k]);
         if (!gap.IsDone() || gap.InnerSolution() || gap.Value() < kClear) return false;
     }
     return true;
 }
 
-Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std::string& step, const TopoDS_Shape& loose = {}) {
+Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std::string& step, const TopoDS_Shape& loose = {}, const std::vector<TopoDS_Face>& flats = {}) {
     FaceNames names;
     TopTools_ListOfShape tools;
     Body tool; // all of them, for their names
@@ -162,14 +167,14 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         if (m.shape.IsNull()) return failed("The profile makes no solid.");
         double v = volumeOf(m.shape);
         if (v < 0) { m.shape.Reverse(); v = -v; }
-        if (!(v > 1e-9) || !valid(m.shape)) return failed("The result would touch or cross itself.");
+        if (!(v > 1e-9) || !wellFormed(m.shape)) return failed("The result would touch or cross itself.");
         sum += v;
         most = std::max(most, v);
         tools.Append(m.shape);
     }
     if (in.empty() && (how == Combine::Cut || how == Combine::Intersect)) return failed("There is no body yet. Use Join or New Body.");
     // Several tools become one, which also drops the walls between them.
-    if (tools.Extent() > 1 && apart(made)) {
+    if (tools.Extent() > 1 && apart(made, flats)) {
         FaceNames all;
         TopoDS_Compound each;
         BRep_Builder builder;
@@ -186,6 +191,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         fuse.SetArguments(first);
         fuse.SetTools(rest);
         fuse.SetRunParallel(large(tools));
+        trust(fuse, first, rest);
         fuse.Build();
         double joined = 0;
         if (!fuse.IsDone() || !sound(fuse.Shape(), &joined)) return failed("The profiles cannot be joined.");
@@ -234,6 +240,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         op.SetArguments(on);
         op.SetTools(cutters);
         op.SetRunParallel(large(on) || large(cutters));
+        trust(op, on, cutters);
         op.Build();
         if (!op.IsDone() || op.HasErrors()) return "The shapes cannot be combined.";
         result = onlySolids(op.Shape());
@@ -462,6 +469,7 @@ Outcome revolve(const Body& in, const std::vector<ProfileFace>& profiles, const 
     const double angle = to - from;
     if (std::abs(angle) < 0.01 || std::abs(angle) > 360 + 1e-9) return failed("The angle can be from 0.01 to 360 degrees.");
     const bool full = std::abs(angle) > 360 - 1e-9;
+    bool left = false, right = false; // of the axis
     for (const auto& p : profiles) {
         if (std::abs(gp_Vec(p.up).Dot(axis.Direction())) > 1e-6) return failed("The axis has to lie in the plane of the profile.");
         const gp_Vec side = gp_Vec(p.up).Crossed(axis.Direction());
@@ -476,6 +484,7 @@ Outcome revolve(const Body& in, const std::vector<ProfileFace>& profiles, const 
             }
         }
         if (low < -1e-5 && high > 1e-5) return failed("The profile crosses the axis.");
+        (high > 1e-5 ? right : left) = true;
     }
     return guarded("This profile cannot be revolved.", [&] {
         std::vector<Solid> made;
@@ -489,7 +498,9 @@ Outcome revolve(const Body& in, const std::vector<ProfileFace>& profiles, const 
             nameSides(turn, start, step, s.names);
             made.push_back(std::move(s));
         }
-        return combine(in, std::move(made), how, step);
+        std::vector<TopoDS_Face> flats;
+        if (!(left && right)) for (const auto& p : profiles) flats.push_back(p.face);
+        return combine(in, std::move(made), how, step, {}, flats);
     });
 }
 
@@ -656,6 +667,7 @@ Outcome chamfer(const Body& in, const std::vector<TopoDS_Edge>& edges, double di
     if (!(distance > 0)) return failed("The distance must be greater than zero.");
     const char* sorry = "This size is not possible for the selected edges. Try a smaller one.";
     return guarded(sorry, [&]() -> Outcome {
+        const FlatLines lines(in.shape);
         BRepFilletAPI_MakeChamfer make(in.shape);
         for (const auto& e : edges) make.Add(distance, e);
         make.Build();
@@ -773,7 +785,7 @@ Body threaded(const Body& notch, const ThreadSides& sides, const gp_Ax2& place, 
         ShapeFix_Face right(TopoDS::Face(made));
         right.FixOrientation();
         made = right.Face().Oriented(flat.Orientation());
-        if (!found || !valid(made)) return {};
+        if (!found || !wellFormed(made)) return {};
         changed.push_back({flat, made});
     }
     if (circles != 2 || changed[0].first.IsSame(changed[1].first)) return {};
@@ -1012,6 +1024,8 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
             with.Append(knife);
             op.SetArguments(on);
             op.SetTools(with);
+            op.SetRunParallel(large(on));
+            trust(op, on, {});
             op.Build();
             if (!op.IsDone() || op.HasErrors()) return failed(sorry);
             std::vector<TopoDS_Shape> pieces;
@@ -1025,7 +1039,9 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
                 const TopoDS_Shape own = copy.Shape();
                 if (!sound(own)) return failed(sorry);
                 sum += volumeOf(own);
-                const bool over = gp_Vec(cut.Location(), centreOf(own)).Dot(gp_Vec(plane.Direction())) > 0;
+                double far = 0; // of the corner that is farthest from the plane
+                for (TopExp_Explorer v(own, TopAbs_VERTEX); v.More(); v.Next()) if (const double d = gp_Vec(cut.Location(), BRep_Tool::Pnt(TopoDS::Vertex(v.Current()))).Dot(gp_Vec(plane.Direction())); std::abs(d) > std::abs(far)) far = d;
+                const bool over = (std::abs(far) > 1e-3 ? far : gp_Vec(cut.Location(), centreOf(own)).Dot(gp_Vec(plane.Direction()))) > 0;
                 for (TopExp_Explorer f(p, TopAbs_FACE); f.More(); f.Next()) {
                     const std::string* name = old.find(f.Current());
                     names.set(copy.ModifiedShape(f.Current()), name ? *name : step + (over ? ":over" : ":under"));

@@ -38,6 +38,8 @@ import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.byName
+import io.github.g4uc.tabcad.kt.tr
 
 /** They are large, all others stand in stacks. */
 private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
@@ -59,7 +61,7 @@ fun TreeRibbon(work: Workspace, actions: Actions) {
         }
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         Row(Modifier.fillMaxWidth().height(27.dp).background(c.bar)) {
-            for (t in ToolTab.entries) if (t.tree == true) Pressable({ tab = t }, Modifier.height(27.dp), idle = if (t == tab) c.panel else Color.Transparent, hint = "${t.title} tab") {
+            for (t in ToolTab.entries) if (t.tree == true) Pressable({ tab = t }, Modifier.height(27.dp), idle = if (t == tab) c.panel else Color.Transparent, hint = tr("{0} tab", t.title)) {
                 Label(t.title, Modifier.padding(horizontal = 16.dp), 13, if (t == tab) c.accent else c.text, bold = t == tab)
             }
         }
@@ -77,14 +79,14 @@ private fun TreeSections(tab: ToolTab, work: Workspace, actions: Actions) {
         key(section) {
             if (!first) Bar()
             first = false
-            if (section == ToolGroup.TreeReference && tools.more.isNotEmpty()) ReferenceGeometry(tools.more, work, actions)
+            if (section == ToolGroup.TreeReference && tools.more.isNotEmpty()) ReferenceGeometry(tools.more.byName(), work, actions)
             if (section.small) { if (tools.shown.isNotEmpty()) SmallTools(tools.shown, work, actions) }
             else {
                 val row = ArrayList<List<Command>>()
                 for (t in tools.shown) if (t in LARGE || row.isEmpty() || row.last().size == 3 || row.last()[0] in LARGE) row.add(listOf(t)) else row[row.lastIndex] = row.last() + t
                 for (some in row) if (some[0] in LARGE) BigTool(some[0], work, actions) else Stack(some, work, actions, some.maxOf { it.title.length }.let { if (it > 18) 176.dp else if (it > 16 || Command.Move in some) 148.dp else if (tab == ToolTab.TreeSketch) 112.dp else 128.dp })
             }
-            if (section != ToolGroup.TreeReference) MoreTools(section, tools.more, work, actions, 78)
+            if (section != ToolGroup.TreeReference) MoreTools(section, tools.more.byName(), work, actions, 78)
         }
     }
 }
@@ -102,7 +104,7 @@ private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, onClick
     Pressable(onClick, Modifier.height(78.dp).widthIn(min = 60.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
         Column(Modifier.padding(horizontal = 4.dp).height(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 32.dp, Modifier.padding(top = 2.dp))
-            Label(title, Modifier.padding(top = 4.dp).widthIn(max = 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center)
+            Label(title, Modifier.padding(top = 4.dp).widthIn(max = if (title.length > 26) 94.dp else 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center, fit = true)
         }
     }
 }
@@ -118,7 +120,7 @@ private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, wi
             Pressable({ t.run(work, actions) }, Modifier.fillMaxWidth().height(26.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 19.dp)
-                    Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off)
+                    Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off, fit = true)
                 }
             }
         }
@@ -129,12 +131,12 @@ private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, wi
 private fun ReferenceGeometry(more: List<Command>, work: Workspace, actions: Actions) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Big("offsetplane", "Reference Geometry", more.any { it.enabled(work) }, more.any { it.lit(work) }) { open = true }
+        Big("offsetplane", tr("Reference Geometry"), more.any { it.enabled(work) }, more.any { it.lit(work) }) { open = true }
         MenuPopup(open, { open = false }, 80.dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
     }
 }
 
-private enum class PanePage(val glyph: String, val hint: String) { Features("tree", "FEATURES list"), Properties("properties", "PROPERTIES"), Bodies("block", "BODIES list") }
+private enum class PanePage(val glyph: String, private val usual: String) { Features("tree", "FEATURES list"), Properties("properties", "PROPERTIES"), Bodies("block", "BODIES list"); val hint get() = tr(usual) }
 
 /** The pane at the left. The window of a command comes to the front in it, and the tree again when that is done. */
 @Composable

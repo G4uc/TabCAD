@@ -41,6 +41,9 @@ class Settings(context: Context) {
             treeStyle = value.tree
         }
     init { interfaceScale = look.scale; treeStyle = look.tree }
+    /** The code of a language, or empty for the one of the device */
+    var language by saved(store.getString("language", null).orEmpty()) { putString("language", it); Texts.use(it) }
+    init { Texts.use(language, context) }
     /** Minutes from the first unsaved change until the part is saved to its file, 0 = never. */
     var autosave by saved(store.getInt("autosave", 0)) { putInt("autosave", it) }
     /** Whether the instructions of the first start were seen or skipped */

@@ -104,6 +104,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 - A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
 - Real Size shows a part as large as it is, on a screen that you calibrate with a ruler or a bank card
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
+- English, Slovak, Czech, German and French; the tools are called as in other CAD programs, and the files are the same in every language
 - The size of the interface and the colour of the icon can be chosen; for right- and left-handed people
 
 ## Files
@@ -120,7 +121,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 Ideas and problems are
 welcome in the [issues](https://github.com/G4uc/TabCAD/issues); please add the version,
-which stands at the bottom of the settings.
+which stands at the bottom of the settings. A better word in one of the languages is one line in
+[`texts.txt`](app/src/main/assets/texts.txt).
 
 ## Source
 
@@ -129,12 +131,13 @@ which stands at the bottom of the settings.
 | `core/` | geometry, sketches with their solver, timeline, drawings and files; C++17 without any Android code |
 | `render/` | 3D view, Render mode, picking and pointer input; C++17 and OpenGL ES 3.0 |
 | `app/` | the Android app; Kotlin and Jetpack Compose |
+| `texts/` | checks that no translation is missing; the texts are in `app/src/main/assets/texts.txt` |
 | `scripts/` | builds OpenCASCADE for Android |
 
 The geometry comes from [OpenCASCADE](https://github.com/Open-Cascade-SAS/OCCT) 7.9 (LGPL-2.1 with exception).
 
 To build the APK, run `scripts/build-occt-android.sh` once for each ABI, then
-`gradle :app:assembleRelease` with `TABCAD_OCCT_ROOT` set; the exact steps are in
+`gradle :app:assembleRelease` with `TABCAD_OCCT_ROOT` set (it also needs `python3`); the exact steps are in
 [`.github/workflows/android.yml`](.github/workflows/android.yml). The core and the 3D view also build on a
 Linux PC with `cmake`, OpenCASCADE and Mesa.
 

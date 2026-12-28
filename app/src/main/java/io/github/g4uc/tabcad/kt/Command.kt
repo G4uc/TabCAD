@@ -126,8 +126,10 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     ImageScale("Scale", "measure", Where.Image), ImageRotate("Rotate", "circular", Where.Image), ImageToSketch("To Sketch", "sketch", Where.Image), ImageOnPlane("On Plane", "offsetplane", Where.Image);
 
     val title get() = titleIn(treeStyle)
-    fun titleIn(tree: Boolean) = if (tree) TREE_COMMANDS[this] ?: usual else usual
-    val brief get() = if (treeStyle) TREE_BRIEF[this] ?: title else short
+    fun titleIn(tree: Boolean) = tr(plainIn(tree))
+    /** The same in English */
+    fun plainIn(tree: Boolean) = if (tree) TREE_COMMANDS[this] ?: usual else usual
+    val brief get() = if (treeStyle) TREE_BRIEF[this]?.let { tr(it) } ?: title else tr(short)
 
     /** What it paints with, or null */
     val material get() = if (this in MATERIALS) Material.entries[nr] else null

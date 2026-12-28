@@ -87,7 +87,9 @@ class Scene3D {
     var sketch by mutableStateOf<SketchState?>(null); private set
     /** Changes with everything that is drawn over the view. */
     var drawing by mutableIntStateOf(0); private set
-    var hint by mutableStateOf(""); private set
+    private var hinted by mutableStateOf("")
+    /** What to do next in the open sketch */
+    val hint get() = if (projecting) tr("Tap edges of the body") else treeHint(hinted)
     /** Constraints that fit the selected items. */
     var possible by mutableStateOf(emptySet<Int>()); private set
     var asking by mutableStateOf<Asking?>(null)
@@ -117,11 +119,11 @@ class Scene3D {
 
     val selection: String get() = sketch?.let { s ->
         when {
-            s.selected > 0 -> if (s.selected == 1) "1 item" else "${s.selected} items"
-            s.text != 0 -> "Text"
-            s.items == 0 -> "Empty sketch"
-            s.freedoms == 0 -> if (treeStyle) "Fully Defined" else "Fully constrained"
-            else -> if (treeStyle) "Under Defined" else "Under-constrained: ${s.freedoms}"
+            s.selected > 0 -> if (s.selected == 1) tr("1 item") else tr("{0} items", s.selected)
+            s.text != 0 -> tr("Text")
+            s.items == 0 -> tr("Empty sketch")
+            s.freedoms == 0 -> tr(if (treeStyle) "Fully Defined" else "Fully constrained")
+            else -> if (treeStyle) tr("Under Defined") else tr("Under-constrained: {0}", s.freedoms)
         }
     } ?: describe(selected)
 
@@ -280,7 +282,7 @@ class Scene3D {
         sketchOpen = false
         sketch = null
         asking = null
-        hint = ""
+        hinted = ""
         possible = emptySet()
         perform(Native.viewCloseSketch(handle))
         ++drawing
@@ -307,7 +309,7 @@ class Scene3D {
         if (w.text.isBlank()) return null
         val outline = Letters.outline(w.text, w.font, w.style)
         // Without its font a text keeps its letters, and only its size and place can change.
-        if (outline == null && words()?.let { it.text == w.text && it.font == w.font && it.style == w.style } != true) return "The font ${Letters.name(w.font)} is not on this device. Choose another one, or add it."
+        if (outline == null && words()?.let { it.text == w.text && it.font == w.font && it.style == w.style } != true) return tr("The font {0} is not on this device. Choose another one, or add it.", Letters.name(w.font))
         val error = Native.sketchSetWords(handle, w.text, w.font, w.style, w.centred, w.height, w.angle, outline ?: FloatArray(0))
         updateSketch()
         trace("text ${w.text.length} ${w.font} ${w.style} ${w.height} ${w.angle}: ${error ?: "fine"}")
@@ -324,7 +326,7 @@ class Scene3D {
         if (projecting == on) return
         projecting = on
         if (on) { Native.sketchTool(handle, 0, 0); updateSketch() }
-        hint = if (on) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
+        hinted = Native.sketchHint(handle)
         Native.viewPicking(handle, on)
         redraw() // the bodies come and go
         pickable(if (on) Native.EDGES else Native.ANYTHING, boxes = true)
@@ -333,7 +335,7 @@ class Scene3D {
     private fun updateSketch() {
         if (!sketchOpen) return
         ++drawing
-        hint = if (projecting) "Tap edges of the body" else treeHint(Native.sketchHint(handle))
+        hinted = Native.sketchHint(handle)
         val now = Native.sketchState(handle)
         val before = sketch
         if (before?.same(now) == true) return
@@ -353,7 +355,7 @@ class Scene3D {
     companion object {
         private const val ABOVE = Native.EDGE_BIT or Native.AREA_BIT or Native.CURVE_BIT or Native.POINT_BIT or Native.PLANE_BIT
         fun describe(ids: List<Int>): String {
-            if (ids.isEmpty()) return "Nothing selected"
+            if (ids.isEmpty()) return tr("Nothing selected")
             val kinds = listOf(
                 "edge" to ids.count { it and Native.EDGE_BIT != 0 },
                 "area" to ids.count { it and Native.AREA_BIT != 0 },
@@ -361,8 +363,8 @@ class Scene3D {
                 "point" to ids.count { it and Native.POINT_BIT != 0 },
                 "plane" to ids.count { it and ABOVE == Native.PLANE_BIT },
                 "face" to ids.count { it and ABOVE == 0 })
-            if (ids.size == 1) return kinds.first { it.second == 1 }.first.replaceFirstChar(Char::uppercase) + " ${ids[0] and 0x7FFFF}"
-            return kinds.filter { it.second > 0 }.joinToString(", ") { (name, n) -> if (n == 1) "1 $name" else "$n ${name}s" }
+            if (ids.size == 1) return tr(kinds.first { it.second == 1 }.first.replaceFirstChar(Char::uppercase) + " {0}", ids[0] and 0x7FFFF)
+            return kinds.filter { it.second > 0 }.joinToString(", ") { (name, n) -> if (n == 1) tr("1 $name") else tr("{0} ${name}s", n) }
         }
     }
 }

@@ -56,6 +56,7 @@ import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.Studio
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -108,22 +109,22 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
     val now = studio.paint()
     BackHandler { if (studio.bodies.isNotEmpty()) work.scene.clearSelection() else work.closeRender() }
     Panel(modifier.width(250.dp)) {
-        Heading("RENDER")
+        Heading(tr("RENDER"))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph("block", c.dim, c.accent, 18.dp)
                 Label(studio.about, Modifier.padding(start = 6.dp), bold = true)
             }
-            Label(if (studio.bodies.isEmpty()) "Tap a body to change only that one." else "Tap beside the part to change all of it.", Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp), 11, c.dim)
-            Label("Colour", Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp))
+            Label(if (studio.bodies.isEmpty()) tr("Tap a body to change only that one.") else tr("Tap beside the part to change all of it."), Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp), 11, c.dim)
+            Label(tr("Colour"), Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp))
             for (row in Studio.COLORS.chunked(6) + settings.colors.chunked(6)) Row(Modifier.padding(horizontal = 8.dp)) {
-                for (rgb in row) Pressable({ paint(rgb) }, Modifier.size(39.dp, 38.dp), !studio.part.busy, hint = "Colour %06x".format(rgb)) {
+                for (rgb in row) Pressable({ paint(rgb) }, Modifier.size(39.dp, 38.dp), !studio.part.busy, hint = tr("Colour {0}", "%06x".format(rgb))) {
                     Spacer(Modifier.size(28.dp).background(solid(rgb), CircleShape).border(if (now?.color == rgb) 3.dp else 1.dp, if (now?.color == rgb) c.accent else c.line, CircleShape))
                 }
             }
             Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(6.dp)) {
-                DialogButton("Own colour", { mixing = !mixing }, Modifier.weight(1f), primary = mixing)
-                DialogButton("Usual colour", { now?.let { work.paint(Paint(it.material)) } }, Modifier.weight(1f), enabled = now?.color != null)
+                DialogButton(tr("Own colour"), { mixing = !mixing }, Modifier.weight(1f), primary = mixing)
+                DialogButton(tr("Usual colour"), { now?.let { work.paint(Paint(it.material)) } }, Modifier.weight(1f), enabled = now?.color != null)
             }
             if (mixing) {
                 val all = remember { BringIntoViewRequester() }
@@ -135,11 +136,11 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
                     }
                 }
             }
-            Label("Light from", Modifier.padding(start = 12.dp, top = 6.dp))
-            Slider(studio.light, -180f..180f, "Direction of the light", { work.studioChanged("light ${studio.light.toInt()}") }) { studio.light = Math.round(it).toFloat(); work.showStudio() }
-            Label("Brightness", Modifier.padding(start = 12.dp, top = 2.dp))
-            Slider(studio.bright, 0.4f..1.8f, "Brightness", { work.studioChanged("bright ${Format.number(studio.bright.toDouble())}") }) { studio.bright = Math.round(it * 20) / 20f; work.showStudio() }
-            Toggle("Shadow on the ground", studio.floor) { studio.floor = !studio.floor; work.studioChanged("floor ${if (studio.floor) 1 else 0}") }
+            Label(tr("Light from"), Modifier.padding(start = 12.dp, top = 6.dp))
+            Slider(studio.light, -180f..180f, tr("Direction of the light"), { work.studioChanged("light ${studio.light.toInt()}") }) { studio.light = Math.round(it).toFloat(); work.showStudio() }
+            Label(tr("Brightness"), Modifier.padding(start = 12.dp, top = 2.dp))
+            Slider(studio.bright, 0.4f..1.8f, tr("Brightness"), { work.studioChanged("bright ${Format.number(studio.bright.toDouble())}") }) { studio.bright = Math.round(it * 20) / 20f; work.showStudio() }
+            Toggle(tr("Shadow on the ground"), studio.floor) { studio.floor = !studio.floor; work.studioChanged("floor ${if (studio.floor) 1 else 0}") }
             Spacer(Modifier.height(6.dp))
         }
     }
@@ -156,7 +157,7 @@ internal fun ColorMixer(rgb: Int, enabled: Boolean, onColor: (Int) -> Unit) {
     val change by rememberUpdatedState({ to: FloatArray -> hsv = to; text = "%06X".format(toRgb(to)) })
     val done by rememberUpdatedState({ if (enabled) onColor(toRgb(hsv)) })
     val now by rememberUpdatedState(hsv)
-    Canvas(Modifier.padding(top = 4.dp).fillMaxWidth().height(150.dp).semantics { contentDescription = "Colour wheel" }.pointerInput(Unit) {
+    Canvas(Modifier.padding(top = 4.dp).fillMaxWidth().height(150.dp).semantics { contentDescription = tr("Colour wheel") }.pointerInput(Unit) {
         fun at(p: Offset) {
             val x = p.x - size.width / 2f
             val y = p.y - size.height / 2f
@@ -183,13 +184,13 @@ internal fun ColorMixer(rgb: Int, enabled: Boolean, onColor: (Int) -> Unit) {
         drawCircle(Color.White, 8.dp.toPx(), spot, style = Stroke(2.5.dp.toPx()))
         drawCircle(Color.Black.copy(alpha = 0.6f), 9.5.dp.toPx(), spot, style = Stroke(1.dp.toPx()))
     }
-    Slider(hsv[2], 0f..1f, "Lightness of the colour", { done() }) { change(floatArrayOf(hsv[0], hsv[1], it)) }
+    Slider(hsv[2], 0f..1f, tr("Lightness of the colour"), { done() }) { change(floatArrayOf(hsv[0], hsv[1], it)) }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.size(30.dp).background(solid(toRgb(hsv)), CircleShape).border(1.dp, c.line, CircleShape))
         Label("Hex  #", Modifier.padding(start = 10.dp, end = 4.dp))
         fun read() = text.trim().removePrefix("#").let { if (it.length == 3) it.map { d -> "$d$d" }.joinToString("") else it }.takeIf { it.length == 6 }?.toIntOrNull(16)
         fun enter() { val typed = read(); if (typed == null) text = "%06X".format(toRgb(hsv)) else if (typed != toRgb(hsv) || typed != rgb) { hsv = toHsv(typed); text = "%06X".format(typed); if (enabled) onColor(typed) } }
-        TextBox(text, { t -> text = t.filter { it.isLetterOrDigit() }.take(6) }, "Hex code of the colour", Modifier.weight(1f), "2980B9", { enter() }, { enter(); focus.clearFocus() })
+        TextBox(text, { t -> text = t.filter { it.isLetterOrDigit() }.take(6) }, tr("Hex code of the colour"), Modifier.weight(1f), "2980B9", { enter() }, { enter(); focus.clearFocus() })
     }
 }
 private fun toRgb(hsv: FloatArray) = android.graphics.Color.HSVToColor(hsv) and 0xFFFFFF

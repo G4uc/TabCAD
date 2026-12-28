@@ -37,7 +37,7 @@ object Letters {
         val own = folder?.listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") }.map { it.name }.sortedBy { it.lowercase() }
         fonts = FONTS + own.map { OWN + it to it }
     }
-    fun name(font: String) = fonts.firstOrNull { it.first == font }?.second ?: (font.removePrefix(OWN) + " (missing)")
+    fun name(font: String) = fonts.firstOrNull { it.first == font }?.second ?: tr("{0} (missing)", font.removePrefix(OWN))
     fun isOwn(font: String) = font.startsWith(OWN)
 
     /** Keeps a copy of a font file, see [start]. Returns the font; an [IOException] says why it cannot be used. */

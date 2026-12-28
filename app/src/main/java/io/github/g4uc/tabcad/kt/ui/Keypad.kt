@@ -53,6 +53,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.g4uc.tabcad.kt.Form
+import io.github.g4uc.tabcad.kt.Texts
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 
 /**
@@ -123,7 +125,7 @@ internal fun NumberField(text: String, onText: (String) -> Unit, name: String, m
         }
     }
 }
-private fun shown(text: String) = text.replace('*', '×').replace('/', '÷')
+private fun shown(text: String) = Texts.typed(text).replace('*', '×').replace('/', '÷')
 
 @Composable
 private fun Keypad(text: String, parameters: List<String>, put: (Char) -> Unit, insert: (String) -> Unit, back: () -> Unit, flip: () -> Unit, letters: () -> Unit, done: () -> Unit) {
@@ -151,7 +153,7 @@ private fun Keypad(text: String, parameters: List<String>, put: (Char) -> Unit, 
     }
     @Composable
     fun Key(k: Char, height: Int = 46) {
-        val about = when (k) { '<' -> "Erase"; '~' -> "Change sign"; 'x' -> "Keyboard"; '!' -> "Done"; '+' -> "Plus"; '-' -> "Minus"; '*' -> "Times"; '/' -> "Divided by"; else -> "Key $k" }
+        val about = when (k) { '<' -> tr("Erase"); '~' -> tr("Change sign"); 'x' -> tr("Keyboard"); '!' -> tr("Done"); '+' -> tr("Plus"); '-' -> tr("Minus"); '*' -> tr("Times"); '/' -> tr("Divided by"); else -> tr("Key {0}", k) }
         val sign = k in "+-*/()"
         Pressable({ when (k) { '<' -> back(); '~' -> flip(); 'x' -> letters(); '!' -> done(); else -> put(k) } }, Modifier.size(50.dp, height.dp), idle = if (k == '!') c.accent else if (sign) c.panel else c.raised, border = c.line) {
             val ink = if (k == '!') c.onAccent else if (sign) c.accent else c.text
@@ -177,7 +179,7 @@ private fun Keypad(text: String, parameters: List<String>, put: (Char) -> Unit, 
                     for (column in COLUMNS) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { for (k in column) Key(k, if (k == '!') 97 else 46) }
                 }
                 if (parameters.isNotEmpty()) Row(Modifier.width(325.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
-                    for (p in parameters) Pressable({ insert(p) }, Modifier.height(38.dp), idle = c.hover, border = c.line, hint = "Parameter $p") { Label(p, Modifier.padding(horizontal = 12.dp), 14) }
+                    for (p in parameters) Pressable({ insert(p) }, Modifier.height(38.dp), idle = c.hover, border = c.line, hint = tr("Parameter {0}", p)) { Label(p, Modifier.padding(horizontal = 12.dp), 14) }
                 }
             }
         }

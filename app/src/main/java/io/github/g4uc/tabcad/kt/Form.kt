@@ -16,7 +16,7 @@ class Choice(key: String, label: String, val options: List<Pair<String, String>>
     fun named(values: Map<String, String>): List<Pair<String, String>> {
         if (key != "pitch") return options
         val (usual, fine) = PITCH_OF[values["size"]] ?: return options
-        return listOf("0" to "Standard, ${Format.number(usual)} mm", "fine" to "Fine, ${Format.number(fine)} mm") + options.drop(2)
+        return listOf("0" to tr("Standard, {0} mm", Format.number(usual)), "fine" to tr("Fine, {0} mm", Format.number(fine))) + options.drop(2)
     }
 }
 
@@ -176,7 +176,9 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
         Size("angle", "Angle", "0", 15.0, "°", flips = true),
         Choice("flip", "Side", listOf("0" to "Outwards", "1" to "Inwards"))));
 
-    val title get() = if (treeStyle) TREE_KINDS[this] ?: usual else usual
+    val title get() = tr(plain)
+    /** In English */
+    val plain get() = if (treeStyle) TREE_KINDS[this] ?: usual else usual
     /** Has arrows in the view that change its sizes */
     val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align || this == Joint || this == Canvas || this == Svg
     /** Makes a plane or an axis, or lays a picture there; no body. */
@@ -197,7 +199,7 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     /** A new cut that has not found out yet on which side of its sketch the body is */
     var searches = false
 
-    val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") "Cut-Extrude" else kind.title
+    val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") tr("Cut-Extrude") else kind.title
     val ready get() = kind.roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
 
     fun spec(with: Pair<String, String>? = null, only: Pair<String, String>? = null) = buildString {

@@ -15,7 +15,7 @@ data class Pen(val maker: String, val hovers: Boolean = false, val button: Boole
     /** These send the keys Page Up and Page Down for their buttons. */
     val sendsPageKeys get() = listOf("xiaomi", "redmi", "poco").any { maker.startsWith(it, true) }
     val about get() = (if (isSamsung) "Samsung S Pen" else maker.replaceFirstChar { it.uppercase() }) + ": " +
-        listOf(hovers to "hover", hasButton to "button", eraser to "eraser", pressure to "pressure", tilt to "tilt").filter { it.first }.joinToString { it.second }.ifEmpty { "tip only" }
+        listOf(hovers to tr("hover"), hasButton to tr("button"), eraser to tr("eraser"), pressure to tr("pressure"), tilt to tr("tilt")).filter { it.first }.joinToString { it.second }.ifEmpty { tr("tip only") }
     val text get() = listOf(hovers, button, eraser, pressure, tilt).joinToString("") { if (it) "1" else "0" } + maker
 
     /** What it has shown with this event too; the same object when that is nothing new. */

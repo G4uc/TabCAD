@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Scene3D
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -83,7 +84,7 @@ fun ViewCube(scene: Scene3D, modifier: Modifier = Modifier) {
     val c = LocalPalette.current
     val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
     var near by remember { mutableStateOf<List<Int>?>(null) } // under the pen, the mouse or a pressed finger
-    Canvas(modifier.size(112.dp).semantics { contentDescription = "View cube" }
+    Canvas(modifier.size(112.dp).semantics { contentDescription = tr("View cube") }
         .pointerInput(scene) {
             val half = 31.dp.toPx()
             val area = Size(size.width.toFloat(), size.height.toFloat())
@@ -121,7 +122,7 @@ fun ViewCube(scene: Scene3D, modifier: Modifier = Modifier) {
             val canvas = drawContext.canvas.nativeCanvas
             canvas.save()
             canvas.concat(Matrix().apply { setValues(floatArrayOf(f.u.x / s, -f.v.x / s, f.c.x, f.u.y / s, -f.v.y / s, f.c.y, 0f, 0f, 1f)) })
-            canvas.drawText(f.side.name, 0f, paint.textSize * 0.36f, paint)
+            canvas.drawText(tr(f.side.name), 0f, paint.textSize * 0.36f, paint)
             canvas.restore()
         }
     }

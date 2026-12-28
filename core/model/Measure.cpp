@@ -1,6 +1,8 @@
 #include "Measure.h"
+#include "Body.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
+#include <BRepClass_FaceClassifier.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepTools.hxx>
@@ -144,16 +146,33 @@ void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
     if (kind == GeomAbs_Cone) out.rows.push_back({"Cone angle", text(2 * std::abs(f.Cone().SemiAngle()) * kDegrees, "°")});
 }
 
+// Flat faces that look at each other are as far apart as their planes, as soon as one point of the one is over the other.
+// The kernel would compare every edge with every other one, because all of them are equally near.
+bool facing(const TopoDS_Shape& a, const TopoDS_Shape& b, const Traits& s, const Traits& t, gp_Pnt& p, gp_Pnt& q) {
+    if (!s.plane || !t.plane || endless(a) || endless(b) || !s.plane->Axis().Direction().IsParallel(t.plane->Axis().Direction(), 1e-9)) return false;
+    const auto down = [](const gp_Pln& l, const gp_Pnt& x) { return x.Translated(gp_Vec(l.Axis().Direction()) * -gp_Vec(l.Location(), x).Dot(gp_Vec(l.Axis().Direction()))); };
+    const auto points = [](const TopoDS_Face& f) {
+        std::vector<gp_Pnt> all{middle(f)};
+        for (TopExp_Explorer e(f, TopAbs_EDGE); e.More() && all.size() < 40; e.Next()) if (const auto& edge = TopoDS::Edge(e.Current()); !BRep_Tool::Degenerated(edge)) all.push_back(middle(edge));
+        return all;
+    };
+    const TopoDS_Face &f = TopoDS::Face(a), &g = TopoDS::Face(b);
+    for (const auto& x : points(f)) { p = x; q = down(*t.plane, x); if (p.Distance(q) < 1e-6) return false; if (BRepClass_FaceClassifier(g, q, 1e-7).State() == TopAbs_IN) return true; }
+    for (const auto& x : points(g)) { q = x; p = down(*s.plane, x); if (BRepClass_FaceClassifier(f, p, 1e-7).State() == TopAbs_IN) return true; }
+    return false;
+}
+
 void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
     const Traits s = look(a), t = look(b);
     out.rows.push_back({"Between them", ""});
     const auto foot = [](const gp_Lin& l, const gp_Pnt& p) { return l.Location().Translated(gp_Vec(l.Direction()) * gp_Vec(l.Location(), p).Dot(gp_Vec(l.Direction()))); };
     const auto down = [](const gp_Pln& l, const gp_Pnt& p) { return p.Translated(gp_Vec(l.Axis().Direction()) * -gp_Vec(l.Location(), p).Dot(gp_Vec(l.Axis().Direction()))); };
-    const BRepExtrema_DistShapeShape gap(a, b);
     double distance = -1;
-    if (gap.IsDone() && gap.NbSolution() > 0) {
-        gp_Pnt p = gap.PointOnShape1(1), q = gap.PointOnShape2(1);
-        distance = gap.Value();
+    gp_Pnt p, q, first;
+    if (facing(a, b, s, t, p, q)) distance = p.Distance(q);
+    else if (const BRepExtrema_DistShapeShape gap(a, b); gap.IsDone() && gap.NbSolution() > 0) { p = gap.PointOnShape1(1); q = gap.PointOnShape2(1); distance = gap.Value(); }
+    first = p;
+    if (distance >= 0) {
         if (endless(a) && endless(b) && distance > 1e-6) { // parallel, or lines that pass each other: show it where the part is
             if (s.plane && t.plane) { p = s.plane->Location(); q = down(*t.plane, p); }
             else if (s.plane || t.plane) { const auto &l = s.plane ? t : s; const gp_Pnt on = l.line->Location(); p = on; q = down(s.plane ? *s.plane : *t.plane, on); }
@@ -174,7 +193,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
     };
     const double tiny = 1e-7;
     if (s.plane && t.plane && s.plane->Axis().Direction().IsParallel(t.plane->Axis().Direction(), tiny)) {
-        const gp_Pnt p = gap.IsDone() && gap.NbSolution() ? gap.PointOnShape1(1) : s.plane->Location(), q = down(*t.plane, p);
+        const gp_Pnt p = distance >= 0 ? first : s.plane->Location(), q = down(*t.plane, p);
         other("Between planes", p.Distance(q), p, q);
     }
     if (s.axis && t.axis) {

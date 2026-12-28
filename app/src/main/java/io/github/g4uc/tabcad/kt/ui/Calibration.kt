@@ -33,9 +33,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Glass
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
 
-internal const val CALIBRATE = "Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Real Size can show a part as large as it is."
+internal val CALIBRATE get() = tr("Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Real Size can show a part as large as it is.")
 
 /** A ruler on the glass that the user pulls until it is right */
 @Composable
@@ -51,7 +52,7 @@ internal fun Calibration(settings: Settings) {
             val long = constraints.maxWidth > (Glass.CARD * 1.04f) * glass.pxPerMm // a small screen has room for the short side only
             val card = if (long) Glass.CARD else Glass.CARD_LOW
             val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
-            Spacer(Modifier.fillMaxWidth().height(92.dp).background(c.bar, Rounded).border(1.dp, c.line, Rounded).clipToBounds().semantics { contentDescription = "Scale of the screen" }
+            Spacer(Modifier.fillMaxWidth().height(92.dp).background(c.bar, Rounded).border(1.dp, c.line, Rounded).clipToBounds().semantics { contentDescription = tr("Scale of the screen") }
                 .pointerInput(glass) {
                     detectHorizontalDragGestures(onDragEnd = { pulled?.let(::keep); pulled = null }, onDragCancel = { pulled = null }) { change, by ->
                         change.consume()
@@ -76,14 +77,14 @@ internal fun Calibration(settings: Settings) {
                     drawLine(c.accent, Offset(end, 0f), Offset(end, size.height), 2.dp.toPx())
                     paint.color = c.accent.toArgb()
                     paint.textAlign = Paint.Align.RIGHT
-                    drawContext.canvas.nativeCanvas.drawText(if (long) "long side of a card" else "short side of a card", end - 6.dp.toPx(), 78.dp.toPx(), paint)
+                    drawContext.canvas.nativeCanvas.drawText(if (long) tr("long side of a card") else tr("short side of a card"), end - 6.dp.toPx(), 78.dp.toPx(), paint)
                 })
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Label(if (settings.isMeasured(glass)) "Calibrated" else "Not calibrated yet", Modifier.weight(1f), 12, c.dim)
-            IconButton("minus", "Shorter scale", { keep(now * 0.997f) })
-            IconButton("plus", "Longer scale", { keep(now * 1.003f) })
-            DialogButton("Reset", { keep(null) }, enabled = settings.isMeasured(glass))
+            Label(if (settings.isMeasured(glass)) tr("Calibrated") else tr("Not calibrated yet"), Modifier.weight(1f), 12, c.dim)
+            IconButton("minus", tr("Shorter scale"), { keep(now * 0.997f) })
+            IconButton("plus", tr("Longer scale"), { keep(now * 1.003f) })
+            DialogButton(tr("Reset"), { keep(null) }, enabled = settings.isMeasured(glass))
         }
     }
 }

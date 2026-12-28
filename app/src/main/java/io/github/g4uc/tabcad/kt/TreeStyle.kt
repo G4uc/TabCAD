@@ -38,7 +38,7 @@ fun treeNames(steps: List<StepInfo>): List<String> {
     return steps.map { s ->
         val kind = Kind.of(s.kind) ?: return@map s.label
         if (kind == Kind.Insert) return@map s.label + "<${count.merge("<" + s.label, 1, Int::plus)}>"
-        val name = if (s.cuts && kind in Kind.Extrude..Kind.Loft) "Cut-" + kind.title.removePrefix("Boss-") else kind.title
+        val name = tr(if (s.cuts && kind in Kind.Extrude..Kind.Loft) "Cut-" + kind.plain.removePrefix("Boss-") else kind.plain)
         val number = count.merge(name, 1, Int::plus) // also when it is not shown, so that a new name never changes those of the others
         if (s.named) s.label else name + number
     }
@@ -57,19 +57,20 @@ fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List
     return rows
 }
 /** Extrude is on another tab there. */
-fun treeHint(text: String) = if (treeStyle) text.replace("Tap Extrude to pull", "Open Features to extrude").replace("tap Extrude to pull", "open Features to extrude") else text
+fun treeHint(text: String) = if (treeStyle && Texts.english) text.replace("Tap Extrude to pull", "Open Features to extrude").replace("tap Extrude to pull", "open Features to extrude") else core(text)
 /** The names of its sizes and planes */
-fun treeLabel(field: Field) = if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field in Kind.Rectangular.fields || field in Kind.Circular.fields -> field.label.replace("Quantity", "Instances"); field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> treeWord(field, field.label) }
-fun treePlane(id: String, name: String) = if (!treeStyle) name else when (id) { "p:XY" -> "Top"; "p:XZ" -> "Front"; "p:YZ" -> "Right"; else -> name }
+fun treeLabel(field: Field) = tr(if (!treeStyle) field.label else when { field.label == "Taper Angle" -> "Draft"; field in Kind.Rectangular.fields || field in Kind.Circular.fields -> field.label.replace("Quantity", "Instances"); field !in Kind.Extrude.fields -> field.label; field.key == "distance" -> "Depth"; field.key == "distance2" -> "Depth 2"; else -> wordOf(field, field.label) })
+fun treePlane(id: String, name: String) = if (!treeStyle) name else when (id) { "p:XY" -> tr("Top§plane"); "p:XZ" -> tr("Front§plane"); "p:YZ" -> tr("Right§plane"); else -> name }
 /** What the choices of a command are called there */
-fun treeWord(field: Field, text: String) = if (!treeStyle) text else when (field) {
+fun treeWord(field: Field, text: String) = tr(wordOf(field, text))
+private fun wordOf(field: Field, text: String) = if (!treeStyle) text else when (field) {
     in Kind.Combine.fields -> when (text) { "Join" -> "Add"; "Cut" -> "Subtract"; "Intersect" -> "Common"; else -> text }
     in Kind.Joint.fields, in Kind.AsBuilt.fields -> when (text) { "Rigid" -> "Lock"; "Revolute" -> "Hinge"; "Cylindrical" -> "Concentric"; "Pin-Slot" -> "Slot"; "Planar" -> "Coincident"; else -> text }
     in Kind.Extrude.fields, in Kind.Revolve.fields, in Kind.Sweep.fields, in Kind.Loft.fields -> when (text) { "Extent" -> "End Cond."; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; "Join" -> "Merge Result"; else -> text }
     else -> text
 }
 /** What is selected for a command */
-fun treeRole(kind: Kind, role: Role) = if (!treeStyle) role.label else when (kind to role.key) {
+fun treeRole(kind: Kind, role: Role) = tr(if (!treeStyle) role.label else when (kind to role.key) {
     Kind.Extrude to "profile", Kind.Revolve to "profile" -> "Contours"
     Kind.Revolve to "axis" -> "Axis of Rev."
     Kind.Loft to "profile" -> "Profiles"
@@ -80,11 +81,11 @@ fun treeRole(kind: Kind, role: Role) = if (!treeStyle) role.label else when (kin
     Kind.OffsetPlane to "plane", Kind.Midplane to "plane", Kind.AnglePlane to "axis" -> "Reference 1"
     Kind.Midplane to "plane2", Kind.AnglePlane to "plane" -> "Reference 2"
     else -> role.label
-}
+})
 /** The ways to draw a shape */
-fun treeWay(shape: String, way: String) = if (!treeStyle) way else when ("$shape $way") {
+fun treeWay(shape: String, way: String) = tr(if (!treeStyle) way else when ("$shape $way") {
     "Rectangle 2 Points" -> "Corner"; "Rectangle 3 Points" -> "3 Point"; "Arc Center" -> "Centerpoint"; "Arc 3 Points" -> "3 Point"
     "Polygon To corner" -> "Circumscribed"; "Polygon To side" -> "Inscribed"; else -> way
-}
-/** Joints are mates there. Not for names that somebody gave. */
-fun treeNote(text: String) = if (!treeStyle) text else text.replace("Joint", "Mate").replace("joint", "mate").replace("grounded", "fixed")
+})
+/** Joints are mates there. Not for names that somebody gave. The other languages have sentences of their own for it. */
+fun treeNote(text: String) = if (!treeStyle || !Texts.english) text else text.replace("Joint", "Mate").replace("joint", "mate").replace("grounded", "fixed")

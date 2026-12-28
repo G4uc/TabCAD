@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as Extent
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -45,9 +46,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.g4uc.tabcad.kt.Command
@@ -59,9 +60,13 @@ import io.github.g4uc.tabcad.kt.Scene3D
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.Size
 import io.github.g4uc.tabcad.kt.SketchState
-import io.github.g4uc.tabcad.kt.Words
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.ToolTab
+import io.github.g4uc.tabcad.kt.Words
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.core
+import io.github.g4uc.tabcad.kt.inside
+import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWay
 
@@ -92,7 +97,7 @@ fun FinishButton(name: String, onClick: () -> Unit, modifier: Modifier) {
     Pressable(onClick, modifier.size(104.dp, 76.dp), idle = c.raised, border = green, hint = name) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph("check", green, green, 32.dp)
-            Label(name.uppercase(), Modifier.padding(top = 4.dp), 11, bold = true)
+            Label(name.uppercase(), Modifier.padding(start = 4.dp, top = 4.dp, end = 4.dp), 11, bold = true, lines = 2, align = TextAlign.Center, fit = true)
         }
     }
 }
@@ -113,7 +118,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
     Panel(modifier.width(224.dp)) {
         val command = if (scene.projecting) Command.Project else if (sketch.tool == Command.CONSTRAIN) Command.entries.firstOrNull { it.rule == sketch.rule } else Command.entries.firstOrNull { it.tool == sketch.tool && it != Command.Select }
         val edits = !writing && shape == null && command != null && command != Command.Freehand // works on what is there
-        Heading(if (writing) "TEXT" else shape?.name?.uppercase() ?: command?.title?.uppercase() ?: if (treeStyle) "SKETCH" else "SKETCH PALETTE")
+        Heading(if (writing) tr("TEXT") else shape?.name?.let { tr(it).uppercase() } ?: command?.title?.uppercase() ?: tr(if (treeStyle) "SKETCH" else "SKETCH PALETTE"))
         Column(Modifier.verticalScroll(rememberScrollState())) {
         if (writing) TextOptions(work, actions, sketch.text)
         else if (shape != null) key(sketch.tool, work.sketch) { ShapeOptions(work, shape, sketch) }
@@ -123,15 +128,15 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
             radius = t
             Form.number(t)?.takeIf { it > 0 }?.let { scene.sketchDo(Native.SKETCH_RADIUS, it) }
         }
-        if (edits && sketch.tool != Command.Mirror.tool) DialogButton("Done", { focus.clearFocus(); scene.useTool(Command.Select.tool) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth(), primary = true)
-        if (sketch.tool == Command.Spline.tool) DialogButton("End Spline", { scene.sketchDo(Native.SKETCH_SIZES_DONE) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), enabled = sketch.placed > 1)
-        if (sketch.tool == Command.Line.tool || sketch.tool == Command.Centerline.tool) Toggle("Centerline", sketch.tool == Command.Centerline.tool) {
+        if (edits && sketch.tool != Command.Mirror.tool) DialogButton(tr("Done"), { focus.clearFocus(); scene.useTool(Command.Select.tool) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth(), primary = true)
+        if (sketch.tool == Command.Spline.tool) DialogButton(tr("End Spline"), { scene.sketchDo(Native.SKETCH_SIZES_DONE) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), enabled = sketch.placed > 1)
+        if (sketch.tool == Command.Line.tool || sketch.tool == Command.Centerline.tool) Toggle(tr("Centerline"), sketch.tool == Command.Centerline.tool) {
             scene.useTool(if (sketch.tool == Command.Centerline.tool) Command.Line.tool else Command.Centerline.tool)
         }
-        if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && sketch.centred > 0) Toggle("Centerline", sketch.centred == 2) { scene.useTool(Command.Centerline.tool) } // of the selected lines
-        if (!writing && !edits) Toggle("Construction", sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
-        Toggle("Snap to grid", snaps) { snaps = !snaps; scene.sketchDo(Native.SKETCH_GRID, if (snaps) 1.0 else 0.0) }
-        if (work.current?.hasBody == true) Toggle("Show bodies", scene.bodiesInSketch) { scene.showBodies(!scene.bodiesInSketch) }
+        if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && sketch.centred > 0) Toggle(tr("Centerline"), sketch.centred == 2) { scene.useTool(Command.Centerline.tool) } // of the selected lines
+        if (!writing && !edits) Toggle(tr("Construction"), sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
+        Toggle(tr("Snap to grid"), snaps) { snaps = !snaps; scene.sketchDo(Native.SKETCH_GRID, if (snaps) 1.0 else 0.0) }
+        if (work.current?.hasBody == true) Toggle(tr("Show bodies"), scene.bodiesInSketch) { scene.showBodies(!scene.bodiesInSketch) }
         if (sketch.tool == Command.Polygon.tool) Option(SIDES, sides, { focus.clearFocus() }) { t ->
             sides = t
             Form.number(t)?.takeIf { it in 3.0..64.0 }?.let { scene.sketchDo(Native.SKETCH_SIDES, it) }
@@ -145,19 +150,19 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
             val width = if (pen.erases) pen.rubber else pen.width
             Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
                 for (erases in listOf(false, true)) Pressable({ focus.clearFocus(); pen.erases = erases; setPen() }, Modifier.weight(1f).height(38.dp), lit = pen.erases == erases,
-                    border = if (pen.erases == erases) LocalPalette.current.accent else Color.Transparent, hint = if (erases) "Eraser" else "Pen") {
+                    border = if (pen.erases == erases) LocalPalette.current.accent else Color.Transparent, hint = if (erases) tr("Eraser") else tr("Pen")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Glyph(if (erases) "eraser" else "freehand", LocalPalette.current.text, LocalPalette.current.accent, 20.dp)
-                        Label(if (erases) "Eraser" else "Pen", Modifier.padding(start = 6.dp))
+                        Label(if (erases) tr("Eraser") else tr("Pen"), Modifier.padding(start = 6.dp))
                     }
                 }
             }
-            Toggle("Auto-connect", pen.joins) { pen.joins = !pen.joins; scene.sketchDo(Native.SKETCH_JOIN, if (pen.joins) 1.0 else 0.0) }
-            Label(if (pen.erases) "Eraser width" else "Pen width", Modifier.padding(start = 12.dp, top = 6.dp))
+            Toggle(tr("Auto-connect"), pen.joins) { pen.joins = !pen.joins; scene.sketchDo(Native.SKETCH_JOIN, if (pen.joins) 1.0 else 0.0) }
+            Label(if (pen.erases) tr("Eraser width") else tr("Pen width"), Modifier.padding(start = 12.dp, top = 6.dp))
             Option(PEN, width, { focus.clearFocus() }, if (pen.erases) 0.5 else 0.0, ::choose)
             Row(Modifier.padding(horizontal = 8.dp)) {
-                for (w in if (pen.erases) RUBBERS else PENS) Pressable({ focus.clearFocus(); choose(w) }, Modifier.weight(1f).height(34.dp), lit = Form.number(width) == Form.number(w), hint = if (w == "0") "Thin line" else if (pen.erases) "Eraser $w mm" else "Pen $w mm") {
-                    Label(if (w == "0") "Line" else w, size = 12)
+                for (w in if (pen.erases) RUBBERS else PENS) Pressable({ focus.clearFocus(); choose(w) }, Modifier.weight(1f).height(34.dp), lit = Form.number(width) == Form.number(w), hint = if (w == "0") tr("Thin line") else if (pen.erases) tr("Eraser {0} mm", w) else tr("Pen {0} mm", w)) {
+                    Label(if (w == "0") tr("Line") else Texts.typed(w), size = 12)
                 }
             }
         }
@@ -182,16 +187,16 @@ private fun MirrorOptions(scene: Scene3D, sketch: SketchState) {
     val c = LocalPalette.current
     for (line in listOf(false, true)) {
         val active = sketch.picksAxis == line
-        val text = if (line) if (sketch.axis != 0) "1 line" else "Tap a line" else if (sketch.selected > 0) "${sketch.selected} selected" else "Tap curves"
+        val text = if (line) if (sketch.axis != 0) tr("1 line") else tr("Tap a line") else if (sketch.selected > 0) tr("{0} selected", sketch.selected) else tr("Tap curves")
         Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(if (line) "Mirror Line" else "Objects", Modifier.width(76.dp))
+            Label(if (line) tr("Mirror Line") else tr("Objects"), Modifier.width(76.dp))
             Pressable({ scene.sketchDo(Native.SKETCH_PICK_AXIS, if (line) 1.0 else 0.0) }, Modifier.weight(1f).height(34.dp), idle = if (if (line) sketch.axis == 0 else sketch.selected == 0) c.raised else c.hover,
-                border = if (active) c.accent else c.line, hint = "${if (line) "Mirror Line" else "Objects"}: $text") { Label(text, Modifier.padding(horizontal = 8.dp)) }
+                border = if (active) c.accent else c.line, hint = "${tr(if (line) "Mirror Line" else "Objects")}: $text") { Label(text, Modifier.padding(horizontal = 8.dp)) }
         }
     }
     Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
         DialogButton("OK", { scene.sketchDo(Native.SKETCH_MIRROR) }, primary = true, enabled = sketch.axis != 0 && sketch.selected > 0)
-        DialogButton("Cancel", { scene.useTool(Command.Select.tool) })
+        DialogButton(tr("Cancel"), { scene.useTool(Command.Select.tool) })
     }
 }
 
@@ -226,26 +231,26 @@ private fun ShapeOptions(work: Workspace, shape: Shape, sketch: SketchState) {
     LaunchedEffect(sketch.version) { if (shape.ways.isEmpty() && fields.getOrNull(1) == "Angle") { typed = List(2) { "" }; scene.setSizes("", "") } } // each line has its own length
     if (shape.ways.isNotEmpty()) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
         shape.ways.forEachIndexed { i, (name, glyph) ->
-            Pressable({ focus.clearFocus(); work.ways[sketch.tool] = i }, Modifier.weight(1f).height(52.dp), lit = way == i, hint = "${shape.name} $name", border = if (way == i) c.accent else Color.Transparent) {
+            Pressable({ focus.clearFocus(); work.ways[sketch.tool] = i }, Modifier.weight(1f).height(52.dp), lit = way == i, hint = "${tr(shape.name)} ${treeWay(shape.name, name)}", border = if (way == i) c.accent else Color.Transparent) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Glyph(glyph, c.text, c.accent, 24.dp); Label(treeWay(shape.name, name), size = 11) }
             }
         }
     }
     if (offset) Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)) {
         listOf("One Side", "Both Sides", "Symmetric").forEachIndexed { i, name ->
-            Pressable({ focus.clearFocus(); work.copies = i }, Modifier.weight(1f).height(34.dp), lit = work.copies == i, hint = "Offset $name", border = if (work.copies == i) c.accent else Color.Transparent) { Label(name, size = 11) }
+            Pressable({ focus.clearFocus(); work.copies = i }, Modifier.weight(1f).height(34.dp), lit = work.copies == i, hint = "${tr("Offset")} ${tr(name)}", border = if (work.copies == i) c.accent else Color.Transparent) { Label(tr(name), size = 11) }
         }
     }
     fields.forEachIndexed { i, name ->
         Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(name, Modifier.width(66.dp))
-            ValueField(typed[i], { type(i, it) }, "$name of the shape", Modifier.weight(1f), if (name == "Angle") "°" else "mm", error != null && typed[i].isNotEmpty(), parameters = work.current?.parameters.orEmpty().map { it.name },
+            Label(tr(name), Modifier.width(66.dp))
+            ValueField(typed[i], { type(i, it) }, tr("{0} of the shape", tr(name)), Modifier.weight(1f), if (name == "Angle") "°" else "mm", error != null && typed[i].isNotEmpty(), parameters = work.current?.parameters.orEmpty().map { it.name },
                 onDone = { focus.clearFocus(); scene.sketchDo(Native.SKETCH_SIZES_DONE) })
-            IconButton("close", "Leave the ${name.lowercase()} to the pen", { focus.clearFocus(); type(i, "") }, enabled = typed[i].isNotEmpty(), size = 34.dp)
+            IconButton("close", tr("Leave the {0} to the pen", inside(tr(name))), { focus.clearFocus(); type(i, "") }, enabled = typed[i].isNotEmpty(), size = 34.dp)
         }
     }
-    error?.let { Label(it, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp), 12, c.warning, lines = 3) }
-    if (fields.isNotEmpty()) Label("Empty: as you draw it", Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp), 11, c.dim)
+    error?.let { Label(core(it), Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp), 12, c.warning, lines = 3) }
+    if (fields.isNotEmpty()) Label(tr("Empty: as you draw it"), Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp), 11, c.dim)
     Spacer(Modifier.padding(vertical = 4.dp).height(1.dp).fillMaxWidth().background(c.line))
 }
 
@@ -267,37 +272,37 @@ private fun TextOptions(work: Workspace, actions: Actions, id: Int) {
     }
     LaunchedEffect(id) { if (id == 0) change(work.words) else scene.words()?.let { words = it; work.words = it } }
     LaunchedEffect(work.newFont) { work.newFont?.let { work.newFont = null; change(words.copy(font = it)) } }
-    TextBox(words.text, { change(words.copy(text = it.take(100))) }, "Text of the sketch", Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), "Text", { if (words.text.isBlank()) change(work.words) }, { focus.clearFocus() }, letters = true)
+    TextBox(words.text, { change(words.copy(text = it.take(100))) }, tr("Text of the sketch"), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), tr("Text"), { if (words.text.isBlank()) change(work.words) }, { focus.clearFocus() }, letters = true)
     Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             val name = Letters.name(words.font)
-            Pressable({ focus.clearFocus(); choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = c.line, hint = "Font: $name") {
+            Pressable({ focus.clearFocus(); choosing = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = c.line, hint = tr("Font: {0}", name)) {
                 Label(name, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp), 15, font = previewOf(words.font))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd))
             }
             MenuPopup(choosing, { choosing = false }) {
                 for ((font, title) in Letters.fonts) key(font) {
-                    MenuRow({ choosing = false; change(words.copy(font = font)) }, picked = font == words.font, hint = "Font $title") {
+                    MenuRow({ choosing = false; change(words.copy(font = font)) }, picked = font == words.font, hint = tr("Font {0}", title)) {
                         Label(title, Modifier.align(Alignment.CenterStart).padding(start = 14.dp, end = if (Letters.isOwn(font)) 48.dp else 14.dp), 18, font = previewOf(font))
-                        if (Letters.isOwn(font)) Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { IconButton("close", "Remove the font $title", { Letters.remove(font) }, size = 34.dp) }
+                        if (Letters.isOwn(font)) Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { IconButton("close", tr("Remove the font {0}", title), { Letters.remove(font) }, size = 34.dp) }
                     }
                 }
                 MenuLine()
-                PictureItem("Add Font…", true, "plus") { choosing = false; actions.addFont() }
+                PictureItem(tr("Add Font…"), true, "plus") { choosing = false; actions.addFont() }
             }
         }
-        for ((bit, name) in listOf(Letters.BOLD to "Bold", Letters.ITALIC to "Italic")) {
+        for ((bit, name) in listOf(Letters.BOLD to tr("Bold"), Letters.ITALIC to tr("Italic"))) {
             val on = words.style and bit != 0
-            Pressable({ focus.clearFocus(); change(words.copy(style = words.style xor bit)) }, Modifier.size(34.dp), lit = on, hint = name, border = if (on) c.accent else c.line) { Label(name.take(1), bold = bit == Letters.BOLD) }
+            Pressable({ focus.clearFocus(); change(words.copy(style = words.style xor bit)) }, Modifier.size(34.dp), lit = on, hint = name, border = if (on) c.accent else c.line) { Label(if (bit == Letters.BOLD) "B" else "I", bold = bit == Letters.BOLD) }
         }
     }
     for (high in listOf(true, false)) Row(Modifier.padding(start = 12.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(if (high) "Height" else "Angle", Modifier.width(66.dp))
-        ValueField(if (high) words.height else words.angle, { change(if (high) words.copy(height = it) else words.copy(angle = it)) }, if (high) "Height of the text" else "Angle of the text", Modifier.weight(1f), if (high) "mm" else "°", error != null,
+        Label(if (high) tr("Height") else tr("Angle"), Modifier.width(66.dp))
+        ValueField(if (high) words.height else words.angle, { change(if (high) words.copy(height = it) else words.copy(angle = it)) }, if (high) tr("Height of the text") else tr("Angle of the text"), Modifier.weight(1f), if (high) "mm" else "°", error != null,
             parameters = work.current?.parameters.orEmpty().map { it.name }, onDone = { focus.clearFocus() })
     }
-    error?.let { Label(it, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp), 12, c.warning, lines = 3) }
-    Toggle("Centered on its point", words.centred) { change(words.copy(centred = !words.centred)) }
+    error?.let { Label(core(it), Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp), 12, c.warning, lines = 3) }
+    Toggle(tr("Centered on its point"), words.centred) { change(words.copy(centred = !words.centred)) }
 }
 private val SIDES = Size("sides", "Sides", "6", 1.0, "")
 private val CORNER = Size("radius", "Radius", "5", 1.0)
@@ -309,10 +314,10 @@ private val RUBBERS = listOf("1", "2", "5", "10", "20")
 private fun Option(field: Size, text: String, onDone: () -> Unit, least: Double = field.step, onText: (String) -> Unit) {
     val number = Form.number(text)
     Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(field.label, Modifier.width(52.dp).padding(start = 6.dp))
-        IconButton("minus", "Smaller ${field.label.lowercase()}", { number?.let { onText(Format.number((it - field.step).coerceAtLeast(least))) } }, size = 34.dp)
-        ValueField(text, onText, "${field.label} value", Modifier.weight(1f), field.unit, number == null, onDone = onDone)
-        IconButton("plus", "Larger ${field.label.lowercase()}", { number?.let { onText(Format.number(it + field.step)) } }, size = 34.dp)
+        Label(tr(field.label), Modifier.width(52.dp).padding(start = 6.dp))
+        IconButton("minus", tr("Smaller {0}", inside(tr(field.label))), { number?.let { onText(Format.number((it - field.step).coerceAtLeast(least))) } }, size = 34.dp)
+        ValueField(text, onText, tr("{0} value", tr(field.label)), Modifier.weight(1f), field.unit, number == null, onDone = onDone)
+        IconButton("plus", tr("Larger {0}", inside(tr(field.label))), { number?.let { onText(Format.number(it + field.step)) } }, size = 34.dp)
     }
 }
 @Composable
@@ -342,21 +347,21 @@ fun BoxScope.AskSize(work: Workspace) {
         fun done() { error = work.scene.setDimension(text); if (error == null) focus.clearFocus() }
         BackHandler { close() }
         Panel(Modifier.align(Alignment.TopCenter).padding(top = 48.dp).width(360.dp)) {
-            Heading("DIMENSION")
+            Heading(tr("DIMENSION"))
             Row(Modifier.padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                ValueField(text, { text = it; error = null }, "Dimension value", Modifier.weight(1f), "", error != null, letters, focused = true, parameters = parameters.map { it.name }, onDone = ::done)
+                ValueField(text, { text = it; error = null }, tr("Dimension value"), Modifier.weight(1f), "", error != null, letters, focused = true, parameters = parameters.map { it.name }, onDone = ::done)
                 Box {
-                    IconButton("fx", "Expression", { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 34.dp)
+                    IconButton("fx", tr("Expression"), { if (parameters.isEmpty() || letters) letters = !letters else choosing = true }, lit = letters, size = 34.dp)
                     MenuPopup(choosing, { choosing = false }) {
                         for (p in parameters) PictureItem("${p.name} = ${p.value}", true, "fx") { choosing = false; text = if (Form.number(text) != null) p.name else text + p.name }
                         MenuLine()
-                        PictureItem("Use the keyboard", true, "text") { choosing = false; letters = true }
+                        PictureItem(tr("Use the keyboard"), true, "text") { choosing = false; letters = true }
                     }
                 }
                 DialogButton("OK", ::done, primary = true)
-                IconButton("close", "Close", ::close, size = 34.dp)
+                IconButton("close", tr("Close"), ::close, size = 34.dp)
             }
-            error?.let { Label(it, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), 12, c.warning, lines = 3) }
+            error?.let { Label(core(it), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp), 12, c.warning, lines = 3) }
         }
     }
 }
@@ -405,7 +410,7 @@ fun SketchOverlay(scene: Scene3D) {
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         if (scene.drawing < 0) return@Canvas // reading it draws again after every change
         val m = Native.sketchMarks(scene.handle, texts)
-        val words = texts[0].orEmpty().split('\n')
+        val words = texts[0].orEmpty().split('\n').map(Texts::drawn)
         paint.textSize = 13.sp.toPx()
         paint.color = c.text.toArgb()
         val path = Path().apply { fillType = PathFillType.EvenOdd }

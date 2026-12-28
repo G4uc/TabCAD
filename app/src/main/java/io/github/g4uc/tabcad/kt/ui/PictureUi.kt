@@ -51,7 +51,10 @@ import io.github.g4uc.tabcad.kt.Form
 import io.github.g4uc.tabcad.kt.Format
 import io.github.g4uc.tabcad.kt.Picture
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.Workspace
+import io.github.g4uc.tabcad.kt.inside
+import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -73,7 +76,7 @@ fun BoxScope.PictureView(work: Workspace, picture: Picture, settings: Settings, 
     val retrace by rememberUpdatedState { work.trace(picture) }
     BackHandler { if (picture.measured.isNotEmpty()) picture.measured = emptyList() else if (picture.tool != Picture.Tool.Look) picture.tool = Picture.Tool.Look else work.closePicture() }
 
-    Box(Modifier.fillMaxSize().background(if (c.dark) Color(0xFF20262D) else Color(0xFFB9C1C9)).clipToBounds().onSizeChanged { area = it.toSize() }.semantics { contentDescription = "Picture view" }.pointerInput(picture, penMode) {
+    Box(Modifier.fillMaxSize().background(if (c.dark) Color(0xFF20262D) else Color(0xFFB9C1C9)).clipToBounds().onSizeChanged { area = it.toSize() }.semantics { contentDescription = tr("Picture view") }.pointerInput(picture, penMode) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             down.consume()
@@ -215,27 +218,27 @@ fun BoxScope.PictureView(work: Workspace, picture: Picture, settings: Settings, 
         Panel(Modifier.align(Alignment.Center)) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Glyph("picture", c.dim, c.accent, 48.dp)
-                Label("Open a PNG, a photo or another picture.", Modifier.padding(top = 8.dp), 14)
-                Label("Prepare it here, then use its outlines in a sketch or lay it on a plane.", Modifier.padding(top = 4.dp, bottom = 14.dp), 12, c.dim, lines = 2)
-                DialogButton("Open Picture…", actions::pickPicture, primary = true)
+                Label(tr("Open a PNG, a photo or another picture."), Modifier.padding(top = 8.dp), 14)
+                Label(tr("Prepare it here, then use its outlines in a sketch or lay it on a plane."), Modifier.padding(top = 4.dp, bottom = 14.dp), 12, c.dim, lines = 2)
+                DialogButton(tr("Open Picture…"), actions::pickPicture, primary = true)
             }
         }
         return
     }
     val hint = when (picture.tool) {
         Picture.Tool.Look -> ""
-        Picture.Tool.Crop -> "Draw a rectangle around what you need, or pull its sides"
-        Picture.Tool.Erase -> "Wipe away what does not belong there"
-        Picture.Tool.Draw -> "Draw what is missing"
-        Picture.Tool.Measure -> if (picture.measured.size < 2) "Tap two points whose distance you know" else "Enter their real distance at the right"
+        Picture.Tool.Crop -> tr("Draw a rectangle around what you need, or pull its sides")
+        Picture.Tool.Erase -> tr("Wipe away what does not belong there")
+        Picture.Tool.Draw -> tr("Draw what is missing")
+        Picture.Tool.Measure -> if (picture.measured.size < 2) tr("Tap two points whose distance you know") else tr("Enter their real distance at the right")
     }
     if (hint.isNotEmpty()) Panel(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) { Label(hint, Modifier.padding(12.dp, 8.dp)) }
     SideWindow(place, 8.dp) { PicturePanel(work, picture, Modifier.aboveKeyboard()) }
     Panel(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            IconButton("fit", "Fit", { zoom = 1f; pan = Offset.Zero })
-            IconButton("plus", "Zoom in", { val by = (zoom * 1.3f).coerceAtMost(60f) / zoom; zoom *= by; pan *= by })
-            IconButton("minus", "Zoom out", { val by = (zoom / 1.3f).coerceAtLeast(0.5f) / zoom; zoom *= by; pan *= by })
+            IconButton("fit", tr("Fit"), { zoom = 1f; pan = Offset.Zero })
+            IconButton("plus", tr("Zoom in"), { val by = (zoom * 1.3f).coerceAtMost(60f) / zoom; zoom *= by; pan *= by })
+            IconButton("minus", tr("Zoom out"), { val by = (zoom / 1.3f).coerceAtLeast(0.5f) / zoom; zoom *= by; pan *= by })
         }
     }
 }
@@ -250,34 +253,34 @@ private fun PicturePanel(work: Workspace, picture: Picture, modifier: Modifier) 
     fun again() = work.trace(picture)
     @Composable fun amount(name: String, value: String) = Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) { Label(name, Modifier.weight(1f)); Label(value, color = c.dim) }
     Panel(modifier.width(270.dp)) {
-        Heading("PICTURE")
+        Heading(tr("PICTURE"))
         Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
             Label(picture.name, note, 12, c.dim, lines = 2)
             if (picture.tool == Picture.Tool.Erase || picture.tool == Picture.Tool.Draw) {
-                amount("Brush", "${Format.number((2 * picture.brush * picture.edit.mm * 10).roundToInt() / 10.0)} mm")
-                Slider(picture.brush, 1f..maxOf(picture.width, picture.height) / 12f, "Brush") { picture.brush = it }
+                amount(tr("Brush"), Texts.typed("${Format.number((2 * picture.brush * picture.edit.mm * 10).roundToInt() / 10.0)} mm"))
+                Slider(picture.brush, 1f..maxOf(picture.width, picture.height) / 12f, tr("Brush")) { picture.brush = it }
             }
-            if (picture.tool == Picture.Tool.Crop) DialogButton("Whole Picture", { picture.change(picture.edit.copy(crop = null)); again() }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), enabled = picture.edit.crop != null)
+            if (picture.tool == Picture.Tool.Crop) DialogButton(tr("Whole Picture"), { picture.change(picture.edit.copy(crop = null)); again() }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), enabled = picture.edit.crop != null)
             if (picture.tool == Picture.Tool.Measure && picture.measured.size == 2) {
                 val long = (picture.measured[0] - picture.measured[1]).getDistance()
-                SizeField("Distance", "Real distance", long * picture.edit.mm, picture) { if (long > 0) picture.change(picture.edit.copy(mm = it / long)); focus.clearFocus() }
+                SizeField(tr("Distance"), tr("Real distance"), long * picture.edit.mm, picture) { if (long > 0) picture.change(picture.edit.copy(mm = it / long)); focus.clearFocus() }
             }
-            SizeField("Width", "Picture width", picture.area.width * picture.edit.mm, picture) { picture.change(picture.edit.copy(mm = it / picture.area.width)); focus.clearFocus() }
-            Label("${Format.number((picture.area.width * picture.edit.mm * 100).roundToInt() / 100.0)} x ${Format.number((picture.area.height * picture.edit.mm * 100).roundToInt() / 100.0)} mm", note, 11, c.dim)
-            Label("OUTLINES", Modifier.padding(start = 12.dp, top = 12.dp), 11, c.dim, bold = true)
+            SizeField(tr("Width"), tr("Picture width"), picture.area.width * picture.edit.mm, picture) { picture.change(picture.edit.copy(mm = it / picture.area.width)); focus.clearFocus() }
+            Label(Texts.typed("${Format.number((picture.area.width * picture.edit.mm * 100).roundToInt() / 100.0)} x ${Format.number((picture.area.height * picture.edit.mm * 100).roundToInt() / 100.0)} mm"), note, 11, c.dim)
+            Label(tr("OUTLINES"), Modifier.padding(start = 12.dp, top = 12.dp), 11, c.dim, bold = true)
             ChoiceRow(SHAPES_OF, picture.shape.name) { picture.shape = Picture.Shape.valueOf(it); again() }
-            Toggle("Automatic threshold", picture.level < 0) { picture.level = if (picture.level < 0) picture.outlines?.level ?: 128f else -1f; again() }
+            Toggle(tr("Automatic threshold"), picture.level < 0) { picture.level = if (picture.level < 0) picture.outlines?.level ?: 128f else -1f; again() }
             val level = if (picture.level < 0) picture.outlines?.level ?: 128f else picture.level
-            amount("Threshold", "${(level / 2.55f).roundToInt()} %")
-            Slider(level, 1f..254f, "Threshold") { picture.level = it; again() }
-            amount("Smoothness", Format.number((picture.smooth * 10).roundToInt() / 10.0))
-            Slider(picture.smooth, 0.5f..8f, "Smoothness") { picture.smooth = it; again() }
-            amount("Leave out specks", "${picture.speck.roundToInt()} px")
-            Slider(picture.speck, 2f..1000f, "Specks") { picture.speck = it; again() }
-            Toggle("Show picture", picture.shown) { picture.shown = !picture.shown }
+            amount(tr("Threshold"), "${(level / 2.55f).roundToInt()} %")
+            Slider(level, 1f..254f, tr("Threshold")) { picture.level = it; again() }
+            amount(tr("Smoothness"), Texts.typed(Format.number((picture.smooth * 10).roundToInt() / 10.0)))
+            Slider(picture.smooth, 0.5f..8f, tr("Smoothness")) { picture.smooth = it; again() }
+            amount(tr("Leave out specks"), "${picture.speck.roundToInt()} px")
+            Slider(picture.speck, 2f..1000f, tr("Specks")) { picture.speck = it; again() }
+            Toggle(tr("Show picture"), picture.shown) { picture.shown = !picture.shown }
             val o = picture.outlines
-            Label(if (o == null) "Looking for outlines…" else if (o.count == 0) "No outlines. Move the threshold." else "${o.count} outline${if (o.count == 1) "" else "s"}, ${o.curves} curves", note, 12, if (o?.count == 0) c.warning else c.text, lines = 2)
-            if (o != null && (o.full || o.curves > 800)) Label(if (o.full) "There are too many, so the smallest are left out. Smooth more, or leave out larger specks." else "A sketch with so many curves is slow. Smooth more, or leave out larger specks.", note, 11, c.warning, lines = 4)
+            Label(if (o == null) tr("Looking for outlines…") else if (o.count == 0) tr("No outlines. Move the threshold.") else if (o.count == 1) tr("1 outline, {0} curves", o.curves) else tr("{0} outlines, {1} curves", o.count, o.curves), note, 12, if (o?.count == 0) c.warning else c.text, lines = 2)
+            if (o != null && (o.full || o.curves > 800)) Label(if (o.full) tr("There are too many, so the smallest are left out. Smooth more, or leave out larger specks.") else tr("A sketch with so many curves is slow. Smooth more, or leave out larger specks."), note, 11, c.warning, lines = 4)
         }
     }
 }

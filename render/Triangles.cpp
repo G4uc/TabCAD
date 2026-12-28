@@ -4,6 +4,7 @@
 #include <BRepMesh_Delaun.hxx>
 #include <BRepMesh_CustomDelaunayBaseMeshAlgo.hxx>
 #include <BRepMesh_DefaultRangeSplitter.hxx>
+#include <BRepMesh_DelabellaBaseMeshAlgo.hxx>
 #include <BRepMesh_DelaunayBaseMeshAlgo.hxx>
 #include <BRepMesh_DelaunayDeflectionControlMeshAlgo.hxx>
 #include <BRepMesh_DelaunayNodeInsertionMeshAlgo.hxx>
@@ -12,8 +13,21 @@
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepMesh_MeshAlgoFactory.hxx>
 #include <BRepMesh_NURBSRangeSplitter.hxx>
+#include <BRep_Builder.hxx>
+#include <BRep_Tool.hxx>
+#include <Poly_PolygonOnTriangulation.hxx>
+#include <Poly_Triangulation.hxx>
+#include <TColStd_HArray1OfReal.hxx>
+#include <TopExp.hxx>
+#include <TopTools_IndexedMapOfShape.hxx>
+#include <TopoDS.hxx>
+#include <TopoDS_Face.hxx>
 #include <algorithm>
 #include <cmath>
+#include <list>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 
 namespace tabcad {
 namespace {
@@ -28,9 +42,25 @@ protected:
         return {std::max(1, c.first / 5), std::max(1, c.second / 5)};
     }
 };
-class Flat : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelaunayBaseMeshAlgo> {
+class Few : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelaunayBaseMeshAlgo> {
 protected:
     Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
+};
+// With many holes this one is far quicker.
+class Many : public BRepMesh_DelaunayNodeInsertionMeshAlgo<BRepMesh_DefaultRangeSplitter, BRepMesh_DelabellaBaseMeshAlgo> {
+protected:
+    Cells getCellsCount(const Standard_Integer nodes) override { const int n = std::max(1, int(std::sqrt(nodes) / 10)); return {n, n}; }
+};
+class Flat : public IMeshTools_MeshAlgo {
+public:
+    void Perform(const IMeshData::IFaceHandle& face, const IMeshTools_Parameters& how, const Message_ProgressRange& range) override {
+        if (face->WiresNb() > 8) {
+            Many().Perform(face, how, range);
+            if (!face->IsSet(IMeshData_Failure)) return;
+            face->UnsetStatus(IMeshData_Failure);
+        }
+        Few().Perform(face, how, range);
+    }
 };
 // A wall that goes straight up from a curve needs no points between its borders, which decide how close it is to the
 // curve. Only where a hole makes long triangles are points added, so it may be off a little more than its borders.
@@ -54,9 +84,89 @@ public:
         return BRepMesh_MeshAlgoFactory::GetAlgo(type, how);
     }
 };
+
+// The triangles of the faces that were seen last. A command changes only a few faces, and the others get theirs back.
+struct Line { Handle(Poly_PolygonOnTriangulation) one, two; }; // of an edge on that face; a seam has two
+struct Cut { TopoDS_Face face; double deflection, angle; Handle(Poly_Triangulation) triangles; std::vector<Line> lines; };
+class Cuts {
+public:
+    void lay(const TopTools_IndexedMapOfShape& faces, double deflection, double angle) {
+        const std::lock_guard<std::mutex> lock(m_lock);
+        BRep_Builder builder;
+        std::unordered_map<const void*, Handle(Poly_PolygonOnTriangulation)> beside; // faces have to meet in the same points
+        for (int i = 1; i <= faces.Extent(); ++i) {
+            const TopoDS_Face& face = TopoDS::Face(faces(i));
+            const auto at = m_at.find(face.TShape().get());
+            if (at == m_at.end()) continue;
+            const auto k = at->second;
+            if (k->deflection != deflection || k->angle != angle) continue;
+            TopTools_IndexedMapOfShape edges;
+            TopExp::MapShapes(face, TopAbs_EDGE, edges);
+            if (size_t(edges.Extent()) != k->lines.size()) continue;
+            bool fits = true;
+            for (int e = 1; e <= edges.Extent() && fits; ++e) if (const auto b = beside.find(edges(e).TShape().get()); b != beside.end()) fits = same(b->second, k->lines[size_t(e - 1)].one);
+            if (!fits) continue;
+            const TopLoc_Location& where = face.Location();
+            builder.UpdateFace(face, k->triangles);
+            for (int e = 1; e <= edges.Extent(); ++e) {
+                const Line& l = k->lines[size_t(e - 1)];
+                if (l.one.IsNull()) continue;
+                const TopoDS_Edge edge = TopoDS::Edge(edges(e).Oriented(TopAbs_FORWARD));
+                if (l.two.IsNull()) builder.UpdateEdge(edge, l.one, k->triangles, where); else builder.UpdateEdge(edge, l.one, l.two, k->triangles, where);
+                beside.emplace(edge.TShape().get(), l.one);
+            }
+            m_all.splice(m_all.begin(), m_all, k);
+        }
+    }
+    void keep(const TopTools_IndexedMapOfShape& faces, double deflection, double angle) {
+        const std::lock_guard<std::mutex> lock(m_lock);
+        for (int i = 1; i <= faces.Extent(); ++i) {
+            const TopoDS_Face& face = TopoDS::Face(faces(i));
+            TopLoc_Location where;
+            const Handle(Poly_Triangulation) t = BRep_Tool::Triangulation(face, where);
+            if (t.IsNull()) continue;
+            const auto at = m_at.find(face.TShape().get());
+            if (at != m_at.end()) {
+                if (at->second->triangles == t) continue;
+                forget(at->second);
+            }
+            t->Deflection(deflection); // what was asked for, so that it is not made again
+            Cut c{TopoDS::Face(face.Located(TopLoc_Location())), deflection, angle, t, {}};
+            TopTools_IndexedMapOfShape edges;
+            TopExp::MapShapes(face, TopAbs_EDGE, edges);
+            for (int e = 1; e <= edges.Extent(); ++e) {
+                const TopoDS_Edge there = TopoDS::Edge(edges(e).Oriented(TopAbs_FORWARD)), back = TopoDS::Edge(there.Reversed());
+                Line l{BRep_Tool::PolygonOnTriangulation(there, t, where), BRep_Tool::PolygonOnTriangulation(back, t, where)};
+                if (l.two == l.one) l.two.Nullify();
+                c.lines.push_back(l);
+            }
+            m_nodes += t->NbNodes() + 50;
+            m_all.push_front(std::move(c));
+            m_at[face.TShape().get()] = m_all.begin();
+        }
+        while (m_nodes > kMost && m_all.size() > 1) forget(std::prev(m_all.end()));
+    }
+private:
+    static constexpr int kMost = 400000; // corners, about 25 MB
+    using At = std::list<Cut>::iterator;
+    static bool same(const Handle(Poly_PolygonOnTriangulation)& a, const Handle(Poly_PolygonOnTriangulation)& b) {
+        if (a.IsNull() || b.IsNull() || a->NbNodes() != b->NbNodes() || a->HasParameters() != b->HasParameters()) return a == b;
+        if (a->HasParameters()) for (int i = 1; i <= a->NbNodes(); ++i) if (std::abs(a->Parameter(i) - b->Parameter(i)) > 1e-9) return false;
+        return true;
+    }
+    void forget(At k) { m_nodes -= k->triangles->NbNodes() + 50; m_at.erase(k->face.TShape().get()); m_all.erase(k); }
+    std::mutex m_lock;
+    std::list<Cut> m_all; // the last used one is the first
+    std::unordered_map<const void*, At> m_at;
+    int m_nodes = 0;
+};
+Cuts& cuts() { static Cuts c; return c; }
 } // namespace
 
 void triangulate(const TopoDS_Shape& shape, double deflection, double angle) {
+    TopTools_IndexedMapOfShape faces;
+    TopExp::MapShapes(shape, TopAbs_FACE, faces);
+    cuts().lay(faces, deflection, angle);
     Handle(IMeshTools_Context) context = new BRepMesh_Context;
     context->SetFaceDiscret(new BRepMesh_FaceDiscret(new Factory));
     BRepMesh_IncrementalMesh mesh;
@@ -65,5 +175,6 @@ void triangulate(const TopoDS_Shape& shape, double deflection, double angle) {
     mesh.ChangeParameters().Angle = angle;
     mesh.ChangeParameters().InParallel = Standard_True;
     mesh.Perform(context);
+    cuts().keep(faces, deflection, angle);
 }
 } // namespace tabcad

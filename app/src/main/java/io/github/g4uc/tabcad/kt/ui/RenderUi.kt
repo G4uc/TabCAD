@@ -161,7 +161,7 @@ fun RenderWindow(work: Workspace, studio: Studio, settings: Settings, modifier: 
             val context = LocalContext.current
             val glass = remember(LocalConfiguration.current) { Glass.of(context) }
             val pxPerMm = settings.pxPerMm(glass)
-            LaunchedEffect(pxPerMm) { if (work.scene.real) work.scene.showReal(pxPerMm) } // calibrated meanwhile
+            LaunchedEffect(pxPerMm) { work.scene.keepReal(pxPerMm) } // calibrated meanwhile
             Toggle("Real size", work.scene.real) { work.toggleRealSize(pxPerMm) }
             Label(if (settings.isMeasured(glass)) "1 cm of the part is 1 cm on the screen." else "To be exact, calibrate the screen in Settings, General.", Modifier.padding(horizontal = 12.dp), 11, c.dim, lines = 2)
             Spacer(Modifier.height(6.dp))

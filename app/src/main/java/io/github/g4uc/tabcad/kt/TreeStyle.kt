@@ -26,7 +26,8 @@ internal val TREE_COMMANDS = mapOf(
     Command.Move to "Move/Copy Bodies", Command.Midplane to "Mid Plane", Command.NewComponent to "New Part", Command.Joint to "Mate", Command.AsBuiltJoint to "As-Built Mate", Command.JointOrigin to "Mate Reference",
     Command.Ground to "Fix", Command.RigidGroup to "Lock Mate", Command.DriveJoints to "Mate Controller", Command.ContactSet to "Contact")
 /** Where there is little room */
-internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revolve to "Revolve", Command.Sweep to "Sweep", Command.Loft to "Loft", Command.Dimension to "Smart Dim.")
+internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revolve to "Revolve", Command.Sweep to "Sweep", Command.Loft to "Loft", Command.Dimension to "Smart Dim.",
+    Command.Move to "Move/Copy", Command.JointOrigin to "Mate Ref.", Command.DriveJoints to "Mate Control")
 internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
     Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy",
     Kind.Joint to "Mate", Kind.AsBuilt to "As-Built Mate", Kind.JointOrigin to "Mate Reference", Kind.Ground to "Fix", Kind.RigidGroup to "Lock Mate", Kind.Contact to "Contact", Kind.Canvas to "Sketch Picture")

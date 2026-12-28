@@ -171,6 +171,12 @@ class Scene3D {
         real = true
         trace("real size ${v.height / (2 * realHalf)} px per mm")
     }
+    fun fits(pxPerMm: Float): Boolean { val (w, h, roomW, roomH) = room(pxPerMm); return w <= roomW && h <= roomH }
+    /** The view or the calibration has changed: the part keeps its real size where there is still room for it. */
+    fun keepReal(pxPerMm: Float, centre: Boolean = true) {
+        if (!real) return
+        if (fits(pxPerMm)) showReal(pxPerMm, centre) else { real = false; trace("real size has no room"); fit() }
+    }
     /** What the part takes from here and what the view has room for, in mm: width, height, width, height */
     fun room(pxPerMm: Float): List<Float> {
         val e = towardsEye()
@@ -193,7 +199,7 @@ class Scene3D {
     /** The view has another size, as when the tablet is turned: what is drawn over it finds its new place. */
     fun resized() {
         if (!sized) { sized = true; fit() }
-        if (real) showReal(pxPerMm, false)
+        keepReal(pxPerMm, false)
         ++drawing
         redraw()
     }

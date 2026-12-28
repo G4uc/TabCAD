@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +45,6 @@ internal fun Calibration(settings: Settings) {
     val glass = remember(LocalConfiguration.current) { Glass.of(context) }
     var pulled by remember(glass) { mutableStateOf<Float?>(null) } // while a finger is on it; stored when it is lifted
     val now = pulled ?: settings.pxPerMm(glass)
-    val current by rememberUpdatedState(now)
     fun keep(px: Float?) { settings.measure(glass, px); trace("glass ${glass.name} ${settings.pxPerMm(glass)} of ${glass.pxPerMm}") }
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -58,7 +56,7 @@ internal fun Calibration(settings: Settings) {
                     detectHorizontalDragGestures(onDragEnd = { pulled?.let(::keep); pulled = null }, onDragCancel = { pulled = null }) { change, by ->
                         change.consume()
                         val x = change.position.x
-                        if (x - by > 40.dp.toPx() && x > 40.dp.toPx()) pulled = (current * x / (x - by)).coerceIn(glass.pxPerMm / 2, glass.pxPerMm * 2) // what is under the finger stays there
+                        if (x - by > 40.dp.toPx() && x > 40.dp.toPx()) pulled = ((pulled ?: settings.pxPerMm(glass)) * x / (x - by)).coerceIn(glass.pxPerMm / 2, glass.pxPerMm * 2) // what is under the finger stays there; not from `now`, which is as old as the last frame
                     }
                 }.drawBehind {
                     paint.color = c.text.toArgb()

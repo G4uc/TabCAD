@@ -313,17 +313,26 @@ std::unique_ptr<Projector::Result> Projector::look(Side s, const TopoDS_Shape& s
         for (const auto& e : r.edges) { PlotLine l; l.points = e.points; if (l.points.size() > 1) r.lines.push_back(std::move(l)); }
 
     // Axes of holes and shafts, and centres of circles; without hidden edges only of those that are seen
+    struct Box { Dot min{1e300, 1e300}, max{-1e300, -1e300}; void add(Dot p) { min = {std::min(min.x, p.x), std::min(min.y, p.y)}; max = {std::max(max.x, p.x), std::max(max.y, p.y)}; } };
+    const double close = 0.05;
+    std::vector<Box> room(r.lines.size()); // only the few lines near a circle have to be looked at
+    for (size_t i = 0; i < room.size(); ++i) for (const Dot p : r.lines[i].points) room[i].add(p);
     const auto seen = [&](const std::vector<Dot>& line) { // is a piece of it drawn as a visible line?
-        for (const auto& l : r.lines) {
-            if (l.pen == Pen::Hidden) continue;
+        Box own;
+        for (const Dot p : line) own.add(p);
+        const auto apart = [&](const Box& a, Dot low, Dot high) { return a.min.x > high.x + close || a.max.x < low.x - close || a.min.y > high.y + close || a.max.y < low.y - close; };
+        for (size_t k = 0; k < room.size(); ++k) {
+            const PlotLine& l = r.lines[k];
+            if (l.pen == Pen::Hidden || apart(room[k], own.min, own.max)) continue;
             for (size_t i = 1; i < line.size(); ++i) for (double t : {0.1, 0.3, 0.5, 0.7, 0.9}) {
                 const Dot x = line[i - 1] + (line[i] - line[i - 1]) * t;
+                if (apart(room[k], x, x)) continue;
                 for (size_t j = 1; j < l.points.size(); ++j) {
                     const Dot from = l.points[j - 1], way = l.points[j] - from;
                     const double n = dot(way, way), u = n > 0 ? std::clamp(dot(x - from, way) / n, 0., 1.) : 0;
                     const Dot off = x - from - way * u;
                     // in the same direction: a line that only crosses does not count
-                    if (size(off) < 0.05 && n > 0 && std::abs(cross(line[i] - line[i - 1], way)) < 0.15 * size(line[i] - line[i - 1]) * std::sqrt(n)) return true;
+                    if (size(off) < close && n > 0 && std::abs(cross(line[i] - line[i - 1], way)) < 0.15 * size(line[i] - line[i - 1]) * std::sqrt(n)) return true;
                 }
             }
         }

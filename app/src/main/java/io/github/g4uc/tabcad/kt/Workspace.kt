@@ -210,10 +210,11 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** The 2D drawing that is shown in place of the 3D view. */
     var sheet by mutableStateOf<Sheet?>(null)
         private set
-    /** The Render mode is on. */
+    /** The 3D Print mode is on. */
     var print by mutableStateOf<PrintStudio?>(null); private set
     /** A mode that only looks at the part */
     val looking get() = studio != null || print != null
+    /** The Render mode is on. */
     var studio by mutableStateOf<Studio?>(null)
         private set
     /** The Picture tab, in place of the 3D view */

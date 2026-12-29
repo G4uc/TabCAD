@@ -102,6 +102,13 @@ std::optional<gp_Circ> roundBy(const TopoDS_Wire& w) {
     return std::abs(angle * kDegrees - 360) < 1e-6 ? all : std::nullopt;
 }
 
+// The size of a round item over its middle: the diameter when it goes all the way around, else the radius
+void across(const gp_Pnt& centre, const gp_Vec& way, double radius, bool whole, Measured& out) {
+    if (way.Magnitude() < 1e-9) return;
+    const gp_Vec to = way.Normalized() * radius;
+    if (whole) out.sizes.push_back({centre.Translated(-to), centre.Translated(to), "\xC3\x98 " + mm(2 * radius)});
+    else out.sizes.push_back({centre, centre.Translated(to), "R " + mm(radius)});
+}
 void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
     const auto title = [&](const char* kind) { out.rows.push_back({number + kind, ""}); };
     if (s.ShapeType() == TopAbs_VERTEX) {
@@ -119,6 +126,11 @@ void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
         out.rows.push_back({"Length", mm(lengthOf(TopoDS::Edge(s)))});
         if (circle) out.rows.insert(out.rows.end(), {{"Diameter", mm(2 * c.Circle().Radius())}, {"Radius", mm(c.Circle().Radius())}});
         if (circle && !whole) out.rows.push_back({"Angle", text(angle, "°")});
+        const double u = c.FirstParameter(), v = c.LastParameter();
+        const gp_Pnt half = c.Value((u + v) / 2);
+        if (circle) across(c.Circle().Location(), gp_Vec(c.Circle().Location(), half), c.Circle().Radius(), whole, out);
+        else if (c.GetType() == GeomAbs_Line) out.sizes.push_back({c.Value(u), c.Value(v), mm(lengthOf(TopoDS::Edge(s)))});
+        else out.sizes.push_back({half, half, mm(lengthOf(TopoDS::Edge(s)))});
         return;
     }
     const TopoDS_Face face = TopoDS::Face(s);
@@ -135,6 +147,8 @@ void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
             title(ring ? "Ring" : "Circle");
             out.rows.insert(out.rows.end(), {{"Area", text(areaOf(face), " mm²")}, {"Radius", mm(round->Radius())}, {"Diameter", mm(2 * round->Radius())}});
             if (ring) out.rows.insert(out.rows.end(), {{"Inner radius", mm(hole->Radius())}, {"Inner diameter", mm(2 * hole->Radius())}});
+            across(round->Location(), gp_Vec(round->XAxis().Direction()), round->Radius(), true, out);
+            if (ring) across(hole->Location(), gp_Vec(round->YAxis().Direction()), hole->Radius(), true, out);
             return;
         }
     }
@@ -143,6 +157,11 @@ void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
     const double r = kind == GeomAbs_Cylinder ? f.Cylinder().Radius() : kind == GeomAbs_Sphere ? f.Sphere().Radius() : kind == GeomAbs_Torus ? f.Torus().MinorRadius() : 0;
     if (r > 0 && kind != GeomAbs_Torus) out.rows.push_back({"Diameter", mm(2 * r)});
     if (r > 0) out.rows.push_back({"Radius", mm(r)});
+    if (kind == GeomAbs_Cylinder || kind == GeomAbs_Sphere) {
+        const double u = (f.FirstUParameter() + f.LastUParameter()) / 2, v = (f.FirstVParameter() + f.LastVParameter()) / 2;
+        const gp_Pnt on = f.Value(u, v), centre = kind == GeomAbs_Sphere ? f.Sphere().Location() : f.Cylinder().Location().Translated(gp_Vec(f.Cylinder().Axis().Direction()) * gp_Vec(f.Cylinder().Location(), on).Dot(gp_Vec(f.Cylinder().Axis().Direction())));
+        across(centre, gp_Vec(centre, on), r, f.LastUParameter() - f.FirstUParameter() > 360 / kDegrees - 1e-6, out);
+    }
     if (kind == GeomAbs_Cone) out.rows.push_back({"Cone angle", text(2 * std::abs(f.Cone().SemiAngle()) * kDegrees, "°")});
 }
 
@@ -180,7 +199,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         }
         out.rows.push_back({"Distance", mm(distance)});
         if (distance > 1e-6) {
-            out.lines.push_back({p, q});
+            out.lines.push_back({p, q, mm(distance)});
             const gp_Vec d(p, q);
             if (std::max({std::abs(d.X()), std::abs(d.Y()), std::abs(d.Z())}) < distance - 1e-6) // else it runs along an axis
                 out.rows.insert(out.rows.end(), {{"Along X", mm(std::abs(d.X()))}, {"Along Y", mm(std::abs(d.Y()))}, {"Along Z", mm(std::abs(d.Z()))}});
@@ -189,9 +208,31 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
     const auto other = [&](const char* label, double v, const gp_Pnt& p, const gp_Pnt& q) {
         if (std::abs(v - distance) < 1e-6) return;
         out.rows.push_back({label, mm(v)});
-        if (v > 1e-6) out.lines.push_back({p, q});
+        if (v > 1e-6) out.lines.push_back({p, q, mm(v)});
     };
     const double tiny = 1e-7;
+    // At a right angle to the plane or line of an item, also where that goes on beyond the item
+    const auto upright = [&](const gp_Pnt& p, const gp_Pnt& q) {
+        const double v = p.Distance(q);
+        out.rows.push_back({"Perpendicular distance", mm(v)});
+        if (v > 1e-6 && std::abs(v - distance) > 1e-6) out.lines.push_back({p, q, mm(v)});
+    };
+    if (s.point || t.point) {
+        const Traits &dot = s.point ? s : t, &with = s.point ? t : s;
+        if (with.plane) upright(*dot.point, down(*with.plane, *dot.point));
+        if (with.line) upright(*dot.point, foot(*with.line, *dot.point));
+    } else if (s.line && t.line) {
+        const gp_Vec u(s.line->Direction()), v(t.line->Direction()), n = u.Crossed(v), gap(s.line->Location(), t.line->Location());
+        if (s.line->Direction().IsParallel(t.line->Direction(), tiny)) upright(s.line->Location(), foot(*t.line, s.line->Location()));
+        else if (n.Magnitude() > tiny && std::abs(gap.Dot(n.Normalized())) > 1e-6) { // they pass each other
+            const gp_Pnt p = s.line->Location().Translated(u * (gap.Crossed(v).Dot(n) / n.SquareMagnitude()));
+            upright(p, foot(*t.line, p));
+        }
+    } else if ((s.line && t.plane) || (s.plane && t.line)) {
+        const gp_Lin& line = s.line ? *s.line : *t.line;
+        const gp_Pln& plane = s.plane ? *s.plane : *t.plane;
+        if (line.Direction().IsNormal(plane.Axis().Direction(), tiny)) upright(line.Location(), down(plane, line.Location()));
+    }
     if (s.plane && t.plane && s.plane->Axis().Direction().IsParallel(t.plane->Axis().Direction(), tiny)) {
         const gp_Pnt p = distance >= 0 ? first : s.plane->Location(), q = down(*t.plane, p);
         other("Between planes", p.Distance(q), p, q);
@@ -216,6 +257,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         if (bool(s.plane) != bool(t.plane)) angle = 90 - angle;
         const bool plain = angle < 5e-4 || angle > 90 - 5e-4;
         out.rows.push_back({"Angle", text(angle, "°") + (plain ? "" : " / " + text(180 - angle, "°"))});
+        if (angle > 5e-4 && distance >= 0 && !endless(a) && !endless(b)) out.sizes.push_back({first, first, text(angle, "°")});
     }
 }
 } // namespace
@@ -237,6 +279,7 @@ Measured measure(const std::vector<TopoDS_Shape>& items) {
             return out;
         }
         for (size_t i = 0; i < items.size(); ++i) describe(items[i], items.size() > 1 ? std::to_string(i + 1) + ": " : "", out);
+        if (items.size() > 1) out.sizes.clear(); // on the part only what is between them, or it would be too much
         if (items.size() == 2) between(items[0], items[1], out);
     } catch (const Standard_Failure&) {
         out.rows.push_back({"This cannot be measured.", ""});

@@ -56,8 +56,15 @@ class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, 
 class BrowserItem(val kind: String, val id: String, val depth: Int, val visible: Boolean, val step: Int, val paint: String, val named: Boolean, val made: String) { val name get() = if (named) made else core(made) }
 /** What Measure found: labels with their values, titles without one, and lines for the view. */
 class Measured(answer: Array<String>) {
-    val rows = answer.filter { !it.startsWith("@") }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
-    val lines = answer.filter { it.startsWith("@") }.map { it.drop(2).split(' ').map(String::toDouble).toDoubleArray() }
+    val rows = answer.filter { it[0] != '@' && it[0] != '#' }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
+    /** Between two items; the first one is the distance */
+    val lines = drawn(answer, '@')
+    /** Of an item itself */
+    val sizes = drawn(answer, '#')
+    class Line(val at: DoubleArray, private val said: String) {
+        val value get() = said.indexOf(' ').takeIf { said[0] == 'R' || said[0] == 'Ø' }?.let { said.take(it + 1) + core(said.drop(it + 1)) } ?: core(said)
+    }
+    private fun drawn(answer: Array<String>, mark: Char) = answer.filter { it[0] == mark }.map { it.split('\t', limit = 3).let { r -> Line(r[1].split(' ').map(String::toDouble).toDoubleArray(), r[2]) } }
 }
 /** One motion of a joint. */
 class JointMove(val key: String, private val usual: String, val value: Double, val low: Double, val high: Double) { val name get() = core(usual); val angle get() = key.startsWith("turn") }
@@ -253,6 +260,10 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var benchJob: Job? = null
     private var benchWanted = false
     var measured by mutableStateOf<Measured?>(null); private set
+    private var focusWanted by mutableStateOf(false)
+    /** Only the view and its bar are there. Drawing and Picture have no such bar, so they always show everything. */
+    val focused get() = focusWanted && sheet == null && picture == null
+    fun focus(on: Boolean) { focusWanted = on; trace("focus $on") }
     private var measureJob: Job? = null
         private set
     /** Set while the start waits for an answer: open the last parts again (true) or start without them? */
@@ -538,6 +549,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     // ---- the 2D drawing -----------------------------------------------------------------
 
     fun openDrawing() {
+        focusWanted = false
         closeMeasure()
         val part = current ?: return
         if (!part.canEdit || !part.hasBody || sketch != null || sheet != null || studio != null) return
@@ -577,6 +589,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     // ---- the Picture tab ---------------------------------------------------------------
 
     fun openPicture() {
+        focusWanted = false
         val part = current ?: return
         if (!part.canEdit || sketch != null || sheet != null || studio != null || picture != null) return
         closeMeasure()

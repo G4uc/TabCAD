@@ -195,6 +195,7 @@ private class Icon {
             "ball" -> { circle(12f, 12f, 8.5f, fill); circle(12f, 12f, 8.5f); circle(9f, 8.5f, 1.6f, solid) }
             "home" -> { shape(4f, 11f, 12f, 4f, 20f, 11f, 20f, 20f, 4f, 20f); shape(10f, 14f, 14f, 14f, 14f, 20f, 10f, 20f, filled = true) }
             "origin" -> { line(9f, 15f, 9f, 4f); line(9f, 15f, 20f, 15f); line(9f, 15f, 3f, 21f); circle(9f, 15f, 2f, solid) }
+            "focus" -> { line(14f, 4f, 20f, 4f, 20f, 10f); line(10f, 20f, 4f, 20f, 4f, 14f); accent.points(floatArrayOf(20f, 4f, 13.5f, 10.5f), false); accent.points(floatArrayOf(4f, 20f, 10.5f, 13.5f), false) }
             "grid" -> for (i in listOf(4f, 12f, 20f)) { line(i, 4f, i, 20f); line(4f, i, 20f, i) }
             "eye" -> { eye(); circle(12f, 12f, 3f, solid) }
             "eyeoff" -> { eye(); line(4f, 20f, 20f, 4f) }

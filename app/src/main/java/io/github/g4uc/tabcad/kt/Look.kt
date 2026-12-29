@@ -87,6 +87,7 @@ data class Look(
     val endlessGrid: Boolean = true,
     val scale: Float = 0f, // of the interface, 0 = as the screen needs it
     val tree: Boolean = false, // see [treeStyle]
+    val fullScreen: Boolean = false, // without the bars of Android
 ) {
     val isUsualAccent get() = ownAccent == null && accent == Accent.Blue
     val shades get() = ownAccent?.let(Shades::of) ?: accent.shades

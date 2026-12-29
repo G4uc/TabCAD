@@ -13,6 +13,9 @@ object News {
             tr("Extrude goes up to a face or a plane, and can make a thin wall along the outline."),
             tr("In the layout Feature tree a step is renamed and dragged to another place, and it lights up with the faces that it made."),
             tr("Wireframe shows only the edges."),
+            tr("Focus mode, the last button below the view, leaves only the part and that bar."),
+            tr("Settings, Theme has Fullscreen: the bars of Android go, the time and the battery stay."),
+            tr("Measure writes lengths, diameters and angles on the part, and gives the perpendicular distance."),
             tr("A hint that is cut off opens whole when you tap it."),
             tr("Extruding a face with a threaded hole in it is ready at once.")),
         "6.1" to listOf(

@@ -59,21 +59,21 @@ fun MeasureWindow(work: Workspace, modifier: Modifier) {
 @Composable
 fun MeasuredLines(work: Workspace) {
     val found = work.measured ?: return
-    if (!work.measuring || work.scene.frame < 0 || found.lines.isEmpty()) return
+    val all = found.lines + found.sizes
+    if (!work.measuring || work.scene.frame < 0 || all.isEmpty()) return
     val c = LocalPalette.current
-    val values = found.rows.filter { it.first == "Distance" || it.first.startsWith("Between ") && it.second.isNotEmpty() || it.first.startsWith("From ") }.map { core(it.second) }
-    // With no gap between the items the first line is already one of the others.
-    val shown = found.lines.zip(values.takeLast(found.lines.size)).map { (line, value) ->
+    val shown = all.map { line ->
         val see = FloatArray(5)
-        fun at(i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(line[i], line[i + 1], line[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
-        Triple(at(0), at(3), value)
+        fun at(i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(line.at[i], line.at[i + 1], line.at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
+        Triple(at(0), at(3), line.value)
     }
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in shown.withIndex()) {
                 val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
                 val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
-                drawLine(c.warning, a, b, 2.dp.toPx(), StrokeCap.Round, if (i == 0) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+                if (i >= found.lines.size && a == b) continue // only its value is written there
+                drawLine(c.warning, a, b, 2.dp.toPx(), StrokeCap.Round, if (i == 0 || i >= found.lines.size) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
                 drawCircle(c.warning, 4.dp.toPx(), a)
                 drawCircle(c.warning, 4.dp.toPx(), b)
             }
@@ -82,7 +82,7 @@ fun MeasuredLines(work: Workspace) {
             val (a, b, value) = s
             val long = hypot(b.x - a.x, b.y - a.y)
             val side = if (long > 1) Offset(-(b.y - a.y) / long, (b.x - a.x) / long) else Offset(0f, -1f)
-            val at = (a + b) / 2f + side * (if (i == 0) 20f else -20f)
+            val at = (a + b) / 2f + side * (if (i == 0 || i >= found.lines.size && found.lines.isEmpty() && i % 2 == 0) 20f else -20f)
             Box(Modifier.at((at.x - 34).dp, (at.y - 13).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
         }
     }

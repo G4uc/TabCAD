@@ -124,3 +124,4 @@ windowY
 {} DESC
 {} LIKE ?
 name s{} {}
+fullScreen

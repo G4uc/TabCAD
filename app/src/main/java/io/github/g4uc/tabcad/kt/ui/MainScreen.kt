@@ -1,5 +1,13 @@
 package io.github.g4uc.tabcad.kt.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -34,30 +42,39 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.FileWindow
 import io.github.g4uc.tabcad.kt.Glass
+import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Mode
 import io.github.g4uc.tabcad.kt.News
-import io.github.g4uc.tabcad.kt.Kind
 import io.github.g4uc.tabcad.kt.Output
 import io.github.g4uc.tabcad.kt.Part
 import io.github.g4uc.tabcad.kt.Settings
@@ -73,6 +90,7 @@ import io.github.g4uc.tabcad.kt.scaledDensity
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import java.io.File
+import java.util.Date
 
 /** Space above and below the 3D view, which is a separate Android view underneath. */
 const val TOP_HEIGHT = 156
@@ -116,9 +134,11 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
             Spacer(Modifier.windowInsetsStartWidth(insets).fillMaxHeight().background(palette.panel))
             Column(Modifier.weight(1f)) {
                 Spacer(Modifier.windowInsetsTopHeight(insets).fillMaxWidth().background(palette.bar))
-                TopBar(work, actions)
-                if (treeStyle && work.sheet == null && work.studio == null && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
-                val pane = paneWidth(LocalContext.current.resources)
+                val focused = work.focused
+                if (!focused) TopBar(work, actions)
+                if (focused) BackHandler { work.focus(false) }
+                else if (treeStyle && work.sheet == null && work.studio == null && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
+                val pane = if (focused) 0 else paneWidth(LocalContext.current.resources)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (pane > 0 && work.sheet == null && work.picture == null) TreePane(work, Modifier.width(pane.dp)) { SideContent(work, actions, it) }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
@@ -128,8 +148,8 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     SketchOverlay(work.scene)
                     PullArrows(work)
                     MeasuredLines(work)
-                    if (pane == 0) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
-                    NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                    if (pane == 0 && !focused) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
+                    NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = if (focused) 0.dp else 8.dp))
                     // On a phone on its side only a heading would fit under the cube, so the window goes beside it
                     val tight = pane == 0 && maxWidth >= 600.dp && maxHeight < 420.dp && (work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null)
                     val tool = work.scene.sketch?.tool
@@ -138,16 +158,16 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                         tool in STRAIGHT -> tr("Steps of 45°")
                         else -> tr("Selecting several: {0}", inside(work.scene.selection))
                     }
-                    if (notice.isNotEmpty()) Panel(if (tight) Modifier.align(Alignment.TopStart).padding(start = 252.dp, top = 8.dp).widthIn(max = (maxWidth - 686.dp).coerceAtLeast(150.dp)) // between the browser and the cube
+                    if (notice.isNotEmpty() && !focused) Panel(if (tight) Modifier.align(Alignment.TopStart).padding(start = 252.dp, top = 8.dp).widthIn(max = (maxWidth - 686.dp).coerceAtLeast(150.dp)) // between the browser and the cube
                         else Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         LongLabel(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding, lines = if (tight) 3 else 1)
                     }
-                    CubeAndCommand(work, actions, pane > 0, tight) // over the others, because its window can be moved
+                    if (!focused) CubeAndCommand(work, actions, pane > 0, tight) // over the others, because its window can be moved
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }
                 }
-                Timeline(work)
+                if (!focused) Timeline(work)
                 Spacer(Modifier.windowInsetsBottomHeight(insets).fillMaxWidth().background(palette.panel))
             }
             Spacer(Modifier.windowInsetsEndWidth(insets).fillMaxHeight().background(palette.panel))
@@ -213,7 +233,48 @@ private fun TopBar(work: Workspace, actions: Actions) {
                 }
             }
         }
-        IconButton(if (c.dark) "sun" else "moon", if (c.dark) tr("Light theme") else tr("Dark theme"), actions::toggleTheme)
+        if (LocalFullScreen.current) ClockAndBattery() // the bar of Android that shows them is hidden
+        else IconButton(if (c.dark) "sun" else "moon", if (c.dark) tr("Light theme") else tr("Dark theme"), actions::toggleTheme)
+    }
+}
+
+@Composable
+private fun ClockAndBattery() {
+    val c = LocalPalette.current
+    val context = LocalContext.current
+    fun time() = DateFormat.getTimeFormat(context).format(Date())
+    var now by remember { mutableStateOf(time()) }
+    var level by remember { mutableIntStateOf(-1) } // in percent
+    var charging by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val news = object : BroadcastReceiver() {
+            override fun onReceive(from: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
+                    val most = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 0)
+                    level = if (most > 0) intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / most else -1
+                    charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                }
+                now = time()
+            }
+        }
+        ContextCompat.registerReceiver(context, news, IntentFilter().apply { for (a in listOf(Intent.ACTION_BATTERY_CHANGED, Intent.ACTION_TIME_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) addAction(a) }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(news) }
+    }
+    Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Label(now)
+        if (level >= 0) {
+            val color = if (charging) c.accent else if (level <= 15) c.warning else c.text
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Battery {0} %", level) }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Canvas(Modifier.size(24.dp, 12.dp)) {
+                    val line = 1.5.dp.toPx()
+                    val wide = size.width - 3.dp.toPx()
+                    drawRoundRect(color, Offset(line / 2, line / 2), Size(wide - line, size.height - line), CornerRadius(2.dp.toPx()), Stroke(line))
+                    drawRect(color, Offset(wide, size.height * 0.3f), Size(2.dp.toPx(), size.height * 0.4f))
+                    drawRect(color, Offset(line * 2, line * 2), Size((wide - line * 4) * level / 100f, size.height - line * 4))
+                }
+                Label("$level %", size = 12)
+            }
+        }
     }
 }
 
@@ -381,6 +442,7 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
             IconButton("grid", tr("Grid"), scene::toggleGrid, enabled = work.studio == null, lit = scene.gridVisible)
             IconButton("section", tr("Section view"), { Command.Section.run(work, actions) }, enabled = Command.Section.enabled(work), lit = work.current?.section != null)
             if (actions.settings.menuButton) IconButton("wheel", tr("Commands"), scene::openMenu)
+            IconButton("focus", tr("Focus mode"), { work.focus(!work.focused) }, lit = work.focused)
         }
     }
 }

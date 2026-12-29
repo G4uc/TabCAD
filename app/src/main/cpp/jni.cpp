@@ -358,16 +358,16 @@ FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
     double at = 0;
     return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
-// Rows of a label and a value, titles without a value, and lines to draw as "@" with six numbers
+// Rows of a label and a value, titles without a value, and lines to draw as "@", for the sizes of an item "#", with six numbers and what is written there
 FN(jobjectArray, measure)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
     std::vector<std::string> l;
     const std::vector<std::uint32_t> picked = idList(env, ids);
     const Measured m = doc(h).measured(picked, revision);
     for (const auto& [label, value] : m.rows) l.push_back(label + "\t" + value);
-    for (const auto& [a, b] : m.lines) {
+    for (const auto* all : {&m.lines, &m.sizes}) for (const auto& [a, b, value] : *all) {
         char t[200];
-        std::snprintf(t, sizeof t, "@\t%.6f %.6f %.6f %.6f %.6f %.6f", a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
-        l.push_back(t);
+        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+        l.push_back(t + value);
     }
     return strings(env, l);
 }

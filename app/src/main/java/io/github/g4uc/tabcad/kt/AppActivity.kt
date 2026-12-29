@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -31,9 +32,11 @@ import androidx.core.view.WindowInsetsCompat
 import io.github.g4uc.tabcad.kt.ui.Actions
 import io.github.g4uc.tabcad.kt.ui.BOTTOM_HEIGHT
 import io.github.g4uc.tabcad.kt.ui.CloseAnswer
+import io.github.g4uc.tabcad.kt.ui.LocalFullScreen
 import io.github.g4uc.tabcad.kt.ui.MainScreen
 import io.github.g4uc.tabcad.kt.ui.TOP_HEIGHT
 import io.github.g4uc.tabcad.kt.ui.paletteFor
+import io.github.g4uc.tabcad.kt.ui.useWholeScreen
 import java.io.File
 
 class AppActivity : ComponentActivity(), Actions {
@@ -82,12 +85,14 @@ class AppActivity : ComponentActivity(), Actions {
                 LaunchedEffect(settings.leftHanded) { work.scene.setLeftHanded(settings.leftHanded) }
                 val icon = HomeIcon.of(look.icon)
                 LaunchedEffect(icon) { showIcon(icon) }
-                LaunchedEffect(look.scale, look.tree) { view.requestApplyInsets() } // the bars have another height
+                val full = look.fullScreen
+                LaunchedEffect(full) { WindowCompat.getInsetsController(window, window.decorView).useWholeScreen(full); trace("full screen $full") }
+                LaunchedEffect(look.scale, look.tree, work.focused) { view.requestApplyInsets() } // the bars have another height
                 LaunchedEffect(now, look) {
                     work.scene.setStyle(now, look)
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !now; isAppearanceLightNavigationBars = !now }
                 }
-                MainScreen(work, this@AppActivity, paletteFor(now, look))
+                CompositionLocalProvider(LocalFullScreen provides full) { MainScreen(work, this@AppActivity, paletteFor(now, look)) }
             }
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) // else nobody tells how high the keyboard is
@@ -98,9 +103,9 @@ class AppActivity : ComponentActivity(), Actions {
             val i = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val dp = resources.scaledDensity()
             val p = view.layoutParams as FrameLayout.LayoutParams
-            val left = i.left + Math.round(paneWidth(resources) * dp)
-            val top = i.top + Math.round(TOP_HEIGHT * dp)
-            val bottom = i.bottom + Math.round(BOTTOM_HEIGHT * dp)
+            val left = i.left + if (work.focused) 0 else Math.round(paneWidth(resources) * dp)
+            val top = i.top + if (work.focused) 0 else Math.round(TOP_HEIGHT * dp)
+            val bottom = i.bottom + if (work.focused) 0 else Math.round(BOTTOM_HEIGHT * dp)
             if (p.leftMargin != left || p.topMargin != top || p.rightMargin != i.right || p.bottomMargin != bottom) {
                 p.setMargins(left, top, i.right, bottom)
                 view.layoutParams = p

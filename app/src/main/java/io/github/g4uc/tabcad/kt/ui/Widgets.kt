@@ -1,5 +1,8 @@
 package io.github.g4uc.tabcad.kt.ui
 
+import android.os.Build
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -51,6 +54,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -71,13 +75,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.debug
-import io.github.g4uc.tabcad.kt.trace
 import io.github.g4uc.tabcad.kt.tr
+import io.github.g4uc.tabcad.kt.trace
 import kotlinx.coroutines.delay
 
 val Rounded = RoundedCornerShape(4.dp)
@@ -186,9 +194,24 @@ fun Modifier.aboveKeyboard(): Modifier {
     }
 }
 
-/** Popups and dialogs are windows of their own, which know only the size that Android gives them. */
+/** Whether the bars of Android are hidden */
+val LocalFullScreen = compositionLocalOf { false }
+fun WindowInsetsControllerCompat.useWholeScreen(on: Boolean) {
+    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (on) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
+}
+
+/** Popups and dialogs are windows of their own, which know only the size that Android gives them. Each would also bring back the bars of Android. */
 @Composable
-fun Scaled(outside: Density, content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides Density(outside.density, LocalDensity.current.fontScale), content = content)
+fun Scaled(outside: Density, content: @Composable () -> Unit) {
+    val view = LocalView.current
+    if (LocalFullScreen.current) LaunchedEffect(view) {
+        val window = (view.parent as? DialogWindowProvider)?.window
+        if (window != null) WindowCompat.getInsetsController(window, view).useWholeScreen(true)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.windowInsetsController?.run { systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsets.Type.systemBars()) }
+    }
+    CompositionLocalProvider(LocalDensity provides Density(outside.density, LocalDensity.current.fontScale), content = content)
+}
 
 @Composable
 fun ScaledDialog(onClose: () -> Unit, properties: DialogProperties = DialogProperties(), content: @Composable () -> Unit) {

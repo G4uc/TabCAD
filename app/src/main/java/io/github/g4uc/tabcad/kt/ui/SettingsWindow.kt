@@ -224,6 +224,8 @@ private fun ThemePage(look: Look, dark: Boolean, onChange: (Look) -> Unit) {
     Switch(tr("Infinite grid"), tr("The grid has no border and follows the zoom"), look.endlessGrid) { onChange(look.copy(endlessGrid = it)) }
 
     Title(tr("LAYOUT"))
+    Switcher(tr("Screen"), listOf(false to tr("Windowed"), true to tr("Fullscreen")), look.fullScreen) { onChange(look.copy(fullScreen = it)) }
+    Label(tr("Fullscreen hides the bars of Android. The time and the battery are at the top right. Swipe from the edge of the screen to see the bars for a moment."), size = 12, color = c.dim, lines = 4)
     Switcher(tr("Steps of the part"), listOf(false to tr("Timeline"), true to tr("Feature tree")), look.tree) { onChange(look.copy(tree = it)) }
     Label(if (look.tree) tr("The steps and the window of a command are at the left, and commands are called Extruded Boss/Base, Extruded Cut or Smart Dimension. Your parts stay the same.")
         else tr("The steps are in a row at the bottom, the window of a command is at the right."), size = 12, color = c.dim, lines = 3)

@@ -14,6 +14,7 @@ object News {
             tr("In the layout Feature tree a step is renamed and dragged to another place, and it lights up with the faces that it made."),
             tr("Wireframe shows only the edges."),
             tr("Focus mode, the last button below the view, leaves only the part and that bar."),
+            tr("The house beside the cube shows the part in its real size when the screen has room for it."),
             tr("Settings, Theme has Fullscreen: the bars of Android go, the time and the battery stay."),
             tr("Measure writes lengths, diameters and angles on the part, and gives the perpendicular distance."),
             tr("A hint that is cut off opens whole when you tap it."),

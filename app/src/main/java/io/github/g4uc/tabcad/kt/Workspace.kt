@@ -726,7 +726,17 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (scene.real) { scene.fit(); return }
         val (w, h, roomW, roomH) = scene.room(pxPerMm)
         if (w > roomW || h > roomH) problem = tr("The part does not fit on this screen in its real size. From here it is {0} x {1} mm, and there is room for {2} x {3} mm.", Math.round(w), Math.round(h), roomW.toInt(), roomH.toInt())
-        else { scene.showReal(pxPerMm); current?.say(if (measured) tr("1 cm of the part is 1 cm on the screen") else tr("To be exact, calibrate the screen in Settings, General")) }
+        else showReal()
+    }
+    private fun showReal() {
+        val (pxPerMm, measured) = glass
+        scene.showReal(pxPerMm)
+        current?.say(if (measured) tr("1 cm of the part is 1 cm on the screen") else tr("To be exact, calibrate the screen in Settings, General"))
+    }
+    /** The view from the start, in the real size when there is room for it */
+    fun home() {
+        scene.fit()
+        if (scene.sketch == null && current?.hasBody == true && scene.fits(glass.first)) showReal()
     }
     /** Keeps light, shadow or background in the file, see Document::render() in C++. */
     fun studioChanged(command: String) {

@@ -410,7 +410,7 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
     val beside = tall || tight
     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
-        IconButton("home", tr("Home view"), scene::fit, size = 32.dp)
+        IconButton("home", tr("Home view"), work::home, size = 32.dp)
     }
     if (docked) { // the window is in the pane, and what ends it is up here as well
         val form = work.form

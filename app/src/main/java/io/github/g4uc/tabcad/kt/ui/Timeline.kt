@@ -175,16 +175,19 @@ fun FeatureTree(work: Workspace, most: Dp) {
     var held by remember(part, part.steps) { mutableStateOf<HeldStep?>(null) }
     val now2 by rememberUpdatedState(if (free && !part.busy) rows else emptyList())
     val scope = rememberCoroutineScope()
-    val move by rememberUpdatedState { step: Int?, at: Offset ->
+    val steps by rememberUpdatedState(part.steps)
+    val move by rememberUpdatedState { info: StepInfo?, at: Offset ->
         val h = held
+        val step = part.steps.indexOf(info).takeIf { it >= 0 } // the steps can change under the finger, as by an undo: then nothing is held any more
         held = if (step == null) null else if (h?.step == step) h.also { it.at = at } else HeldStep(step, at).also { n -> scope.launch { n.room = work.roomOf(step) } }
     }
-    val drop by rememberUpdatedState { step: Int, at: Offset ->
+    val drop by rememberUpdatedState { info: StepInfo, at: Offset ->
         held = null
-        gapAt(list, now2, step, at.y)?.let { (gap, _) -> work.reorder(step, now2.getOrNull(gap)?.step ?: part.steps.size, names[step]) }
+        val step = part.steps.indexOf(info)
+        if (step >= 0) gapAt(list, now2, step, at.y)?.let { (gap, _) -> work.reorder(step, now2.getOrNull(gap)?.step ?: part.steps.size, names[step]) }
         Unit
     }
-    Box(Modifier.dragged(list, { at -> rowAt(list, now2, at.y)?.takeIf { !it.below && at.x >= 20.dp.toPx() }?.step }, { list.canScrollForward || list.canScrollBackward }, { s, at -> move(s, at) }, { s, at -> drop(s, at) })) {
+    Box(Modifier.dragged(list, { at -> rowAt(list, now2, at.y)?.takeIf { !it.below && at.x >= 20.dp.toPx() }?.let { steps.getOrNull(it.step) } }, { list.canScrollForward || list.canScrollBackward }, { s, at -> move(s, at) }, { s, at -> drop(s, at) })) {
     LazyColumn(Modifier.heightIn(max = most), list) {
         items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
         itemsIndexed(rows, { _, row -> row.step }) { at, row ->

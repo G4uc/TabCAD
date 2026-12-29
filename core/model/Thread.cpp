@@ -130,12 +130,12 @@ ThreadSides makeSides(double major, double minor, double crest, double pitch, do
         for (size_t k = 0; k + 1 < at.size(); ++k) {
             Part p{at[k], at[k + 1], before, {}, {}};
             build.MakeVertex(p.b, line[i]->Value(p.to), kNear);
-            build.MakeEdge(p.edge, line[i], kNear);
+            const Handle(Geom_BSplineCurve) own = Handle(Geom_BSplineCurve)::DownCast(line[i]->Copy()); // with the whole helix, everything that is done with this edge takes longer
+            own->Segment(p.from, p.to);
+            build.MakeEdge(p.edge, own, kNear);
             build.Add(p.edge, p.a.Oriented(TopAbs_FORWARD));
             build.Add(p.edge, p.b.Oriented(TopAbs_REVERSED));
             build.Range(p.edge, p.from, p.to);
-            build.UpdateEdge(p.edge, new Geom2d_Line(gp_Pnt2d(0, 0), gp_Dir2d(0, 1)), strip[i], TopLoc_Location(), kNear);
-            build.UpdateEdge(p.edge, new Geom2d_Line(gp_Pnt2d(1, i ? 0 : -kTurn), gp_Dir2d(0, 1)), strip[(i + 3) % 4], TopLoc_Location(), kNear);
             before = p.b;
             parts[i].push_back(std::move(p));
         }
@@ -147,6 +147,7 @@ ThreadSides makeSides(double major, double minor, double crest, double pitch, do
         const double later = i == 3 ? kTurn : 0; // what is added to an angle on its right line
         const auto corner = [&](const std::vector<Part>& on, double t) { for (const auto& p : on) { if (std::abs(p.from - t) < 1e-9) return p.a; if (std::abs(p.to - t) < 1e-9) return p.b; } return TopoDS_Vertex(); };
         TopoDS_Edge under;
+        Handle(Geom2d_Line) below;
         for (size_t k = 0; k <= cuts.size() + 1; ++k) { // the edges across, and a face below each one but the first
             const bool end = k == 0 || k > cuts.size();
             const double a = k == 0 ? low(i) : end ? high(i) : cuts[k - 1], b = k == 0 ? low(i + 1) : end ? high(i + 1) : cuts[k - 1];
@@ -154,12 +155,23 @@ ThreadSides makeSides(double major, double minor, double crest, double pitch, do
             const TopoDS_Vertex u = corner(parts[i], a), v = corner(other, b + later);
             if (u.IsNull() || v.IsNull()) return {};
             const Handle(Geom2d_Line) across = new Geom2d_Line(p, gp_Dir2d(gp_Vec2d(p, q)));
-            BRepBuilderAPI_MakeEdge make(across, strip[i], u, v, 0, p.Distance(q));
+            // The face below has only its own part of the strip
+            const double a0 = k > 1 ? cuts[k - 2] : low(i), b0 = k > 1 ? cuts[k - 2] : low(i + 1);
+            Handle(Geom_BSplineSurface) own = strip[i];
+            if (k) {
+                own = Handle(Geom_BSplineSurface)::DownCast(strip[i]->Copy());
+                own->Segment(0, 1, std::min(a0, b0), std::max(a, b));
+            }
+            BRepBuilderAPI_MakeEdge make(across, own, u, v, 0, p.Distance(q));
             if (!make.IsDone()) return {};
             const TopoDS_Edge over = make.Edge();
             if (!BRepLib::BuildCurve3d(over)) return {};
             if (k) {
-                const double a0 = k > 1 ? cuts[k - 2] : low(i), b0 = k > 1 ? cuts[k - 2] : low(i + 1);
+                const auto lies = [&](const TopoDS_Edge& e, const Handle(Geom2d_Curve)& flat) { build.UpdateEdge(e, flat, own, TopLoc_Location(), kNear); };
+                lies(under, below);
+                if (k == 1) build.UpdateEdge(under, Handle(Geom2d_Curve)(), strip[i], TopLoc_Location(), kNear); // it was made on all of it
+                for (const auto& x : other) if (x.from > b0 + later - 1e-9 && x.to < b + later + 1e-9) lies(x.edge, new Geom2d_Line(gp_Pnt2d(1, -later), gp_Dir2d(0, 1)));
+                for (const auto& x : parts[i]) if (x.from > a0 - 1e-9 && x.to < a + 1e-9) lies(x.edge, new Geom2d_Line(gp_Pnt2d(0, 0), gp_Dir2d(0, 1)));
                 TopoDS_Wire wire;
                 build.MakeWire(wire);
                 build.Add(wire, under);
@@ -168,11 +180,12 @@ ThreadSides makeSides(double major, double minor, double crest, double pitch, do
                 for (auto x = parts[i].rbegin(); x != parts[i].rend(); ++x) if (x->from > a0 - 1e-9 && x->to < a + 1e-9) build.Add(wire, x->edge.Reversed());
                 wire.Closed(Standard_True);
                 TopoDS_Face face;
-                build.MakeFace(face, strip[i], 1e-7);
+                build.MakeFace(face, own, 1e-7);
                 build.Add(face, wire);
                 build.Add(out.shell, face);
             }
             under = over;
+            below = across;
         }
     }
     // Which way does it look?

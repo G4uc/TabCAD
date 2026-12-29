@@ -4,6 +4,9 @@
 #include "Thread.h"
 #include "core/kernel/Fillet.h"
 #include "core/sketch/Bent.h"
+#include <memory>
+#include <ElSLib.hxx>
+#include <BRepTopAdaptor_FClass2d.hxx>
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_BuilderAlgo.hxx>
@@ -381,8 +384,8 @@ TopoDS_Shape stacked(const TopoDS_Shape& oldPart, const TopTools_ListOfShape& ol
     return all;
 }
 
-// `seat` is a plane that all the new solids stand on, at the side of its normal.
-Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std::string& step, const TopoDS_Shape& loose = {}, const std::vector<TopoDS_Face>& flats = {}, const gp_Pln* seat = nullptr, const Twins& twins = {}) {
+// `seat` is a plane that all the new solids stand on, at the side of its normal. `clear`: nothing of the part is near them there.
+Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std::string& step, const TopoDS_Shape& loose = {}, const std::vector<TopoDS_Face>& flats = {}, const gp_Pln* seat = nullptr, const Twins& twins = {}, bool clear = false) {
     FaceNames names;
     TopTools_ListOfShape tools;
     Body tool; // all of them, for their names
@@ -485,7 +488,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         else {
             TopoDS_Shape result;
             bool done = false;
-            if (seat && on.Extent() == 1 && under(on.First(), *seat)) try {
+            if (seat && on.Extent() == 1 && (clear || under(on.First(), *seat))) try {
                 FaceNames now, was, newer;
                 TopoDS_Compound touched;
                 was.add(in);
@@ -649,6 +652,55 @@ bool profileFace(const Body& body, const TopoDS_Face& face, ProfileFace& out) {
     return true;
 }
 
+// How far the part goes on over the profiles, when what would be extruded in there is nothing but its own material. Only what comes out of it
+// then has to be added. 0 when that is not certain: all along the way nothing of the part may be near but flat faces across it, at the profiles
+// and where it comes out.
+static double within(const Body& in, const std::vector<ProfileFace>& profiles, const gp_Dir& way, double length) {
+    TopTools_IndexedMapOfShape solids, faces;
+    TopExp::MapShapes(in.shape, TopAbs_SOLID, solids);
+    if (solids.Extent() != 1) return 0;
+    TopExp::MapShapes(solids(1), TopAbs_FACE, faces);
+    const gp_Pnt base = middle(profiles[0].face);
+    struct Other { Bnd_Box box; double at = -1; }; // `at`: how far a flat face across the way is from the profiles
+    struct End { std::unique_ptr<BRepTopAdaptor_FClass2d> face; gp_Pln plane; double at; };
+    std::vector<Other> others;
+    std::vector<End> ends; // that look along the way
+    for (int i = 1; i <= faces.Extent(); ++i) {
+        const TopoDS_Face face = TopoDS::Face(faces(i));
+        const BRepAdaptor_Surface a(face, Standard_False);
+        Other o;
+        BRepBndLib::Add(face, o.box, Standard_False);
+        if (a.GetType() == GeomAbs_Plane && a.Plane().Axis().Direction().IsParallel(way, 1e-9)) {
+            o.at = gp_Vec(base, a.Plane().Location()).Dot(gp_Vec(way));
+            const gp_Dir n = a.Plane().Position().Direct() != (face.Orientation() == TopAbs_REVERSED) ? a.Plane().Axis().Direction() : a.Plane().Axis().Direction().Reversed();
+            if (o.at > 1e-3 && o.at < length - 1e-3 && n.Dot(way) > 0) ends.push_back({std::make_unique<BRepTopAdaptor_FClass2d>(face, 1e-7), a.Plane(), o.at});
+        }
+        others.push_back(std::move(o));
+    }
+    double top = 0;
+    for (const auto& p : profiles) {
+        const gp_Pnt on = middle(TopoDS::Edge(TopExp_Explorer(p.face, TopAbs_EDGE).Current()));
+        double here = 0;
+        for (const auto& e : ends) {
+            double u = 0, v = 0;
+            ElSLib::Parameters(e.plane, on.Translated(gp_Vec(way) * e.at), u, v);
+            if (e.face->Perform({u, v}) != TopAbs_IN) continue;
+            if (here > 0) return 0;
+            here = e.at;
+        }
+        if (here <= 0 || (top > 0 && std::abs(here - top) > 1e-6)) return 0;
+        if (top <= 0) top = here;
+        Bnd_Box box;
+        BRepBndLib::Add(p.face, box, Standard_False);
+        gp_Trsf there;
+        there.SetTranslation(gp_Vec(way) * length);
+        box.Add(box.Transformed(there));
+        box.Enlarge(1e-4);
+        for (const auto& o : others) if (std::abs(o.at) > 1e-6 && std::abs(o.at - top) > 1e-6 && !o.box.IsOut(box)) return 0;
+    }
+    return top;
+}
+
 Outcome extrude(const Body& in, const std::vector<ProfileFace>& profiles, double from, double to, Combine how, const std::string& step, double taper) {
     if (profiles.empty()) return failed("Select a profile first.");
     if (std::abs(to - from) < 1e-4) return failed("The distance is zero.");
@@ -658,6 +710,12 @@ Outcome extrude(const Body& in, const std::vector<ProfileFace>& profiles, double
     return guarded(sorry, [&]() -> Outcome {
         std::vector<Solid> made;
         Twins twins;
+        std::vector<TopoDS_Face> flats; // when they lie in one plane
+        if (!tapers) for (const auto& p : profiles) if (p.up.IsEqual(profiles[0].up, 1e-9) && std::abs(gp_Vec(middle(profiles[0].face), middle(p.face)).Dot(p.up)) < 1e-6) flats.push_back(p.face);
+        if (flats.size() != profiles.size()) flats.clear();
+        const bool on = !flats.empty() && std::min(std::abs(from), std::abs(to)) < 1e-9; // they start in the plane of the profiles
+        const gp_Dir way = from + to > 0 ? profiles[0].up : profiles[0].up.Reversed();
+        const double skip = on && how == Combine::Join && !in.empty() ? within(in, profiles, way, std::abs(to - from)) : 0;
         const auto add = [&](const ProfileFace& p, double from, double to) {
             gp_Trsf t;
             t.SetTranslation(gp_Vec(p.up) * from);
@@ -702,14 +760,10 @@ Outcome extrude(const Body& in, const std::vector<ProfileFace>& profiles, double
         };
         for (const auto& p : profiles) {
             const bool both = tapers && from < -1e-9 && to > 1e-9; // each side tapers away from the profile
-            if (both ? !add(p, 0, to) || !add(p, 0, from) : !(std::abs(to) < std::abs(from) ? add(p, to, from) : add(p, from, to))) return failed(sorry);
+            if (both ? !add(p, 0, to) || !add(p, 0, from) : !(std::abs(to) < std::abs(from) ? add(p, to + (from > to ? skip : -skip), from) : add(p, from + (to > from ? skip : -skip), to))) return failed(sorry);
         }
-        std::vector<TopoDS_Face> flats; // when they lie in one plane
-        if (!tapers) for (const auto& p : profiles) if (p.up.IsEqual(profiles[0].up, 1e-9) && std::abs(gp_Vec(middle(profiles[0].face), middle(p.face)).Dot(p.up)) < 1e-6) flats.push_back(p.face);
-        if (flats.size() != made.size()) flats.clear();
-        const bool on = !flats.empty() && std::min(std::abs(from), std::abs(to)) < 1e-9; // they start in the plane of the profiles
-        const gp_Pln seat(middle(profiles[0].face), from + to > 0 ? profiles[0].up : profiles[0].up.Reversed());
-        return combine(in, std::move(made), how, step, {}, flats, on ? &seat : nullptr, twins);
+        const gp_Pln seat(middle(profiles[0].face).Translated(gp_Vec(way) * skip), way);
+        return combine(in, std::move(made), how, step, {}, flats, on ? &seat : nullptr, twins, skip > 0);
     });
 }
 
@@ -728,6 +782,12 @@ Outcome extrudeUntil(const Body& in, const std::vector<ProfileFace>& profiles, c
     return guarded("This profile cannot be extruded up to that surface.", [&]() -> Outcome {
         const BRepAdaptor_Surface s(target);
         const auto kind = s.GetType();
+        if (kind == GeomAbs_Plane) { // parallel to all of the profiles: as if this distance was entered
+            const gp_Vec n(s.Plane().Axis().Direction());
+            std::vector<double> away;
+            for (const auto& p : profiles) if (const double lean = n.Dot(gp_Vec(p.up)); std::abs(lean) > 1 - 1e-12) away.push_back(gp_Vec(middle(p.face), s.Plane().Location()).Dot(n) / lean);
+            if (away.size() == profiles.size() && std::abs(away[0]) > 1e-4 && std::all_of(away.begin(), away.end(), [&](double d) { return std::abs(d - away[0]) < 1e-9; })) return extrude(in, profiles, 0, away[0], how, step, 0);
+        }
         std::vector<Solid> made;
         const auto prismOf = [&](const ProfileFace& p, double d, const char* end) {
             BRepPrimAPI_MakePrism prism(p.face, gp_Vec(p.up) * d);
@@ -1493,6 +1553,7 @@ Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const Thre
       const auto keys = owners(in, faces);
       const Body one = only(in, keys);
       std::vector<ThreadPlace> places;
+      std::unique_ptr<BRepClass3d_SolidClassifier> inside;
       std::vector<Solid> zones[2]; // taken out, and filled
       for (const auto& face : faces) {
         ThreadSpec spec = asked;
@@ -1503,8 +1564,11 @@ Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const Thre
         // Is the material outside? The axis is enough to tell, because the face goes all the way around.
         const gp_Pnt beside = s.Value(s.FirstUParameter(), from + high / 2), centre = round.Axis().Location().Translated(gp_Vec(way) * (from + high / 2));
         const gp_Vec out(centre, beside);
-        const BRepClass3d_SolidClassifier inside(one.shape, beside.Translated(out.Normalized() * std::min(1e-3, radius / 100)), 1e-7);
-        const bool hole = inside.State() == TopAbs_IN;
+        if (!spec.bored) { // that takes long beside other threads, so the part is prepared only once
+            if (!inside) inside = std::make_unique<BRepClass3d_SolidClassifier>(one.shape);
+            inside->Perform(beside.Translated(out.Normalized() * std::min(1e-3, radius / 100)), 1e-7);
+        }
+        const bool hole = spec.bored || inside->State() == TopAbs_IN;
         double start = 0, length = high;
         if (spec.length > 0) {
             length = std::min(spec.length, high - spec.offset);

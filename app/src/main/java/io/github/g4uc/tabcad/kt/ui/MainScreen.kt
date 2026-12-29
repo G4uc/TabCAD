@@ -307,21 +307,20 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val picture = work.picture
     val special = sketching || sheet != null || studio != null || picture != null
     BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
-        val small = special && maxWidth < 600.dp // on an upright phone the large button would leave no room for the tools beside Finish
-        val left = if (small) 8.dp else 122.dp
+        val finish = if (maxWidth < 600.dp) 72.dp else 104.dp // on an upright phone the tools need the room
         Box(Modifier.at(130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
             Label(if (sheet != null) tr("DRAWING") else if (picture != null) tr("PICTURE") else if (studio != null) tr("RENDER") else if (sketching) tr("SKETCH") else if (work.assembling) tr("ASSEMBLE") else tr("SOLID"), Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
-        ModeButton(work, if (small) Modifier.at(8.dp, 1.dp).size(104.dp, 27.dp) else Modifier.at(8.dp, 30.dp).size(104.dp, 60.dp), if (small) 30.dp else 64.dp)
+        ModeButton(work, Modifier.at(8.dp, 30.dp).size(104.dp, 60.dp))
         if (special) {
             val tab = if (sheet != null) ToolTab.Drawing else if (picture != null) ToolTab.Picture else if (studio != null) ToolTab.Render else ToolTab.Sketch
-            key(tab) { ModeRibbon(tab, work, settings, actions, Modifier.padding(start = left, top = 30.dp, end = 122.dp)) } // each one begins at its left end
+            key(tab) { ModeRibbon(tab, work, settings, actions, Modifier.padding(start = 122.dp, top = 30.dp, end = finish + 18.dp)) } // each one begins at its left end
             val focus = LocalFocusManager.current
             FinishButton(if (sheet != null) tr("Finish Drawing") else if (picture != null) tr("Finish Picture") else if (studio != null) tr("Finish Render") else Command.Finish.title, {
                 focus.clearFocus() // what is typed in a field counts
                 if (sheet != null) work.closeDrawing() else if (picture != null) work.closePicture() else if (studio != null) work.closeRender() else work.finishSketch()
-            }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp))
+            }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), finish)
         } else Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
         }
@@ -331,7 +330,7 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
 
 /** It says the mode and leads straight to every other one. */
 @Composable
-private fun ModeButton(work: Workspace, modifier: Modifier, drop: Dp) {
+private fun ModeButton(work: Workspace, modifier: Modifier) {
     val c = LocalPalette.current
     val focus = LocalFocusManager.current
     var open by remember { mutableStateOf(false) }
@@ -342,7 +341,7 @@ private fun ModeButton(work: Workspace, modifier: Modifier, drop: Dp) {
         Pressable({ focus.clearFocus(); open = true }, Modifier.fillMaxSize(), idle = c.raised, border = c.line) { // what is typed in a field counts
             Row(verticalAlignment = Alignment.CenterVertically) { Label(name, Modifier.weight(1f, false).padding(start = 3.dp), if (narrow) 12 else 14, bold = true, fit = true); Glyph("down", c.dim, c.dim, if (narrow) 14.dp else 18.dp) }
         }
-        MenuPopup(open, { open = false }, drop) {
+        MenuPopup(open, { open = false }, 64.dp) {
             fun to(next: Mode) { open = false; work.go(next) }
             PictureItem(tr("Design"), true, "extrude", mode == Mode.Design, tr("Sketches and solids")) { to(Mode.Design) }
             if (!treeStyle) PictureItem(tr("Assemble"), true, "joint", mode == Mode.Assemble, tr("Parts and joints")) { to(Mode.Assemble) } // the other layout has a tab for it in Design

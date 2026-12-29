@@ -43,7 +43,7 @@ namespace tabcad {
 namespace {
 constexpr double kTurn = 2 * 3.14159265358979323846;
 constexpr int kPoints = 24; // of a helix in one turn; the error is a few 1e-6 of the radius
-constexpr double kPiece = 8; // turns in one face: long ones take much longer to turn into triangles
+constexpr double kPiece = 5; // turns in one face: long ones take longer to turn into triangles, short ones make many faces
 const struct { double d, p, fine; } kSizes[] = {
     {2, 0.4, 0.25}, {2.5, 0.45, 0.35}, {3, 0.5, 0.35}, {4, 0.7, 0.5}, {5, 0.8, 0.5}, {6, 1, 0.75}, {8, 1.25, 1}, {10, 1.5, 1.25},
     {12, 1.75, 1.25}, {14, 2, 1.5}, {16, 2, 1.5}, {18, 2.5, 1.5}, {20, 2.5, 1.5}, {22, 2.5, 1.5}, {24, 3, 2}, {27, 3, 2},

@@ -82,7 +82,7 @@ private fun Faces(work: Workspace, print: PrintStudio, pick: PrintPick, name: St
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(name, Modifier.width(84.dp).padding(end = 4.dp), fit = true)
         Pressable({ work.printPick(if (on) null else pick) }, Modifier.weight(1f).height(34.dp), lit = on, idle = c.raised, border = if (on) c.accent else c.line, hint = name) {
-            Label(if (count == 0) if (on) tr("Tap faces") else usual else tr("{0} faces", count), Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = if (count > 0) 34.dp else 8.dp), fit = true)
+            Label(if (count == 0) if (on) tr("Tap faces") else usual else if (count == 1) tr("1 face") else tr("{0} faces", count), Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = if (count > 0) 34.dp else 8.dp), fit = true)
             if (count > 0) IconButton("close", tr("Back to the usual face"), { work.printFaces(pick, emptyList()) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
         }
     }

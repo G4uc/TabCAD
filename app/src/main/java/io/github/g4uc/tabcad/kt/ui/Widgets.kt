@@ -138,7 +138,7 @@ fun IconButton(glyph: String, hint: String, onClick: () -> Unit, modifier: Modif
 fun RibbonTool(glyph: String, name: String, onClick: () -> Unit, enabled: Boolean = true, lit: Boolean = false, width: Dp = 62.dp) {
     val c = LocalPalette.current
     Pressable(onClick, Modifier.widthIn(min = width).height(60.dp), enabled, lit, border = if (lit) c.accent else Color.Transparent) {
-        Column(Modifier.padding(horizontal = if (width < 62.dp) 4.dp else 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(horizontal = if (width < 50.dp) 2.dp else if (width < 62.dp) 4.dp else 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(glyph, if (enabled) c.text else c.off, if (enabled) c.accent else c.off, 30.dp)
             Spacer(Modifier.height(5.dp))
             Label(name, size = 12, color = if (enabled) c.text else c.off)

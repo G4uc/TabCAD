@@ -63,7 +63,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Constraints, and dimensions with numbers or expressions; closed areas are found automatically
 
 **Solid**
-- Extrude with taper, revolve, sweep, loft, box; join, cut, intersect or new body
+- Extrude with taper, as a thin wall, or up to a face or plane; revolve, sweep, loft, box; join, cut, intersect or new body
+- Holes for metric screws from M3 to M12: clearance, tapped, counterbored or countersunk
 - Fillet, chamfer and shell, which also tell the largest value that still works
 - Rectangular and circular pattern, mirror, combine, split, move and copy
 - Metric threads as real geometry, standard or fine, or with your own number of turns and width of the groove; with a clearance for printing
@@ -99,7 +100,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 **Working with it**
 - Short instructions with moving pictures at the first start, and again any time in the settings; they follow your pen and your settings
-- Two layouts: a timeline at the bottom, or a feature tree at the left with the command beside your part and names such as Extruded Boss/Base
+- Two layouts: a timeline at the bottom, or a feature tree at the left with the command beside your part and names such as Extruded Boss/Base;
+  in the tree steps are renamed, dragged to another place, and light up with the faces that they made
 - Several parts open in tabs, automatic backup, autosave, folders for your files
 - A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
 - Real Size shows a part as large as it is, on a screen that you calibrate with a ruler or a bank card

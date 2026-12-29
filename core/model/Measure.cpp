@@ -223,7 +223,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         if (with.line) upright(*dot.point, foot(*with.line, *dot.point));
     } else if (s.line && t.line) {
         const gp_Vec u(s.line->Direction()), v(t.line->Direction()), n = u.Crossed(v), gap(s.line->Location(), t.line->Location());
-        if (s.line->Direction().IsParallel(t.line->Direction(), tiny)) upright(s.line->Location(), foot(*t.line, s.line->Location()));
+        if (s.line->Direction().IsParallel(t.line->Direction(), tiny)) { const gp_Pnt p = distance >= 0 && !endless(a) ? first : s.line->Location(); upright(p, foot(*t.line, p)); }
         else if (n.Magnitude() > tiny && std::abs(gap.Dot(n.Normalized())) > 1e-6) { // they pass each other
             const gp_Pnt p = s.line->Location().Translated(u * (gap.Crossed(v).Dot(n) / n.SquareMagnitude()));
             upright(p, foot(*t.line, p));

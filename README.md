@@ -89,10 +89,17 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Soft light and shadows, six backgrounds, one of them transparent
 - Saves the picture to the gallery or shares it
 
-**Drawing and 3D print**
+**3D Print**
+- Simulates a load on the part, in N, g or kg and from any side: the stress, the weak spots and how the part bends
+- Counts with the material, the infill and its percentage, the layer height and the walls
+- Compares ways to lay the part, with the supports that each needs and the force that it holds
+- It is an estimate; do not rely on it where safety depends on the part
+
+**Drawing and export**
 - Aligned views and an isometric one, hidden and centre lines, dimensions; PDF and DXF
 - A title block with the fields of EN ISO 7200, each of which can be added or taken away
 - 3MF, STL and OBJ, with a check that the model is closed
+- A 3D page: one HTML file that turns the part in any browser, also without internet, with a section and a wireframe
 
 **Parts from elsewhere**
 - STL, OBJ and 3MF files open as parts that can be changed: flat faces, round holes, pins and cones are found
@@ -106,6 +113,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 - A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
 - Real Size shows a part as large as it is, on a screen that you calibrate with a ruler or a bank card
 - Focus mode with only the part and one bar, and fullscreen without the bars of Android
+- A lock that refuses every touch until you tap it again
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
 - English, Slovak, Czech, German and French; the tools are called as in other CAD programs, and the files are the same in every language
 - The size of the interface and the colour of the icon can be chosen; for right- and left-handed people
@@ -118,13 +126,14 @@ The app shows the same with moving pictures when it starts for the first time, a
 | `.brep` | yes | |
 | `.stl`, `.obj`, `.3mf` | yes | yes |
 | `.png`, `.jpg` as outlines for a sketch or on a plane, `.svg` as a sketch | yes | |
+| `.html`, the 3D page | | yes |
 | `.csv` of the parts list | | yes |
 | `.pdf`, `.dxf` of the drawing | | yes |
 | `.png` of the Render mode | | yes |
 
 ## Known issues
 
-- **Android 10:** a start of the app sometimes crashes or leaves an empty screen. Close the app and start it again. Seen in about 4 of 100 starts on an emulator, in v6.1 as often as in v6.2; the crashes come from libraries of Android. It has not been tried on a real device with Android 10.
+- **Android 10:** a start of the app sometimes crashes or leaves an empty screen. Close the app and start it again. Seen in about 4 of 100 starts on an emulator, measured with v6.1 and v6.2; the crashes come from libraries of Android. It has not been tried on a real device with Android 10.
 
 ## Ideas and problems
 

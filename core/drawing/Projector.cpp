@@ -8,11 +8,13 @@
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <GCPnts_TangentialDeflection.hxx>
+#include <HLRAlgo_BiPoint.hxx>
+#include <HLRAlgo_EdgeIterator.hxx>
+#include <HLRAlgo_EdgeStatus.hxx>
 #include <HLRAlgo_Projector.hxx>
 #include <HLRBRep_Algo.hxx>
 #include <HLRBRep_HLRToShape.hxx>
 #include <HLRBRep_PolyAlgo.hxx>
-#include <HLRBRep_PolyHLRToShape.hxx>
 #include <BRepTools.hxx>
 #include <Geom_BSplineSurface.hxx>
 #include <Geom_RectangularTrimmedSurface.hxx>
@@ -23,8 +25,9 @@
 #include <TopoDS.hxx>
 #include <algorithm>
 #include <cmath>
-#include <map>
+#include <iterator>
 #include <mutex>
+#include <unordered_map>
 
 namespace tabcad {
 namespace {
@@ -61,15 +64,21 @@ bool winding(const TopoDS_Shape& shape) {
 // Joins short pieces that go on in the same direction, so that dashes run through them.
 void chain(std::vector<PlotLine>& lines) {
     const double tiny = 1e-4;
-    std::map<std::pair<long long, long long>, std::vector<size_t>> ends;
+    struct End { std::pair<long long, long long> cell; size_t line; bool operator<(const End& o) const { return cell != o.cell ? cell < o.cell : line < o.line; } };
+    struct Hash { size_t operator()(const std::pair<long long, long long>& c) const { return size_t(c.first) * 0x9E3779B97F4A7C15ull ^ size_t(c.second) * 0xC2B2AE3D27D4EB4Full; } };
+    std::vector<End> all;
+    std::unordered_map<std::pair<long long, long long>, std::pair<size_t, size_t>, Hash> ends; // from and to in `all`
     const auto cell = [&](Dot p) { return std::make_pair(std::llround(p.x / tiny / 4), std::llround(p.y / tiny / 4)); };
-    for (size_t i = 0; i < lines.size(); ++i) for (Dot p : {lines[i].points.front(), lines[i].points.back()}) ends[cell(p)].push_back(i);
+    for (size_t i = 0; i < lines.size(); ++i) for (Dot p : {lines[i].points.front(), lines[i].points.back()}) all.push_back({cell(p), i});
+    std::sort(all.begin(), all.end());
+    ends.reserve(all.size());
+    for (size_t i = 0, k; i < all.size(); i = k) { for (k = i + 1; k < all.size() && all[k].cell == all[i].cell;) ++k; ends[all[i].cell] = {i, k}; }
     std::vector<bool> used(lines.size());
     std::vector<PlotLine> out;
     for (size_t i = 0; i < lines.size(); ++i) {
         if (used[i]) continue;
         used[i] = true;
-        PlotLine l = lines[i];
+        PlotLine l = std::move(lines[i]);
         for (int side = 0; side < 2; ++side) {
             for (bool more = true; more;) {
                 more = false;
@@ -80,7 +89,8 @@ void chain(std::vector<PlotLine>& lines) {
                 for (long long dx = -1; dx <= 1; ++dx) for (long long dy = -1; dy <= 1; ++dy) {
                     const auto found = ends.find({c.first + dx, c.second + dy});
                     if (found == ends.end()) continue;
-                    for (size_t k : found->second) {
+                    for (size_t n = found->second.first; n < found->second.second; ++n) {
+                        const size_t k = all[n].line;
                         if (used[k] || lines[k].pen != l.pen) continue;
                         const auto& p = lines[k].points;
                         const bool front = size(p.front() - at) < 4 * tiny;
@@ -92,7 +102,7 @@ void chain(std::vector<PlotLine>& lines) {
                 }
                 if (!more) break;
                 used[best] = true;
-                auto p = lines[best].points;
+                auto p = std::move(lines[best].points);
                 if (size(p.front() - at) >= 4 * tiny) std::reverse(p.begin(), p.end());
                 l.points.insert(l.points.end(), p.begin() + 1, p.end());
             }
@@ -283,12 +293,40 @@ std::unique_ptr<Projector::Result> Projector::look(Side s, const TopoDS_Shape& s
         quick->Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(), x.out, x.right))); // this one takes no other origin
         quick->Update();
         shift = flat(gp_Pnt());
-        HLRBRep_PolyHLRToShape found;
-        found.Update(quick);
-        add(found.HCompound(), Pen::Hidden);
-        add(found.Rg1LineVCompound(), Pen::Tangent);
-        add(found.VCompound(), Pen::Visible);
-        add(found.OutLineVCompound(), Pen::Visible);
+        // The kernel would make an edge of each of these thousands of pieces first (HLRBRep_PolyHLRToShape).
+        const gp_Trsf& turned = quick->Projector().Transformation();
+        std::vector<PlotLine> behind, smooth, sharp, outline;
+        const auto piece = [&](std::vector<PlotLine>& to, Pen pen, const gp_XY& a, const gp_XY& b) {
+            if ((b - a).SquareModulus() <= 1e-20) return;
+            PlotLine l;
+            l.pen = pen;
+            l.points = {Dot{a.X(), a.Y()} + shift, Dot{b.X(), b.Y()} + shift};
+            for (const Dot p : l.points) { low = {std::min(low.x, p.x), std::min(low.y, p.y)}; high = {std::max(high.x, p.x), std::max(high.y, p.y)}; }
+            if (size(l.points[1] - l.points[0]) >= 1e-6) to.push_back(std::move(l));
+        };
+        for (quick->InitHide(); quick->MoreHide(); quick->NextHide()) {
+            HLRAlgo_EdgeStatus status;
+            TopoDS_Shape of;
+            Standard_Boolean tangent, curved, outer, inner; // continuous to the first or a higher degree; the outline of a sharp edge, or within a face
+            const HLRAlgo_BiPoint::PointsT& ends = quick->Hide(status, of, tangent, curved, outer, inner);
+            gp_XYZ from = ends.Pnt1, to = ends.Pnt2;
+            turned.Transforms(from);
+            turned.Transforms(to);
+            const gp_XY a(from.X(), from.Y()), way = gp_XY(to.X(), to.Y()) - a;
+            if (way.Modulus() <= 1e-10) continue;
+            const bool edge = !(inner || (tangent && !outer));
+            Standard_Real t, u;
+            Standard_ShortReal around, about;
+            HLRAlgo_EdgeIterator it;
+            for (it.InitVisible(status); it.MoreVisible(); it.NextVisible()) {
+                it.Visible(t, around, u, about);
+                if (tangent && !curved && !outer) piece(smooth, Pen::Tangent, a + way * t, a + way * u);
+                if (edge) piece(sharp, Pen::Visible, a + way * t, a + way * u);
+                if (inner) piece(outline, Pen::Visible, a + way * t, a + way * u);
+            }
+            if (edge) for (it.InitHidden(status); it.MoreHidden(); it.NextHidden()) { it.Hidden(t, around, u, about); piece(behind, Pen::Hidden, a + way * t, a + way * u); }
+        }
+        for (auto* some : {&behind, &smooth, &sharp, &outline}) std::move(some->begin(), some->end(), std::back_inserter(r.lines));
         chain(r.lines);
     } catch (const Standard_Failure&) { r.lines.clear(); }
     else try {

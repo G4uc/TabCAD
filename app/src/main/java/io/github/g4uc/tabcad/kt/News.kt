@@ -8,6 +8,9 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.2.1" to listOf(
+            tr("Extruding a face with a thread standing on it takes a fraction of the time."),
+            tr("Joining and cutting beside a thread no longer fails once in a while.")),
         "6.2" to listOf(
             tr("New: Hole, for screws from M3 to M12, clear, tapped, counterbored or countersunk."),
             tr("Extrude goes up to a face or a plane, and can make a thin wall along the outline."),

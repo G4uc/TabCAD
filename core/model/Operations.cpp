@@ -41,6 +41,7 @@
 #include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
 #include <Geom_BSplineCurve.hxx>
+#include <Geom_BSplineSurface.hxx>
 #include <Geom2d_Curve.hxx>
 #include <TopLoc_Location.hxx>
 #include <Geom_Circle.hxx>
@@ -96,11 +97,19 @@ bool sound(const TopoDS_Shape& s, double* volume = nullptr) {
     return v > 1e-9;
 }
 
-// Small ones are quicker on one core, and then the others have time for the screen.
+// Small ones are quicker on one core, and then the others have time for the screen. A face of a thread is as much work as many flat ones.
 bool large(const TopTools_ListOfShape& shapes) {
-    int faces = 0;
-    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) if (++faces > 60) return true;
+    int work = 0;
+    TopLoc_Location at;
+    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next())
+        if (work += BRep_Tool::Surface(TopoDS::Face(f.Current()), at)->IsKind(STANDARD_TYPE(Geom_BSplineSurface)) ? 10 : 1; work > 60) return true;
     return false;
+}
+// With several cores the kernel shares its work out differently each time, and once in a while beside a thread that ends in a shape that is not whole.
+// `once` says whether it went well. One core always goes the same way.
+template <class F> bool surely(bool cores, F once) {
+    if (cores) try { if (once(true)) return true; } catch (const Standard_Failure&) {}
+    return once(false);
 }
 
 // The kernel looks again and again whether a solid is inside out. Its volume, which is known, says it too.
@@ -413,21 +422,24 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         }
         tool = nameBody(onlySolids(merged(each, {}, all)), all, {}, step);
     } else if (tools.Extent() > 1) {
-        BRepAlgoAPI_Fuse fuse;
         TopTools_ListOfShape first, rest;
         for (const auto& t : tools) (first.IsEmpty() ? first : rest).Append(t);
-        fuse.SetArguments(first);
-        fuse.SetTools(rest);
-        fuse.SetRunParallel(large(tools));
-        trust(fuse, first, rest);
-        fuse.Build();
-        double joined = 0;
-        if (!fuse.IsDone() || !sound(fuse.Shape(), &joined)) return failed("The profiles cannot be joined.");
-        FaceNames all;
-        for (const auto& m : made) follow(fuse, nameBody(m.shape, m.names, {}, step), all);
-        const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all, {}, joined));
-        if (double v = 0; !sound(one, &v) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return failed("The profiles cannot be joined.");
-        tool = nameBody(one, all, {}, step);
+        if (!surely(large(tools), [&](bool cores) {
+            BRepAlgoAPI_Fuse fuse;
+            fuse.SetArguments(first);
+            fuse.SetTools(rest);
+            fuse.SetRunParallel(cores);
+            trust(fuse, first, rest);
+            fuse.Build();
+            double joined = 0;
+            if (!fuse.IsDone() || !sound(fuse.Shape(), &joined)) return false;
+            FaceNames all;
+            for (const auto& m : made) follow(fuse, nameBody(m.shape, m.names, {}, step), all);
+            const TopoDS_Shape one = onlySolids(merged(fuse.Shape(), {}, all, {}, joined));
+            if (double v = 0; !sound(one, &v) || v > sum * (1 + 1e-6) || v < most * (1 - 1e-6)) return false;
+            tool = nameBody(one, all, {}, step);
+            return true;
+        })) return failed("The profiles cannot be joined.");
     } else tool = nameBody(made[0].shape, made[0].names, {}, step);
     if (in.empty()) return {tool, {}};
 
@@ -460,25 +472,28 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         touched.push_back(gap.IsDone() && gap.Value() < 1e-6);
     }
     const double before = volumeOf(in.shape);
-    const auto run = [&](const TopTools_ListOfShape& on, TopoDS_Shape& result) -> std::string {
+    const auto once = [&](const TopTools_ListOfShape& on, TopoDS_Shape& result, bool cores) {
         BRepAlgoAPI_Fuse fuse;
         BRepAlgoAPI_Cut cut;
         BRepAlgoAPI_Common common;
         BRepAlgoAPI_BooleanOperation& op = how == Combine::Join ? static_cast<BRepAlgoAPI_BooleanOperation&>(fuse) : how == Combine::Cut ? static_cast<BRepAlgoAPI_BooleanOperation&>(cut) : common;
         op.SetArguments(on);
         op.SetTools(cutters);
-        op.SetRunParallel(large(on) || large(cutters));
+        op.SetRunParallel(cores);
         trust(op, on, cutters);
         op.Build();
-        if (!op.IsDone() || op.HasErrors()) return "The shapes cannot be combined.";
+        if (!op.IsDone() || op.HasErrors()) return false;
         result = onlySolids(op.Shape());
-        if (result.IsNull()) return {};
+        if (result.IsNull()) return true;
         double volume = 0;
-        if (!sound(result, &volume)) return "The shapes cannot be combined.";
+        if (!sound(result, &volume)) return false;
         follow(op, in, names);
         follow(op, tool, names);
         result = onlySolids(merged(result, in, names, loose, volume));
-        return {};
+        return true;
+    };
+    const auto run = [&](const TopTools_ListOfShape& on, TopoDS_Shape& result) -> std::string {
+        return surely(large(on) || large(cutters), [&](bool cores) { return once(on, result, cores); }) ? "" : "The shapes cannot be combined.";
     };
     if (how == Combine::Join) {
         TopTools_ListOfShape on;
@@ -1503,37 +1518,46 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
         for (int i = 1; i <= solids.Extent(); ++i) {
             const auto stays = [&] { builder.Add(all, solids(i)); };
             if (std::find(keys.begin(), keys.end(), every[size_t(i - 1)]) == keys.end()) { stays(); continue; }
-            BRepAlgoAPI_Splitter op;
+            std::vector<TopoDS_Shape> halves; // none when the plane does not go through it
+            std::vector<std::pair<TopoDS_Shape, std::string>> called;
             TopTools_ListOfShape on, with;
             on.Append(solids(i));
             with.Append(knife);
-            op.SetArguments(on);
-            op.SetTools(with);
-            op.SetRunParallel(large(on));
-            trust(op, on, {});
-            op.Build();
-            if (!op.IsDone() || op.HasErrors()) return failed(sorry);
-            std::vector<TopoDS_Shape> pieces;
-            for (TopExp_Explorer s(op.Shape(), TopAbs_SOLID); s.More(); s.Next()) pieces.push_back(s.Current());
-            if (pieces.size() < 2) { stays(); continue; }
-            FaceNames old;
-            follow(op, in, old);
-            double sum = 0;
-            for (const auto& p : pieces) { // the pieces share the wall between them until each one gets a copy
-                BRepBuilderAPI_Copy copy(p);
-                const TopoDS_Shape own = copy.Shape();
-                if (!sound(own)) return failed(sorry);
-                sum += volumeOf(own);
-                double far = 0; // of the corner that is farthest from the plane
-                for (TopExp_Explorer v(own, TopAbs_VERTEX); v.More(); v.Next()) if (const double d = gp_Vec(cut.Location(), BRep_Tool::Pnt(TopoDS::Vertex(v.Current()))).Dot(gp_Vec(plane.Direction())); std::abs(d) > std::abs(far)) far = d;
-                const bool over = (std::abs(far) > 1e-3 ? far : gp_Vec(cut.Location(), centreOf(own)).Dot(gp_Vec(plane.Direction()))) > 0;
-                for (TopExp_Explorer f(p, TopAbs_FACE); f.More(); f.Next()) {
-                    const std::string* name = old.find(f.Current());
-                    names.set(copy.ModifiedShape(f.Current()), name ? *name : step + (over ? ":over" : ":under"));
+            if (!surely(large(on), [&](bool cores) {
+                halves.clear();
+                called.clear();
+                BRepAlgoAPI_Splitter op;
+                op.SetArguments(on);
+                op.SetTools(with);
+                op.SetRunParallel(cores);
+                trust(op, on, {});
+                op.Build();
+                if (!op.IsDone() || op.HasErrors()) return false;
+                std::vector<TopoDS_Shape> pieces;
+                for (TopExp_Explorer s(op.Shape(), TopAbs_SOLID); s.More(); s.Next()) pieces.push_back(s.Current());
+                if (pieces.size() < 2) return true;
+                FaceNames old;
+                follow(op, in, old);
+                double sum = 0;
+                for (const auto& p : pieces) { // the pieces share the wall between them until each one gets a copy
+                    BRepBuilderAPI_Copy copy(p);
+                    const TopoDS_Shape own = copy.Shape();
+                    if (!sound(own)) return false;
+                    sum += volumeOf(own);
+                    double far = 0; // of the corner that is farthest from the plane
+                    for (TopExp_Explorer v(own, TopAbs_VERTEX); v.More(); v.Next()) if (const double d = gp_Vec(cut.Location(), BRep_Tool::Pnt(TopoDS::Vertex(v.Current()))).Dot(gp_Vec(plane.Direction())); std::abs(d) > std::abs(far)) far = d;
+                    const bool over = (std::abs(far) > 1e-3 ? far : gp_Vec(cut.Location(), centreOf(own)).Dot(gp_Vec(plane.Direction()))) > 0;
+                    for (TopExp_Explorer f(p, TopAbs_FACE); f.More(); f.Next()) {
+                        const std::string* name = old.find(f.Current());
+                        called.push_back({copy.ModifiedShape(f.Current()), name ? *name : step + (over ? ":over" : ":under")});
+                    }
+                    halves.push_back(own);
                 }
-                builder.Add(all, own);
-            }
-            if (std::abs(sum - volumeOf(solids(i))) > 1e-6 * sum) return failed(sorry);
+                return std::abs(sum - volumeOf(solids(i))) <= 1e-6 * sum;
+            })) return failed(sorry);
+            if (halves.empty()) { stays(); continue; }
+            for (const auto& [f, n] : called) names.set(f, n);
+            for (const auto& own : halves) builder.Add(all, own);
             any = true;
         }
         if (!any) return failed("The plane does not go through the body.");

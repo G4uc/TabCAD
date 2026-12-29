@@ -1,15 +1,20 @@
 #include "Model.h"
+#include "Hole.h"
+#include "Taper.h"
 #include "core/sketch/Svg.h"
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepGProp.hxx>
 #include <GProp_GProps.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <Standard_Failure.hxx>
+#include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopoDS.hxx>
 #include <algorithm>
 #include <cmath>
@@ -28,7 +33,7 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kMaxSize = 100000; // mm
 constexpr int kMostCopies = 200; // bodies in one pattern, so that a tablet can still hold them
-const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2", "rise", "turns", "groovewidth", "opacity",
+const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "depth", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2", "rise", "turns", "groovewidth", "opacity",
     "turn", "slide", "slide2", "way", "turnlow", "turnhigh", "slidelow", "slidehigh", "slide2low", "slide2high", "tilt", "linka", "linkb"};
 bool replaceWord(std::string& t, const std::string& from, const std::string& to) { // true when it was there
     const auto part = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
@@ -326,7 +331,75 @@ std::string Model::profiles(const Feature& f, const Body& body, size_t count, bo
         const Step& s = *steps[size_t(at)];
         for (const auto& r : joinRegions(*s.sketch, *s.regions, regions)) out.push_back(profileFace(*s.sketch, r, s.plane));
     }
-    return out.empty() ? "Select a closed area of a sketch, or a flat face." : "";
+    if (out.empty()) return "Select a closed area of a sketch, or a flat face.";
+    if (const std::string wall = f.kind == "extrude" ? f.value("wall", "0") : "0"; wall != "0") {
+        const Value v = parameters.value(f.value("thickness"));
+        if (!v.ok()) return v.error;
+        if (v.number < 0.01 || v.number > kMaxSize) return format("The %s can be from %g to %g.", "thickness", 0.01, kMaxSize);
+        std::vector<ProfileFace> rings;
+        for (const auto& p : out) if (!thinned(p, wall == "out" ? v.number : wall == "mid" ? v.number / 2 : 0, wall == "in" ? v.number : wall == "mid" ? v.number / 2 : 0, rings)) return "There is no room for a wall of this thickness.";
+        out = std::move(rings);
+    }
+    return {};
+}
+
+std::string Model::untilOf(const Feature& f, const Body& body, size_t count, TopoDS_Face& target) const {
+    const auto on = f.with("until");
+    if (on.empty()) return "Select the surface where it ends.";
+    if (on[0]->name[0] == 'f') { target = findFace(body, on[0]->name.substr(2), on[0]->near); return target.IsNull() ? kNoFace : ""; }
+    gp_Ax3 plane;
+    if (const auto why = planeOf(*on[0], body, count, plane); !why.empty()) return why;
+    target = BRepBuilderAPI_MakeFace(gp_Pln(plane)).Face();
+    return {};
+}
+
+// Where holes begin and in which direction they go
+std::string Model::holesAt(const Feature& f, const Body& body, size_t count, double x, double y, std::vector<gp_Ax1>& at, std::vector<gp_Ax1>& pulls) const {
+    const char* const wrong = "Select a flat face, a round edge or a circle of a sketch.";
+    Bnd_Box box;
+    BRepBndLib::Add(body.shape, box, Standard_False);
+    for (const Item* i : f.with("at")) {
+        gp_Ax3 frame; // its z leads out of the material
+        const char kind = i->name[0];
+        if (kind == 'f' || kind == 'e') {
+            const TopoDS_Shape on = kind == 'f' ? TopoDS_Shape(findFace(body, i->name.substr(2), i->near)) : TopoDS_Shape(findEdge(body, i->name.substr(2), i->near));
+            if (on.IsNull()) return kind == 'f' ? kNoFace : "An edge that this step used does not exist any more.";
+            if (kind == 'f' ? BRepAdaptor_Surface(TopoDS::Face(on)).GetType() != GeomAbs_Plane : BRepAdaptor_Curve(TopoDS::Edge(on)).GetType() != GeomAbs_Circle) return wrong;
+            Mount m;
+            if (!mountOn(body, on, m)) return wrong;
+            frame = m.frame;
+            if (kind == 'e') { // the flat face beside it tells the side
+                TopTools_IndexedDataMapOfShapeListOfShape around;
+                TopExp::MapShapesAndAncestors(body.shape, TopAbs_EDGE, TopAbs_FACE, around);
+                if (around.Contains(on)) for (const auto& face : around.FindFromKey(on)) if (ProfileFace p; profileFace(body, TopoDS::Face(face), p) && p.up.IsParallel(frame.Direction(), 1e-6)) { if (p.up.IsOpposite(frame.Direction(), 1e-6)) frame = gp_Ax3(frame.Location(), p.up, frame.XDirection()); break; }
+            }
+        } else if (kind == 'c' || kind == 'r') {
+            int id = 0;
+            std::string rest;
+            const int step = split(i->name, id, rest) ? find(id) : -1;
+            if (step < 0 || size_t(step) >= count || !steps[size_t(step)]->sketch) return "The sketch that this step used does not exist any more.";
+            const Step& s = *steps[size_t(step)];
+            const SketchCurve* c = nullptr;
+            if (kind == 'c') c = s.sketch->curve(std::atoi(rest.c_str()));
+            else if (const int r = findRegion(*s.sketch, *s.regions, rest, {i->near.X(), i->near.Y()}); r >= 0) for (const auto& piece : (*s.regions)[size_t(r)].outer) {
+                const SketchCurve* k = s.sketch->curve(piece.curve);
+                if (!k || (c && c != k)) return wrong;
+                c = k;
+            }
+            if (!c) return "A curve that this step used does not exist any more.";
+            if (c->kind != CurveKind::Circle && c->kind != CurveKind::Arc) return wrong;
+            frame = s.plane;
+            frame.SetLocation(place(s.plane, s.sketch->at(c->c)));
+            // To the side where the body is
+            const auto corner = [&](bool most) { double best = -1e300; const gp_Pnt a = box.CornerMin(), b = box.CornerMax(); for (int k = 0; k < 8; ++k) best = std::max(best, (most ? 1 : -1) * gp_Vec(frame.Location(), gp_Pnt(k & 1 ? a.X() : b.X(), k & 2 ? a.Y() : b.Y(), k & 4 ? a.Z() : b.Z())).Dot(gp_Vec(frame.Direction()))); return best; };
+            if (corner(false) < 1e-6 && corner(true) > 1e-6) frame = gp_Ax3(frame.Location(), frame.Direction().Reversed(), frame.XDirection());
+        } else return wrong;
+        if (f.value("flip") == "1") frame = gp_Ax3(frame.Location(), frame.Direction().Reversed(), frame.XDirection());
+        if (pulls.empty()) pulls = {gp_Ax1(frame.Location(), frame.XDirection()), gp_Ax1(frame.Location(), frame.YDirection())};
+        const gp_Ax1 hole(place(frame, {x, y}), frame.Direction().Reversed());
+        if (std::none_of(at.begin(), at.end(), [&](const gp_Ax1& k) { return k.Location().Distance(hole.Location()) < 1e-6 && k.Direction().IsEqual(hole.Direction(), 1e-6); })) at.push_back(hole);
+    }
+    return at.empty() ? wrong : "";
 }
 
 std::string Model::label(const Feature& f, const std::map<std::string, double>& n) const {
@@ -339,7 +412,7 @@ std::string Model::label(const Feature& f, const std::map<std::string, double>& 
         for (const auto& s : steps) k += s->feature->kind == "sketch" && s->feature->id < f.id; // it keeps its number when it is moved
         return "Sketch " + std::to_string(k);
     }
-    if (f.kind == "extrude") return f.value("extent") == "all" ? "Extrude through all" : format("Extrude %g mm", number("distance"));
+    if (f.kind == "extrude") return f.value("extent") == "all" ? "Extrude through all" : f.value("extent") == "until" ? "Extrude up to a surface" : format("Extrude %g mm", number("distance"));
     if (f.kind == "revolve") return format("Revolve %g deg", number("angle"));
     if (f.kind == "insert") return f.value("name", "Part");
     if (f.kind == "svg") return f.value("name", "SVG");
@@ -366,6 +439,7 @@ std::string Model::label(const Feature& f, const std::map<std::string, double>& 
         for (const auto& o : steps) if (o->feature->id < f.id) k += s.isPlane() ? o->isPlane() : s.isOrigin() ? o->isOrigin() : s.isAxis() ? o->isAxis() && !o->isOrigin() : o->isCanvas();
         return (s.isPlane() ? "Plane " : s.isOrigin() ? "Joint Origin " : s.isAxis() ? "Axis " : "Canvas ") + std::to_string(k);
     }
+    if (f.kind == "hole") { const std::string type = f.value("type", "simple"); return type == "tap" ? "Tapped Hole" : type == "bore" ? "Counterbore" : type == "sink" ? "Countersink" : "Hole"; }
     if (f.kind == "shell") return format("Shell %g mm", number("thickness"));
     if (f.kind == "fillet") return format("Fillet %g mm", number("radius"));
     if (f.kind == "chamfer") return format("Chamfer %g mm", number("distance"));
@@ -629,6 +703,11 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         if (f.kind == "extrude") {
             GProp_GProps middleOf;
             BRepGProp::SurfaceProperties(faces[0].face, middleOf);
+            if (f.value("extent") == "until") {
+                TopoDS_Face target;
+                if (const auto why = untilOf(f, before, count, target); !why.empty()) return stop(why);
+                return extrudeUntil(before, faces, target, how, step);
+            }
             if (f.value("extent") != "all") out.pulls = {gp_Ax1(middleOf.CentreOfMass(), faces[0].up)};
             if (f.value("extent") == "all") {
                 const double far = reach(before, faces);
@@ -637,7 +716,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                 return up.ok() ? up : extrude(before, faces, -far, 0, how, step);
             }
             const double d = number("distance", -kMaxSize, kMaxSize), other = direction == "two" ? number("distance2", -kMaxSize, kMaxSize) : 0;
-            const double taper = f.value("taper").empty() ? 0 : number("taper", -80, 80);
+            const double taper = f.value("taper").empty() || f.value("wall", "0") != "0" ? 0 : number("taper", -80, 80);
             if (!problem.empty()) return stop(problem);
             return extrude(before, faces, direction == "symmetric" ? -d / 2 : -other, direction == "symmetric" ? d / 2 : d, how, step, taper);
         }
@@ -818,7 +897,37 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             t.gap = number("gap", 0, 2);
             if (f.value("extent") == "part") { t.length = number("length", 0.01, kMaxSize); t.offset = number("offset", 0, kMaxSize); }
             if (!problem.empty()) return stop(problem);
-            return thread(before, of[0], t, step, called);
+            return thread(before, {of[0]}, t, step, called);
+        }
+        if (f.kind == "hole") {
+            const std::string type = f.value("type", "simple"), fit = f.value("fit", "normal");
+            const ScrewSize* size = screwSize(std::atof(f.value("size").c_str()));
+            if (!size) return stop("This step was made by a newer version.");
+            const double x = number("x", -kMaxSize, kMaxSize), y = number("y", -kMaxSize, kMaxSize);
+            const bool all = f.value("extent", "all") == "all";
+            HoleShape h;
+            h.length = all ? 2 * reach(before, {}) : number("depth", 0.1, kMaxSize);
+            if (!problem.empty()) return stop(problem);
+            if (before.empty()) return stop("There is no body yet.");
+            h.tip = !all;
+            h.radius = (type == "tap" ? size->drill : fit == "close" ? size->close : fit == "loose" ? size->loose : size->normal) / 2;
+            if (type == "bore") { h.head = size->bore / 2; h.sunk = size->sunk; }
+            if (type == "sink") h.head = size->sink / 2;
+            std::vector<gp_Ax1> at;
+            if (const auto why = holesAt(f, before, count, x, y, at, out.pulls); !why.empty()) return stop(why);
+            called = format("M%g", size->nominal);
+            Outcome made = drill(before, at, h, step);
+            if (!made.ok() || type != "tap" || f.value("thread", "1") != "1") return made;
+            std::vector<std::pair<std::string, gp_Pnt>> walls; // one for every wall that a hole goes through
+            TopTools_IndexedMapOfShape all_;
+            TopExp::MapShapes(made.body.shape, TopAbs_FACE, all_);
+            for (int i = 1; i <= all_.Extent(); ++i) if (const std::string& n = made.body.names[size_t(i - 1)]; n.compare(0, step.size() + 2, step + ":h") == 0 && n.find("wall") != std::string::npos) walls.push_back({n, middle(TopoDS::Face(all_(i)))});
+            std::vector<TopoDS_Face> round;
+            for (const auto& [name, near] : walls) round.push_back(findFace(made.body, name, near));
+            ThreadSpec t;
+            t.nominal = size->nominal;
+            std::string text;
+            return thread(made.body, round, t, step, text);
         }
         if (f.kind == "fillet" || f.kind == "chamfer") {
             const char* key = f.kind == "fillet" ? "radius" : "distance";

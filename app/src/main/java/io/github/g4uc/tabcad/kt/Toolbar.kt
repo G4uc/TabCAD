@@ -28,8 +28,8 @@ enum class ToolTab(private val usual: String, val tree: Boolean? = null) {
 /** A section of the toolbar: what it holds, and the [shown] ones of it, as long as the user has not changed that. */
 enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: List<Command>, val shown: Set<Command>) {
     Create("CREATE", ToolTab.Solid,
-        listOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft, Command.Thread, Command.RectangularPattern, Command.CircularPattern, Command.MirrorBody, Command.Box, Command.ImportSvg),
-        setOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Thread, Command.RectangularPattern)),
+        listOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft, Command.Hole, Command.Thread, Command.RectangularPattern, Command.CircularPattern, Command.MirrorBody, Command.Box, Command.ImportSvg),
+        setOf(Command.Sketch, Command.Extrude, Command.Revolve, Command.Sweep, Command.Hole, Command.Thread, Command.RectangularPattern)),
     Modify("MODIFY", ToolTab.Solid,
         listOf(Command.Fillet, Command.Chamfer, Command.Shell, Command.Move, Command.Combine, Command.SplitBody, Command.Parameters),
         setOf(Command.Fillet, Command.Chamfer, Command.Shell, Command.Move, Command.Combine, Command.Parameters)),
@@ -52,7 +52,7 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
 
     // The layout with the tree: large tools and stacks of small ones
     TreeBoss("BOSS", ToolTab.TreeFeatures, listOf(Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft, Command.Box)),
-    TreeCut("CUT", ToolTab.TreeFeatures, listOf(Command.Cut, Command.Thread)),
+    TreeCut("CUT", ToolTab.TreeFeatures, listOf(Command.Cut, Command.Hole, Command.Thread)),
     TreeModify("FEATURES", ToolTab.TreeFeatures, listOf(Command.Fillet, Command.RectangularPattern, Command.Chamfer, Command.Shell, Command.CircularPattern, Command.MirrorBody, Command.Combine, Command.SplitBody)),
     /** Its menu is a large tool with this name. */
     TreeReference("REFERENCE GEOMETRY", ToolTab.TreeFeatures, listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis), emptySet()),

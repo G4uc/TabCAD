@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** A field of a command that takes items from the 3D view, or one of the [fixed] names. */
-class Role(val key: String, val label: String, val prompt: String, val kinds: Int, val fixed: List<Pair<String, String>> = emptyList(), val adds: Boolean = false, val optional: Boolean = false)
+class Role(val key: String, val label: String, val prompt: String, val kinds: Int, val fixed: List<Pair<String, String>> = emptyList(), val adds: Boolean = false, val optional: Boolean = false, val shown: (Map<String, String>) -> Boolean = { true })
 
 /** A field with a value. [shown] looks at the other values. */
 sealed class Field(val key: String, val label: String, val first: String, val shown: (Map<String, String>) -> Boolean)
@@ -53,6 +53,8 @@ private val MOTION = listOf(
     Size("slide2low", "Slide 2 Min", "0", 1.0, flips = true, shown = limited("planar")),
     Size("slide2high", "Slide 2 Max", "50", 1.0, flips = true, shown = limited("planar")),
     Size("tilt", "Tilt Max", "45", 5.0, "°", shown = limited("ball")))
+private fun measured(values: Map<String, String>) = values["extent"] != "all" && values["extent"] != "until"
+private val PLAIN = setOf(null, "0")
 private val OPERATION = Choice("operation", "Operation", JOINING)
 
 /** The steps of the timeline that have a window. Keys and values are those of Document::apply() in C++. */
@@ -60,12 +62,14 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
     Sketch("sketch", "Sketch", "sketch",
         listOf(flat("plane", "Plane", "Select a plane or flat face")),
         listOf(Size("offset", "Offset", "0", 1.0, flips = true))),
-    Extrude("extrude", "Extrude", "extrude", listOf(PROFILE), listOf(
-        Choice("extent", "Extent", listOf("distance" to "Distance", "all" to "All")),
-        Choice("direction", "Direction", listOf("one" to "One Side", "two" to "Two Sides", "symmetric" to "Symmetric")),
-        Size("distance", "Distance", "10", 1.0, flips = true) { it["extent"] != "all" },
-        Size("distance2", "Side 2", "10", 1.0, flips = true) { it["extent"] != "all" && it["direction"] == "two" },
-        Size("taper", "Taper Angle", "0", 1.0, "°", flips = true) { it["extent"] != "all" },
+    Extrude("extrude", "Extrude", "extrude", listOf(PROFILE, Role("until", "Up To", "A face or a plane", Native.FACES or Native.PLANES, PLANES) { it["extent"] == "until" }), listOf(
+        Choice("extent", "Extent", listOf("distance" to "Distance", "all" to "All", "until" to "To Object")),
+        Choice("direction", "Direction", listOf("one" to "One Side", "two" to "Two Sides", "symmetric" to "Symmetric"))) { it["extent"] != "until" },
+        Size("distance", "Distance", "10", 1.0, flips = true, shown = ::measured),
+        Size("distance2", "Side 2", "10", 1.0, flips = true) { measured(it) && it["direction"] == "two" },
+        Size("taper", "Taper Angle", "0", 1.0, "°", flips = true) { measured(it) && it["wall"] in PLAIN },
+        Choice("wall", "Wall", listOf("0" to "Solid§wall", "in" to "Inside", "out" to "Outside", "mid" to "Centered")),
+        Size("thickness", "Thickness", "2", 0.5) { it["wall"] !in PLAIN },
         Choice("operation", "Operation", listOf("auto" to "Automatic") + JOINING)), "taper"),
     Revolve("revolve", "Revolve", "revolve",
         listOf(PROFILE, Role("axis", "Axis", "Select a line or round face", Native.ALL and Native.AREAS.inv(), AXES)), listOf(
@@ -119,6 +123,16 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
         Size("offset", "Offset", "0", 1.0, zero = true) { it["extent"] == "part" },
         Choice("start", "Start", listOf("0" to "First End", "1" to "Other End")) { it["extent"] == "part" },
         Size("gap", "Clearance", "0", 0.05, zero = true))),
+    Hole("hole", "Hole", "hole", listOf(Role("at", "Places", "A face, round edge or circle", Native.ALL)), listOf(
+        Choice("type", "Type", listOf("simple" to "Clearance§hole", "tap" to "Tapped", "bore" to "Counterbore", "sink" to "Countersink")),
+        Choice("size", "Size", listOf("3", "4", "5", "6", "8", "10", "12").map { it to "M$it" }),
+        Choice("fit", "Fit", listOf("normal" to "Normal§fit", "close" to "Close§fit", "loose" to "Loose§fit")) { it["type"] != "tap" },
+        Choice("thread", "Thread", listOf("1" to "Modeled", "0" to "Only Drilled")) { it["type"] == "tap" },
+        Choice("extent", "Extent", listOf("all" to "All", "part" to "Depth")),
+        Size("depth", "Depth", "10", 1.0) { it["extent"] == "part" },
+        Size("x", "X Distance", "0", 1.0, flips = true),
+        Size("y", "Y Distance", "0", 1.0, flips = true),
+        Choice("flip", "Side", listOf("0" to "Into the Body", "1" to "Turned Over")))),
     Rectangular("rectangular", "Rectangular Pattern", "pattern", listOf(BODIES, Role("axis", "Direction 1", "An edge, line or axis", STRAIGHT, AXES), Role("axis2", "Direction 2", "Beside the first", STRAIGHT, AXES, optional = true)), listOf(
         Choice("spacing", "Type", listOf("spacing" to "Spacing", "extent" to "Extent")),
         Size("count", "Quantity 1", "3", 1.0, ""),
@@ -180,7 +194,7 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
     /** In English */
     val plain get() = if (treeStyle) TREE_KINDS[this] ?: usual else usual
     /** Has arrows in the view that change its sizes */
-    val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align || this == Joint || this == Canvas || this == Svg
+    val pulls get() = this == Extrude || this == Move || this == Rectangular || this == OffsetPlane || this == Insert || this == Align || this == Joint || this == Canvas || this == Svg || this == Hole
     /** Makes a plane or an axis, or lays a picture there; no body. */
     val constructs get() = this in OffsetPlane..Canvas || this == JointOrigin
 
@@ -193,6 +207,8 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     /** Ids of the view or names, by role. */
     val picks = mutableStateMapOf<String, List<String>>()
     var active by mutableStateOf(kind.roles.firstOrNull())
+    /** Those that the values ask for */
+    val roles get() = kind.roles.filter { it.shown(values) }
     /** What the expressions gave, for those that are more than a number. */
     var results by mutableStateOf(emptyMap<String, Double>())
 
@@ -200,12 +216,12 @@ class Form(val kind: Kind, val step: Int = -1, val offered: Boolean = false) {
     var searches = false
 
     val title get() = if (treeStyle && kind == Kind.Extrude && values["operation"] == "cut") tr("Cut-Extrude") else kind.title
-    val ready get() = kind.roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
+    val ready get() = roles.all { it.optional || !picks[it.key].isNullOrEmpty() }
 
     fun spec(with: Pair<String, String>? = null, only: Pair<String, String>? = null) = buildString {
         append("kind=").append(kind.id).append('\n')
         for (f in kind.fields) append(f.key).append('=').append(if (with?.first == f.key) with.second else clean(f, values[f.key] ?: f.first)).append('\n')
-        for (r in kind.roles) append('@').append(r.key).append('=').append(if (only?.first == r.key) only.second else picks[r.key].orEmpty().joinToString(" ")).append('\n')
+        for (r in kind.roles) append('@').append(r.key).append('=').append(if (only?.first == r.key) only.second else if (r.shown(values)) picks[r.key].orEmpty().joinToString(" ") else "").append('\n')
         if (offered) append("offer=1\n")
     }
     private fun clean(f: Field, text: String) = if (f is Size) text.replace('\n', ' ').trim() else text

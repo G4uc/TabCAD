@@ -841,7 +841,7 @@ std::string Document::feature(int step, const std::string& spec, int revision, s
     }
     if (out->kind == "align" && spec.find("@from=") != std::string::npos) withComponent(*out);
     if (Step now; now.feature = out, now.isAssembly()) if (const auto why = assembled(step, *out); !why.empty()) return why;
-    if (step < 0 && !out->value("operation").empty()) { // hidden bodies are left alone
+    if (step < 0 && (!out->value("operation").empty() || out->kind == "hole")) { // hidden bodies are left alone
         std::string skip;
         for (const auto& k : hiddenBodies()) skip += (skip.empty() ? "" : " ") + k;
         if (!skip.empty()) out->values["skip"] = skip;
@@ -858,7 +858,14 @@ std::string Document::feature(int step, const std::string& spec, int revision, s
         }
         const Value d = parameters().value(out->value("distance", "1"));
         const std::string way = out->value("direction", "one");
-        out->values["operation"] = out->kind == "extrude" && (out->value("extent") == "all" ? body : face && way == "one" && d.ok() && d.number < 0) ? "cut" : "join";
+        bool into = face && way == "one" && d.ok() && d.number < 0;
+        if (out->value("extent") == "until") { // is the surface behind the face?
+            const Body& on = model().steps[base() - 1]->body;
+            std::vector<ProfileFace> flats;
+            TopoDS_Face target;
+            into = face && model().profiles(*out, on, base(), false, flats).empty() && model().untilOf(*out, on, base(), target).empty() && sideOf(flats[0], target) < 0;
+        }
+        out->values["operation"] = out->kind == "extrude" && (out->value("extent") == "all" ? body : into) ? "cut" : "join";
     }
     return {};
 }
@@ -933,10 +940,10 @@ std::string Document::pulled(int step, const std::string& spec, int revision) {
         m_scene->setPreview(mesh);
         return {};
     }
-    if (f->kind != "extrude" || f->value("extent") == "all") return "Only an extrusion with a distance can be shown soon.";
+    if (f->kind != "extrude" || f->value("extent") == "all" || f->value("extent") == "until") return "Only an extrusion with a distance can be shown soon.";
     std::string key = std::to_string(step) + "|" + std::to_string(revision);
     std::istringstream lines(spec);
-    for (std::string line; std::getline(lines, line);) if (line[0] == '@') key += "\n" + line;
+    for (std::string line; std::getline(lines, line);) if (line[0] == '@' || line.compare(0, 5, "wall=") == 0 || line.compare(0, 10, "thickness=") == 0) key += "\n" + line;
     if (key != m_flatsKey) {
         m_flats.clear();
         m_flatsKey.clear();

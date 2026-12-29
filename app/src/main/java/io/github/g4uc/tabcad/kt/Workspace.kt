@@ -1051,12 +1051,18 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val f = form ?: return
         f.active = role
         scene.pickable((role?.kinds ?: 0) or if (f.kind == Kind.Sketch || f.kind == Kind.Svg) Native.ORIGIN else 0, role?.adds == true)
-        scene.select(Form.ids(f.picks[role?.key]), f.kind.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+        scene.select(Form.ids(f.picks[role?.key]), f.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+    }
+    /** A choice can ask for one more selection, or for one less. */
+    fun rolesChanged() {
+        val f = form ?: return
+        val asked = f.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() }
+        if (asked != null && !f.picks[f.active?.key].isNullOrEmpty()) use(asked) else if (f.active != null && f.active !in f.roles) use(f.roles.firstOrNull())
     }
     /** A plane of the tree: for the open command if it takes one, else for a new sketch */
     fun usePlane(name: String) {
         val f = form
-        val role = f?.kind?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
+        val role = f?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
         if (role != null) { pickFixed(role, name); return }
         if (f != null || sketch != null) return
         scene.clearSelection()
@@ -1098,7 +1104,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun advance() {
         val f = form ?: return
         if (f.picks[f.active?.key].isNullOrEmpty()) return
-        val next = f.kind.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() } ?: return
+        val next = f.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() } ?: return
         use(next)
         if (f.kind != Kind.Revolve || next.key != "axis") return
         val part = current ?: return

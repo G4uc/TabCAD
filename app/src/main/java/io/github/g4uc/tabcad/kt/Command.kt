@@ -23,6 +23,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Shell("Shell", "shell", kind = Kind.Shell),
     Move("Move", "move", kind = Kind.Move),
     Thread("Thread", "thread", kind = Kind.Thread),
+    Hole("Hole", "hole", kind = Kind.Hole),
     RectangularPattern("Rectangular Pattern", "pattern", kind = Kind.Rectangular, short = "Pattern"),
     CircularPattern("Circular Pattern", "circular", kind = Kind.Circular, short = "Circular"),
     MirrorBody("Mirror", "mirror", kind = Kind.Mirror),
@@ -169,7 +170,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             None -> false
             Box -> part.canEdit && !part.hasBody
             Combine -> part.canEdit && part.browser.count { it.kind == "body" } > 1
-            Fillet, Chamfer, Shell, Move, Thread, RectangularPattern, CircularPattern, MirrorBody, SplitBody, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
+            Fillet, Chamfer, Shell, Move, Thread, Hole, RectangularPattern, CircularPattern, MirrorBody, SplitBody, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
             Joint, AsBuiltJoint, RigidGroup, ContactSet -> part.canEdit && part.browser.count { it.kind == "body" } > 1
             Interference, ExplodedView -> !part.busy && part.browser.count { it.kind == "body" } > 1
             DriveJoints -> part.canEdit && part.steps.any { it.isJoint }

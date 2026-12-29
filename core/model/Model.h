@@ -21,7 +21,7 @@ struct Projection { int id = 0; Item edge; }; // the curve or point of the sketc
 // What the user asked for in one step
 struct Feature {
     int id = 0;
-    std::string kind; // new body box sketch extrude revolve sweep loft shell fillet chamfer move thread mirror rectangular circular combine split
+    std::string kind; // new body box sketch extrude revolve sweep loft shell fillet chamfer move thread mirror rectangular circular combine split hole
                       // insert align svg joint asbuilt rigidgroup ground contact jointorigin
                       // offsetplane angleplane midplane tangentplane axis crossaxis normalaxis canvas
     std::map<std::string, std::string> values; // expressions and choices
@@ -78,6 +78,7 @@ struct Model {
     void computeFrom(size_t first, bool changed); // later steps; `changed` = something before them did
     void restore(); // sketches and numbers after reading a file; the bodies are kept
     bool uses(size_t step, int id) const; // the sketch, construction plane or axis
+    std::string untilOf(const Feature& f, const Body& body, size_t count, TopoDS_Face& target) const; // where an extrusion ends
     bool leans(size_t step, int id) const; // the same, and faces and edges that the other step made, also while it is suppressed
     // Puts a step with the sketches and planes that only it needs right before the one at `before`; where it stands then, or -1
     int reorder(size_t step, size_t before, std::string& error);
@@ -104,6 +105,7 @@ private:
     std::string label(const Feature& f, const std::map<std::string, double>& numbers) const;
     std::string planeOf(const Item& item, const Body& body, size_t count, gp_Ax3& plane) const; // of a plane, a flat face or a line of a sketch
     const Step* construction(const std::string& name, size_t count) const; // null when it is gone
+    std::string holesAt(const Feature& f, const Body& body, size_t count, double x, double y, std::vector<gp_Ax1>& at, std::vector<gp_Ax1>& pulls) const;
     std::string mountOf(const Item& item, const Body& body, size_t count, Mount& mount) const;
     Outcome assemble(const Feature& f, const Body& before, size_t count, const std::string& step, Step& out) const;
     std::string poseOf(const Feature& f, size_t count, Pose& pose) const;

@@ -91,12 +91,12 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
         Panel(modifier.width(286.dp)) {
             Heading(if (form.kind == Kind.Sketch && form.step < 0) tr(if (treeStyle) "SKETCH" else "CREATE SKETCH") else if (form.step >= 0) tr("EDIT {0}", form.title.uppercase()) else form.title.uppercase(), if (treeStyle) ok else null, form.ready && !preview.failed && work.current?.canEdit == true, cancel)
             Column(Modifier.weight(1f, false).verticalScroll(scroll)) {
-                for (role in form.kind.roles) PickRow(work, form, role)
+                for (role in form.roles) PickRow(work, form, role)
                 for (field in form.kind.fields) {
                     if (!field.shown(form.values)) continue
                     val text = form.values[field.key] ?: field.first
                     if (field is Size) ValueRow(field, text, work.current?.parameters.orEmpty().map { it.name }, form.results[field.key], preview.failed && field.key == form.kind.limit && (form.kind != Kind.Extrude || preview.largest != null), ok) { form.values[field.key] = it }
-                    else if (field is Choice) ChoiceRow(field, text, field.named(form.values)) { form.values[field.key] = it }
+                    else if (field is Choice) ChoiceRow(field, text, field.named(form.values)) { form.values[field.key] = it; work.rolesChanged() }
                 }
                 val note = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)
                 val largest = preview.largest
@@ -111,6 +111,9 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                     form.kind == Kind.Split -> Label(tr("A line of a sketch cuts straight through, upright on its sketch."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.Thread && form.values["groove"] == "own" -> Label(tr("The width of the groove in the bolt, at the top; it gets as deep as fits it. The same numbers in a hole make the nut for it."), note, 11, c.dim, lines = 3)
                     form.kind == Kind.Thread -> Label(tr("Standard fits ordinary bolts and nuts. For printing use a clearance of 0.1 to 0.2 mm."), note, 11, c.dim, lines = 3)
+                    form.kind == Kind.Hole && form.values["type"] == "tap" -> Label(tr("On a face it starts in the middle: pull the arrows to its place. Round edges and circles of a sketch give their centers."), note, 11, c.dim, lines = 4)
+                    form.kind == Kind.Hole -> Label(tr("For metric screws by ISO. On a face it starts in the middle: pull the arrows to its place. Round edges and circles of a sketch give their centers."), note, 11, c.dim, lines = 5)
+                    form.kind == Kind.Extrude && form.values["extent"] == "until" -> Label(tr("It ends at that surface, also when the part changes later."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.Canvas -> Label(tr("Choose a plane, then pull the arrows or enter the numbers. The picture is only for looking and drawing after it."), note, 11, c.dim, lines = 4)
                     form.kind == Kind.OffsetPlane -> Label(tr("Pull the arrow or enter the distance."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.AnglePlane -> Label(tr("The angle is measured from level, or from the plane that you select."), note, 11, c.dim, lines = 2)

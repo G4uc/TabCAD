@@ -19,7 +19,7 @@ fun paneWidth(resources: Resources): Int =
 
 internal val TREE_COMMANDS = mapOf(
     Command.Extrude to "Extruded Boss/Base", Command.Revolve to "Revolved Boss/Base", Command.Sweep to "Swept Boss/Base", Command.Loft to "Lofted Boss/Base",
-    Command.RectangularPattern to "Linear Pattern", Command.SplitBody to "Split", Command.OffsetPlane to "Plane", Command.AxisAlong to "Axis",
+    Command.Hole to "Hole Wizard", Command.RectangularPattern to "Linear Pattern", Command.SplitBody to "Split", Command.OffsetPlane to "Plane", Command.AxisAlong to "Axis",
     Command.InsertPart to "Insert Components", Command.Parameters to "Equations", Command.Section to "Section View", Command.Interference to "Interference Detection", Command.PartsList to "Bill of Materials",
     Command.Dimension to "Smart Dimension", Command.Project to "Convert Entities", Command.Trim to "Trim Entities", Command.Offset to "Offset Entities", Command.Mirror to "Mirror Entities",
     Command.Corner to "Sketch Fillet", Command.Slot to "Straight Slot", Command.Finish to "Exit Sketch", Command.LookAt to "Normal To", Command.Sketch to "Sketch", Command.Fit to "Zoom to Fit",
@@ -28,7 +28,7 @@ internal val TREE_COMMANDS = mapOf(
 /** Where there is little room */
 internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revolve to "Revolve", Command.Sweep to "Sweep", Command.Loft to "Loft", Command.Dimension to "Smart Dim.",
     Command.Move to "Move/Copy", Command.JointOrigin to "Mate Ref.", Command.DriveJoints to "Mate Control")
-internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
+internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Hole to "Hole Wizard", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
     Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy",
     Kind.Joint to "Mate", Kind.AsBuilt to "As-Built Mate", Kind.JointOrigin to "Mate Reference", Kind.Ground to "Fix", Kind.RigidGroup to "Lock Mate", Kind.Contact to "Contact", Kind.Canvas to "Sketch Picture")
 
@@ -69,12 +69,15 @@ fun treeWord(field: Field, text: String) = tr(wordOf(field, text))
 private fun wordOf(field: Field, text: String) = if (!treeStyle) text else when (field) {
     in Kind.Combine.fields -> when (text) { "Join" -> "Add"; "Cut" -> "Subtract"; "Intersect" -> "Common"; else -> text }
     in Kind.Joint.fields, in Kind.AsBuilt.fields -> when (text) { "Rigid" -> "Lock"; "Revolute" -> "Hinge"; "Cylindrical" -> "Concentric"; "Pin-Slot" -> "Slot"; "Planar" -> "Coincident"; else -> text }
-    in Kind.Extrude.fields, in Kind.Revolve.fields, in Kind.Sweep.fields, in Kind.Loft.fields -> when (text) { "Extent" -> "End Cond."; "Distance" -> "Blind"; "All" -> "Through All"; "Symmetric" -> "Mid Plane"; "Join" -> "Merge Result"; else -> text }
+    in Kind.Hole.fields -> when (text) { "Extent" -> "End Cond."; "All" -> "Through All"; "Depth" -> "Blind"; else -> text }
+    in Kind.Extrude.fields, in Kind.Revolve.fields, in Kind.Sweep.fields, in Kind.Loft.fields -> when (text) { "Extent" -> "End Cond."; "Distance" -> "Blind"; "All" -> "Through All"; "To Object" -> "Up To Surface"; "Wall" -> "Thin Feature"; "Centered" -> "Mid-Plane"; "Symmetric" -> "Mid Plane"; "Join" -> "Merge Result"; else -> text }
     else -> text
 }
 /** What is selected for a command */
 fun treeRole(kind: Kind, role: Role) = tr(if (!treeStyle) role.label else when (kind to role.key) {
     Kind.Extrude to "profile", Kind.Revolve to "profile" -> "Contours"
+    Kind.Extrude to "until" -> "Face/Plane"
+    Kind.Hole to "at" -> "Positions"
     Kind.Revolve to "axis" -> "Axis of Rev."
     Kind.Loft to "profile" -> "Profiles"
     Kind.Shell to "face" -> "Remove"

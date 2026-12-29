@@ -64,7 +64,7 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
         listOf(Size("offset", "Offset", "0", 1.0, flips = true))),
     Extrude("extrude", "Extrude", "extrude", listOf(PROFILE, Role("until", "Up To", "A face or a plane", Native.FACES or Native.PLANES, PLANES) { it["extent"] == "until" }), listOf(
         Choice("extent", "Extent", listOf("distance" to "Distance", "all" to "All", "until" to "To Object")),
-        Choice("direction", "Direction", listOf("one" to "One Side", "two" to "Two Sides", "symmetric" to "Symmetric"))) { it["extent"] != "until" },
+        Choice("direction", "Direction", listOf("one" to "One Side", "two" to "Two Sides", "symmetric" to "Symmetric")) { it["extent"] != "until" },
         Size("distance", "Distance", "10", 1.0, flips = true, shown = ::measured),
         Size("distance2", "Side 2", "10", 1.0, flips = true) { measured(it) && it["direction"] == "two" },
         Size("taper", "Taper Angle", "0", 1.0, "°", flips = true) { measured(it) && it["wall"] in PLAIN },

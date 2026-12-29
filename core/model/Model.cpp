@@ -392,7 +392,7 @@ std::string Model::holesAt(const Feature& f, const Body& body, size_t count, dou
             frame.SetLocation(place(s.plane, s.sketch->at(c->c)));
             // To the side where the body is
             const auto corner = [&](bool most) { double best = -1e300; const gp_Pnt a = box.CornerMin(), b = box.CornerMax(); for (int k = 0; k < 8; ++k) best = std::max(best, (most ? 1 : -1) * gp_Vec(frame.Location(), gp_Pnt(k & 1 ? a.X() : b.X(), k & 2 ? a.Y() : b.Y(), k & 4 ? a.Z() : b.Z())).Dot(gp_Vec(frame.Direction()))); return best; };
-            if (corner(false) < 1e-6 && corner(true) > 1e-6) frame = gp_Ax3(frame.Location(), frame.Direction().Reversed(), frame.XDirection());
+            if (corner(false) < 1e-3 && corner(true) > 1e-3) frame = gp_Ax3(frame.Location(), frame.Direction().Reversed(), frame.XDirection());
         } else return wrong;
         if (f.value("flip") == "1") frame = gp_Ax3(frame.Location(), frame.Direction().Reversed(), frame.XDirection());
         if (pulls.empty()) pulls = {gp_Ax1(frame.Location(), frame.XDirection()), gp_Ax1(frame.Location(), frame.YDirection())};

@@ -117,10 +117,11 @@ fun ToolbarEditor(tools: Map<ToolGroup, Tools>, tab: ToolTab, scroll: ScrollStat
             }
         }) {
             for (zone in all) {
-                val name = if (zone.shown) zone.section.title else tr("In the menu")
+                val bar = zone.section == ToolGroup.ViewBar // it has no menu
+                val name = if (zone.shown) zone.section.title else if (bar) tr("Not in the bar") else tr("In the menu")
                 Label(name, Modifier.offset(2.dp, (zone.top - if (zone.shown) TITLE - 4 else BETWEEN - 1).dp), if (zone.shown) 12 else 11, if (zone.shown) c.text else c.dim, bold = zone.shown)
                 Box(Modifier.offset(0.dp, zone.top.dp).size((columns * CELL).dp, zone.height.dp).background(if (zone.shown) c.raised else c.bar, Rounded).border(1.dp, c.line, Rounded), Alignment.Center) {
-                    if (zone.tools.isEmpty()) Label(if (zone.shown) tr("Nothing in the toolbar") else tr("Nothing in the menu"), size = 12, color = c.dim)
+                    if (zone.tools.isEmpty()) Label(if (zone.shown) tr("Nothing in the toolbar") else if (bar) tr("Everything is in the bar") else tr("Nothing in the menu"), size = 12, color = c.dim)
                 }
                 zone.tools.forEachIndexed { i, command ->
                     key(command) { if (command != held) Block(command, zone.shown, command == named, Modifier.offset((i % columns * CELL).dp, (zone.top + i / columns * CELL).dp)) }

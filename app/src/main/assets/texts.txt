@@ -3,6 +3,13 @@
 # commands
 Empty | Prázdne | Prázdné | Leer | Vide
 Create Sketch | Vytvoriť skicu | Vytvořit skicu | Skizze erstellen | Créer une esquisse
+Lock touches | Zamknúť dotyky | Zamknout dotyky | Berührungen sperren | Verrouiller le tactile
+Unlock touches | Odomknúť dotyky | Odemknout dotyky | Berührungen entsperren | Déverrouiller le tactile
+Touches are locked. Tap the lock to unlock them. | Dotyky sú zamknuté. Odomknete ich ťuknutím na zámok. | Dotyky jsou zamknuté. Odemknete je klepnutím na zámek. | Berührungen sind gesperrt. Zum Entsperren auf das Schloss tippen. | Le tactile est verrouillé. Touchez le cadenas pour le déverrouiller.
+View bar | Lišta zobrazenia | Lišta zobrazení | Ansichtsleiste | Barre de vue
+VIEW BAR | LIŠTA ZOBRAZENIA | LIŠTA ZOBRAZENÍ | ANSICHTSLEISTE | BARRE DE VUE
+Not in the bar | Mimo lišty | Mimo lištu | Nicht in der Leiste | Hors de la barre
+Everything is in the bar | V lište je všetko | V liště je vše | Alles ist in der Leiste | Tout est dans la barre
 Focus mode | Režim sústredenia | Režim soustředění | Fokusmodus | Mode concentration
 Screen | Obrazovka | Obrazovka | Bildschirm | Écran
 Battery {0} % | Batéria {0} % | Baterie {0} % | Akku {0} % | Batterie {0} %

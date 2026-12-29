@@ -73,12 +73,15 @@ fun TreeRibbon(work: Workspace, actions: Actions) {
 @Composable
 private fun TreeSections(tab: ToolTab, work: Workspace, actions: Actions) {
     var first = true
+    var closed = false // the section before is a single tool
     for (section in ToolGroup.entries) {
         val tools = actions.settings.treeTools[section] ?: section.first
         if (section.tab != tab || tools.shown.isEmpty() && tools.more.isEmpty()) continue
         key(section) {
-            if (!first) Bar()
+            val single = tools.shown.isEmpty()
+            if (!first && !(single && closed)) Bar()
             first = false
+            closed = single
             if (section == ToolGroup.TreeReference && tools.more.isNotEmpty()) ReferenceGeometry(tools.more.byName(), work, actions)
             if (section.small) { if (tools.shown.isNotEmpty()) SmallTools(tools.shown, work, actions) }
             else {
@@ -86,7 +89,7 @@ private fun TreeSections(tab: ToolTab, work: Workspace, actions: Actions) {
                 for (t in tools.shown) if (t in LARGE || row.isEmpty() || row.last().size == 3 || row.last()[0] in LARGE) row.add(listOf(t)) else row[row.lastIndex] = row.last() + t
                 for (some in row) if (some[0] in LARGE) BigTool(some[0], work, actions) else Stack(some, work, actions, some.maxOf { it.title.length }.let { if (it > 18) 176.dp else if (it > 16 || Command.Move in some) 148.dp else if (tab == ToolTab.TreeSketch) 112.dp else 128.dp })
             }
-            if (section != ToolGroup.TreeReference) MoreTools(section, tools.more.byName(), work, actions, 78)
+            if (section == ToolGroup.TreeReference) Unit else if (single) GroupTool(section, tools.more.byName(), work, actions, 78) else MoreTools(section, tools.more.byName(), work, actions, 78)
         }
     }
 }

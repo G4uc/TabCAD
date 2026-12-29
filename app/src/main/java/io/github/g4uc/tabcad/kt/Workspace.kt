@@ -264,6 +264,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Only the view and its bar are there. Drawing and Picture have no such bar, so they always show everything. */
     val focused get() = focusWanted && sheet == null && picture == null
     fun focus(on: Boolean) { if (on != focusWanted) { focusWanted = on; trace("focus $on") } }
+    /** Nothing that touches the screen does anything, but for the lock itself. A new start is never locked. */
+    var locked by mutableStateOf(false); private set
+    fun lock(on: Boolean) { if (on != locked) { locked = on; refused = 0; trace("lock $on") } }
+    /** Where the lock is in the window, in pixels: null while it is not on the screen, and then nothing is locked. */
+    var lockAt: android.graphics.RectF? = null
+    /** How often the lock kept a touch away */
+    var refused by mutableStateOf(0)
     private var measureJob: Job? = null
         private set
     /** Set while the start waits for an answer: open the last parts again (true) or start without them? */

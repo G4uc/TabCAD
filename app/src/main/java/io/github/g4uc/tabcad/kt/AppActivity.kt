@@ -100,7 +100,7 @@ class AppActivity : ComponentActivity(), Actions {
             }
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) // else nobody tells how high the keyboard is
-        val root = RootView(this, work.scene, settings)
+        val root = RootView(this, work.scene, settings, work)
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.setOnApplyWindowInsetsListener { _, insets -> // the 3D view fills the space between the bars
@@ -233,7 +233,7 @@ class AppActivity : ComponentActivity(), Actions {
 
     // ---- keyboard ----------------------------------------------------------------
 
-    override fun dispatchKeyEvent(event: KeyEvent) = view.penKey(event) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent) = !work.locked && view.penKey(event) || super.dispatchKeyEvent(event)
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val part = work.current ?: return super.onKeyDown(keyCode, event)

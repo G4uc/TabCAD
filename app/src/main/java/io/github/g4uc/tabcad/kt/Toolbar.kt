@@ -7,7 +7,9 @@ import java.util.Locale
 enum class ToolTab(private val usual: String, val tree: Boolean? = null) {
     Solid("Design", false), Sketch("Sketch", false), Assemble("Assemble", false),
     TreeFeatures("Features", true), TreeSketch("Sketch", true), TreeEvaluate("Evaluate", true), TreeAssembly("Assembly", true),
-    Render("Render"), Drawing("Drawing"), Picture("Picture");
+    Render("Render"), Drawing("Drawing"), Picture("Picture"),
+    /** The small bar at the edge of the view, in every mode that has a view */
+    View("View bar");
 
     val title get() = tr(usual)
 
@@ -79,7 +81,11 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     DrawingOutput("OUTPUT", ToolTab.Drawing, listOf(Command.SavePdf, Command.SaveDxf, Command.SharePdf)),
     PictureFile("PICTURE", ToolTab.Picture, listOf(Command.ImageOpen)),
     PictureEdit("EDIT", ToolTab.Picture, listOf(Command.ImageLook, Command.ImageCrop, Command.ImageErase, Command.ImageDraw, Command.ImageScale, Command.ImageRotate)),
-    PictureUse("USE", ToolTab.Picture, listOf(Command.ImageToSketch, Command.ImageOnPlane));
+    PictureUse("USE", ToolTab.Picture, listOf(Command.ImageToSketch, Command.ImageOnPlane)),
+    ViewBar("VIEW BAR", ToolTab.View,
+        listOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.RoundMenu, Command.Focus, Command.Lock,
+            Command.Undo, Command.Redo, Command.Save, Command.Measure, Command.RealSize, Command.Wireframe, Command.LookAt, Command.Parameters),
+        setOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.RoundMenu, Command.Focus, Command.Lock));
 
     /** All of them are shown at first. */
     constructor(title: String, tab: ToolTab, commands: List<Command>) : this(title, tab, commands, commands.toSet())

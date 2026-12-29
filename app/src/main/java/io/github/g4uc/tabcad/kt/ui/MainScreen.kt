@@ -59,6 +59,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -91,6 +93,7 @@ import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import java.io.File
 import java.util.Date
+import kotlinx.coroutines.delay
 
 /** Space above and below the 3D view, which is a separate Android view underneath. */
 const val TOP_HEIGHT = 156
@@ -167,6 +170,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                         LongLabel(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding, lines = if (tight) 3 else 1)
                     }
                     if (!focused) CubeAndCommand(work, actions, pane > 0, tight) // over the others, because its window can be moved
+                    Refused(work, Modifier.align(Alignment.Center))
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }
@@ -176,6 +180,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
             }
             Spacer(Modifier.windowInsetsEndWidth(insets).fillMaxHeight().background(palette.panel))
         }
+        if (work.locked) BackHandler { work.refused++ } // else the gesture at the edge of the screen would leave the app
         ParametersWindow(work)
         ExportWindow(work, actions)
         FilesWindow(work, actions)
@@ -360,12 +365,16 @@ private fun ModeRibbon(tab: ToolTab, work: Workspace, settings: Settings, action
 @Composable
 fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions) {
     var first = true
+    var closed = false // the section before is a single tool
     for (section in ToolGroup.entries) {
         val tools = settings.shownTools[section] ?: section.first
         if (section.tab == tab && (tools.shown.isNotEmpty() || tools.more.isNotEmpty())) key(section) { // an empty one stands in other sections
-            if (!first) Divider()
+            val single = tools.shown.isEmpty()
+            if (!first && !(single && closed)) Divider()
             first = false
-            Group(section.title) {
+            closed = single
+            if (single) GroupTool(section, tools.more.byName(), work, actions, 60)
+            else Group(section.title) {
                 if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
                 MoreTools(section, tools.more.byName(), work, actions, 60)
             }
@@ -382,6 +391,29 @@ internal fun MoreTools(section: ToolGroup, more: List<Command>, work: Workspace,
         var open by remember { mutableStateOf(false) }
         val lit = more.any { it.lit(work) }
         Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = tr("More of {0}", section.title), border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
+        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
+    }
+}
+
+/** A section whose tools are all in its menu: one tool with the name of the section, in place of a lonely arrow */
+@Composable
+internal fun GroupTool(section: ToolGroup, more: List<Command>, work: Workspace, actions: Actions, height: Int) {
+    val c = LocalPalette.current
+    val on = more.any { it.enabled(work) }
+    val lit = more.any { it.lit(work) }
+    val glyph = (section.commands.firstOrNull { it in more && it != Command.None } ?: more.last()).glyph // the menu may also hold tools of other sections
+    Box {
+        var open by remember { mutableStateOf(false) }
+        Pressable({ open = true }, Modifier.widthIn(min = 62.dp).height(height.dp), lit = lit, hint = tr("More of {0}", section.title), border = if (lit) c.accent else Color.Transparent) {
+            Column(Modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Glyph(glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 30.dp)
+                Spacer(Modifier.height(5.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(section.title.lowercase().replaceFirstChar { it.titlecase() }, size = 12, color = if (on) c.text else c.off)
+                    Glyph("down", c.dim, c.accent, 14.dp)
+                }
+            }
+        }
         MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
     }
 }
@@ -436,18 +468,37 @@ private fun SideContent(work: Workspace, actions: Actions, modifier: Modifier) {
 
 @Composable
 private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier) {
-    val scene = work.scene
+    val settings = actions.settings
+    val tools = settings.shownTools[ToolGroup.ViewBar] ?: ToolGroup.ViewBar.first
+    // As long as nobody has changed the bar, the round menu has no button where the one of the pen opens it. A closed lock is always there.
+    val shown = tools.shown.filter { it != Command.RoundMenu || settings.menuButton || tools != ToolGroup.ViewBar.first }.let { if (work.locked && Command.Lock !in it) it + Command.Lock else it }
+    if (shown.isEmpty()) return
     Panel(modifier) {
-        Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            IconButton("fit", tr("Fit"), scene::fit)
-            IconButton("plus", tr("Zoom in"), { scene.zoom(1.3f) })
-            IconButton("minus", tr("Zoom out"), { scene.zoom(1 / 1.3f) })
-            IconButton("grid", tr("Grid"), scene::toggleGrid, enabled = work.studio == null, lit = scene.gridVisible)
-            IconButton("section", tr("Section view"), { Command.Section.run(work, actions) }, enabled = Command.Section.enabled(work), lit = work.current?.section != null)
-            if (actions.settings.menuButton) IconButton("wheel", tr("Commands"), scene::openMenu)
-            IconButton("focus", tr("Focus mode"), { work.focus(!work.focused) }, lit = work.focused)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp)) {
+            for (t in shown) key(t) {
+                if (t == Command.Lock) LockButton(work, actions)
+                else IconButton(t.glyph, if (t == Command.Section) tr("Section view") else t.title, { t.run(work, actions) }, enabled = t.enabled(work), lit = t.lit(work))
+            }
         }
     }
+}
+
+/** It tells the window where it is, because that lets only touches of this place through. */
+@Composable
+private fun LockButton(work: Workspace, actions: Actions) {
+    DisposableEffect(Unit) { onDispose { work.lockAt = null } }
+    IconButton(if (work.locked) "locked" else "lock", if (work.locked) tr("Unlock touches") else Command.Lock.title, { Command.Lock.run(work, actions) },
+        Modifier.onGloballyPositioned { val r = it.boundsInWindow(); work.lockAt = if (r.isEmpty) null else android.graphics.RectF(r.left, r.top, r.right, r.bottom) }, lit = work.locked)
+}
+
+/** Says for a moment why a touch did nothing. */
+@Composable
+private fun Refused(work: Workspace, modifier: Modifier) {
+    val times = work.refused
+    var told by remember { mutableStateOf(times) }
+    if (!work.locked || times == told) return
+    LaunchedEffect(times) { delay(1800); told = times }
+    Panel(modifier) { LongLabel(tr("Touches are locked. Tap the lock to unlock them."), Modifier.padding(12.dp, 8.dp), bold = true, lines = 2) }
 }
 
 @Composable

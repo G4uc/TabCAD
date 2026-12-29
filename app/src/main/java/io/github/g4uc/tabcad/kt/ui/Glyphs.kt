@@ -65,6 +65,8 @@ private class Icon {
             "block" -> { shape(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f, filled = true); shape(4f, 7f, 12f, 11f, 12f, 21f, 4f, 17f); shape(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f) }
             "cube" -> { shape(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f); shape(4f, 7f, 12f, 11f, 12f, 21f, 4f, 17f, filled = true); shape(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f) }
             "file" -> { shape(6f, 3f, 14f, 3f, 19f, 8f, 19f, 21f, 6f, 21f, filled = true); line(14f, 3f, 14f, 8f, 19f, 8f) }
+            "lock" -> { shape(5f, 11f, 19f, 11f, 19f, 21f, 5f, 21f, filled = true); line(8f, 11f, 8f, 7f, 9f, 4.5f, 12f, 3.2f, 15f, 4.2f, 16.2f, 6.5f); line(12f, 15f, 12f, 17.5f) }
+            "locked" -> { shape(5f, 11f, 19f, 11f, 19f, 21f, 5f, 21f, filled = true); line(8f, 11f, 8f, 7f, 9f, 4.5f, 12f, 3.2f, 15f, 4.5f, 16f, 7f, 16f, 11f); line(12f, 15f, 12f, 17.5f) }
             "wheel" -> { circle(12f, 12f, 3f); for ((x, y) in listOf(12f to 4f, 20f to 12f, 12f to 20f, 4f to 12f)) circle(x, y, 2f, solid) }
             "sketch" -> { // a pencil on a sheet of paper
                 fill.points(floatArrayOf(3f, 3f, 16f, 3f, 16f, 21f, 3f, 21f), true); line(16f, 5f, 16f, 3f, 3f, 3f, 3f, 21f, 16f, 21f, 16f, 17f)

@@ -210,7 +210,27 @@ private const val RUBBER = 5.0 // mm
 
 /** Holds the 3D view with the controls above it, and sees every pen event first. */
 @SuppressLint("ViewConstructor")
-class RootView(context: Context, private val scene: Scene3D, private val settings: Settings) : FrameLayout(context) {
+class RootView(context: Context, private val scene: Scene3D, private val settings: Settings, private val work: Workspace) : FrameLayout(context) {
+    private var kept = false // the whole gesture, from the first finger to the last
+
+    /** Says whether the lock of the view keeps this event from everything below. */
+    private fun keeps(e: MotionEvent): Boolean {
+        val first = e.actionMasked == MotionEvent.ACTION_DOWN || SAMSUNG_BUTTON[e.actionMasked] == MotionEvent.ACTION_DOWN
+        val place = work.lockAt
+        if (first) {
+            kept = work.locked && place != null && !place.contains(e.x, e.y)
+            if (kept) work.refused++
+        } else if (!kept && work.locked && place != null && e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) { // one finger on the lock, another one beside it
+            val end = MotionEvent.obtain(e).also { it.action = MotionEvent.ACTION_CANCEL }
+            super.dispatchTouchEvent(end)
+            end.recycle()
+            kept = true
+        }
+        return kept
+    }
+
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean = work.locked && work.lockAt != null && e.actionMasked == MotionEvent.ACTION_SCROLL || super.dispatchGenericMotionEvent(e)
+
     private fun notice(e: MotionEvent) {
         val i = Pen.indexIn(e)
         if (i < 0) return
@@ -221,6 +241,7 @@ class RootView(context: Context, private val scene: Scene3D, private val setting
     override fun dispatchHoverEvent(e: MotionEvent): Boolean { notice(e); return super.dispatchHoverEvent(e) }
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (keeps(e)) return true
         notice(e)
         val standard = SAMSUNG_BUTTON[e.actionMasked] ?: return super.dispatchTouchEvent(e)
         val copy = MotionEvent.obtain(

@@ -3,8 +3,8 @@ package io.github.g4uc.tabcad.kt
 import io.github.g4uc.tabcad.kt.Picture.Tool as PictureTool
 import io.github.g4uc.tabcad.kt.ui.Actions
 
-/** Where a command makes sense. The last three are modes with tools of their own, which no marking menu holds. */
-enum class Where { Model, Sketch, Both, Studio, Paper, Image }
+/** Where a command makes sense. [Bar] is only for the bar of the view, the last three are modes with tools of their own; no marking menu holds these. */
+enum class Where { Model, Sketch, Both, Bar, Studio, Paper, Image }
 
 /**
  * Everything the marking menus and the toolbars can hold. The names are stored in the settings, so they must not
@@ -109,6 +109,11 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Body("Body", "eye", Where.Both),
     Wireframe("Wireframe", "wireframe", Where.Both),
     Save("Save", "save", Where.Both),
+    ZoomIn("Zoom in", "plus", Where.Bar),
+    ZoomOut("Zoom out", "minus", Where.Bar),
+    RoundMenu("Commands", "wheel", Where.Bar),
+    Focus("Focus mode", "focus", Where.Bar),
+    Lock("Lock touches", "lock", Where.Bar),
     NewFile("New File", "file"),
     Open("Open", "folder"),
     /** An Extrude that begins as a cut; only the layout with the tree shows it. */
@@ -161,6 +166,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
                     else -> true
                 }
             }
+            Where.Bar -> return true
             else -> Unit
         }
         val sketch = work.scene.sketch
@@ -202,9 +208,16 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture) s.making else if (backdrop >= 0) s.backdrop == nr else material != null && s.paint()?.material == material }
             Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
             Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
-            else -> if (this == RealSize) return work.scene.real else if (this == Wireframe) return work.scene.wireframe
+            Where.Bar -> return this == Focus && work.focused || this == Lock && work.locked
+            else -> when (this) {
+                RealSize -> return work.scene.real
+                Wireframe -> return work.scene.wireframe
+                Grid -> return work.scene.gridVisible
+                Section -> return work.current?.section != null
+                else -> Unit
+            }
         }
-        val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
+        val s = work.scene.sketch ?: return if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
         return when {
             work.scene.projecting -> this == Project
             tool >= 0 -> s.tool == tool || this == Line && s.tool == Centerline.tool
@@ -249,6 +262,11 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Redo -> work.redo()
             Clear -> scene.clearSelection()
             Fit -> scene.fit()
+            ZoomIn -> scene.zoom(1.3f)
+            ZoomOut -> scene.zoom(1 / 1.3f)
+            RoundMenu -> scene.openMenu()
+            Focus -> work.focus(!work.focused)
+            Lock -> work.lock(!work.locked)
             Top -> scene.turnTo(-90f, 90f)
             Front -> scene.turnTo(-90f, 0f)
             Right -> scene.turnTo(0f, 0f)

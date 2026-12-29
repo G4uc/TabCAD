@@ -135,6 +135,10 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
             Column(Modifier.weight(1f)) {
                 Spacer(Modifier.windowInsetsTopHeight(insets).fillMaxWidth().background(palette.bar))
                 val focused = work.focused
+                // A command that is started in focus mode, from the round menu or a keyboard, needs its window: everything comes back
+                val open = listOf(work.form != null, work.scene.sketch != null, work.measuring, work.sectioning, work.bench != null, work.studio != null)
+                val before = remember { arrayOf(open) }
+                LaunchedEffect(open) { if (open.indices.any { open[it] && !before[0][it] }) work.focus(false); before[0] = open }
                 if (!focused) TopBar(work, actions)
                 if (focused) BackHandler { work.focus(false) }
                 else if (treeStyle && work.sheet == null && work.studio == null && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)

@@ -263,7 +263,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var focusWanted by mutableStateOf(false)
     /** Only the view and its bar are there. Drawing and Picture have no such bar, so they always show everything. */
     val focused get() = focusWanted && sheet == null && picture == null
-    fun focus(on: Boolean) { focusWanted = on; trace("focus $on") }
+    fun focus(on: Boolean) { if (on != focusWanted) { focusWanted = on; trace("focus $on") } }
     private var measureJob: Job? = null
         private set
     /** Set while the start waits for an answer: open the last parts again (true) or start without them? */

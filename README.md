@@ -72,7 +72,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Timeline: edit, suppress, delete or insert steps
 - Construction planes (offset, at an angle, in the middle, tangent) and axes, for sketches, mirrors and patterns
 - Several bodies, with folders and components in the browser that bodies can be dragged into
-- Measure, and a section analysis that looks inside from either side, also along your own planes
+- Measure, with lengths, diameters and angles written on the part and the perpendicular distance, and a section analysis that looks inside from either side, also along your own planes
 
 **Assemble**
 - Insert parts from other files and align them by their faces, edges and holes; a changed part can be replaced
@@ -105,6 +105,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Several parts open in tabs, automatic backup, autosave, folders for your files
 - A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
 - Real Size shows a part as large as it is, on a screen that you calibrate with a ruler or a bank card
+- Focus mode with only the part and one bar, and fullscreen without the bars of Android
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
 - English, Slovak, Czech, German and French; the tools are called as in other CAD programs, and the files are the same in every language
 - The size of the interface and the colour of the icon can be chosen; for right- and left-handed people

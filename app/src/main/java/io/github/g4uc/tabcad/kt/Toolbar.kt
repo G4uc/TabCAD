@@ -39,8 +39,8 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     Assemble("PARTS", ToolTab.Assemble, listOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup, Command.Move), setOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup)),
     Joints("JOINTS", ToolTab.Assemble, listOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin), setOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin)),
     Motion("MOTION", ToolTab.Assemble, listOf(Command.DriveJoints, Command.MotionLink, Command.ContactSet), setOf(Command.DriveJoints, Command.MotionLink, Command.ContactSet)),
-    AssembleInspect("INSPECT", ToolTab.Assemble, listOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize), setOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize)),
-    Inspect("INSPECT", ToolTab.Solid, listOf(Command.Measure, Command.Section, Command.RealSize)),
+    AssembleInspect("INSPECT", ToolTab.Assemble, listOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize, Command.Wireframe), setOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize, Command.Wireframe)),
+    Inspect("INSPECT", ToolTab.Solid, listOf(Command.Measure, Command.Section, Command.RealSize, Command.Wireframe)),
 
     SketchSelect("SELECT", ToolTab.Sketch, listOf(Command.Select, Command.Dimension), setOf(Command.Select, Command.Dimension)),
     SketchSolid("SOLID", ToolTab.Sketch, listOf(Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft), setOf(Command.Extrude, Command.Revolve)),

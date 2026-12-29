@@ -542,7 +542,7 @@ Traced trace(const std::uint8_t* rgba, int width, int height, const TraceOptions
         double share = 0;
         std::tie(way, share) = mainWay(shapes);
         if (share > 0.6) for (auto& one : shapes) one.find(true);
-        if (!steps || (way == 0 && share > 0.6)) break;
+        if (crowded || !steps || (way == 0 && share > 0.6)) break;
     }
     out.full = crowded || about > kMostCurves;
     for (const Shaper& s : shapes) {

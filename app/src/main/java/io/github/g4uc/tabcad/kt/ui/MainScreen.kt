@@ -157,6 +157,12 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     MeasuredLines(work)
                     val print = work.print
                     val table = maxWidth >= 760.dp && maxHeight >= 480.dp // else the window at the right has a page for it
+                    val room = listOf(maxWidth, maxHeight)
+                    LaunchedEffect(print, room, focused, print?.tableOpen, print?.seen) { // the part goes where no window hides it
+                        val roomy = print != null && !focused && maxWidth >= 600.dp
+                        if (roomy) work.scene.cover(232.dp / room[0], 0f, if (pane > 0) 0f else 278.dp / room[0], if (!table) 60.dp / room[1] else if (print?.tableOpen == true) 238.dp / room[1] else 104.dp / room[1]) else work.scene.cover(0f, 0f, 0f, 0f)
+                        if (print != null && print.seen && !print.framed) { print.framed = true; work.scene.fit() }
+                    }
                     if (print != null) {
                         SideEffect { print.table = table }
                         if (!focused) PrintResult(work, print, Modifier.padding(8.dp))
@@ -445,7 +451,7 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
     val place = remember { WindowPlace(settings) }
     val wide = LocalConfiguration.current.screenWidthDp >= 600 // not on a phone
     val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
-    val beside = tall || tight
+    val beside = tall || tight || !docked && wide && work.print != null && !place.moved
     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
         IconButton("home", tr("Home view"), work::home, size = 32.dp)
@@ -456,7 +462,7 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
             IconButton("check", if (form != null) tr("Accept") else tr("Accept the sketch"), { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
             if (form != null) IconButton("close", tr("Reject"), { work.closeForm() }, size = 48.dp)
         }
-    } else SideWindow(place, if (beside) 8.dp else 140.dp) { SideContent(work, actions, Modifier) }
+    } else SideWindow(place, if (beside) 8.dp else if (work.print != null && !wide) 214.dp else 140.dp) { SideContent(work, actions, Modifier) }
 }
 
 /** The window that belongs to what is being done */

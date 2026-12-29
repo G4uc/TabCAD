@@ -50,6 +50,7 @@ private fun rough(v: Double): String {
     return Texts.typed((if (digits == 0) text else text.stripTrailingZeros()).toPlainString())
 }
 private fun newtons(v: Double) = if (v >= 1e5) "> 100 kN" else if (v >= 1e4) "${rough(v / 1000)} kN" else "${rough(v)} N"
+private fun millimetres(v: Double) = if (v > 0 && v < 0.01) "< ${Texts.typed("0.01")} mm" else "${rough(v)} mm"
 private fun kilos(v: Double) = if (v >= 1e5) "" else if (v < PrintSetup.GRAVITY) "${rough(v / PrintSetup.GRAVITY * 1000)} g" else "${rough(v / PrintSetup.GRAVITY)} kg"
 
 /** A name and a menu with the choices */
@@ -153,7 +154,7 @@ fun PrintResult(work: Workspace, print: PrintStudio, modifier: Modifier) {
                 Fact(tr("Holds about"), newtons(now.holds), true)
                 kilos(now.holds).let { if (it.isNotEmpty()) Fact("", it) }
                 Fact(tr("Safety"), if (times >= 100) "> 100×" else "${rough(times)}×", color = if (times < 1) c.warning else c.text)
-                Fact(tr("Bends"), "${rough(print.bend)} mm")
+                Fact(tr("Bends"), millimetres(print.bend))
                 Fact(tr("Part"), "${rough(print.grams)} g")
                 Fact(tr("Supports"), "${rough(now.supports)} g")
                 if (times < 1) LongLabel(tr("It breaks under this force."), color = c.warning, lines = 2)
@@ -165,7 +166,7 @@ fun PrintResult(work: Workspace, print: PrintStudio, modifier: Modifier) {
                     Spacer(Modifier.fillMaxWidth().height(10.dp).background(RAMP, Rounded))
                     Row {
                         Label("0", size = 11, color = c.dim)
-                        val most = if (print.show == PrintShow.Bend) "${rough(print.bend)} mm" else tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9)))
+                        val most = if (print.show == PrintShow.Bend) millimetres(print.bend) else tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9)))
                         Label(most, Modifier.weight(1f), 11, c.dim, align = TextAlign.End, fit = true)
                     }
                     if (print.show == PrintShow.Bend) Label(tr("Drawn larger than it is"), size = 11, color = c.dim)
@@ -185,9 +186,9 @@ private fun Fact(name: String, value: String, bold: Boolean = false, color: Colo
 @Composable
 fun PrintTable(work: Workspace, print: PrintStudio, modifier: Modifier) {
     val c = LocalPalette.current
-    var open by rememberSaveable { mutableStateOf(true) }
+    val open = print.tableOpen
     Panel(modifier) {
-        Pressable({ open = !open }, Modifier.fillMaxWidth().height(32.dp), idle = c.bar, hint = tr("Orientations")) {
+        Pressable({ print.tableOpen = !open }, Modifier.fillMaxWidth().height(32.dp), idle = c.bar, hint = tr("Orientations")) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(tr("Orientation"), Modifier.weight(1.5f), 12, bold = true)
                 Label(tr("Supports"), Modifier.weight(1f), 12, c.dim, align = TextAlign.End)
@@ -196,7 +197,7 @@ fun PrintTable(work: Workspace, print: PrintStudio, modifier: Modifier) {
                 Glyph(if (open) "down" else "up", c.dim, c.dim, 18.dp)
             }
         }
-        if (open) Column(Modifier.heightIn(max = 152.dp).verticalScroll(rememberScrollState())) { WayRows(work, print, false) }
+        if (open) Column(Modifier.heightIn(max = 134.dp).verticalScroll(rememberScrollState())) { WayRows(work, print, false) }
     }
 }
 /** Whether the strength is there and belongs to the load that is entered */

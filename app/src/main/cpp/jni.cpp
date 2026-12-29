@@ -592,6 +592,7 @@ FN(void, viewExtent)(JNIEnv* env, jobject, jlong h, jfloat x, jfloat y, jfloat z
     const float v[] = {low, high};
     env->SetFloatArrayRegion(out, 0, 2, v);
 }
+FN(void, viewCover)(JNIEnv*, jobject, jlong h, jfloat left, jfloat top, jfloat right, jfloat bottom) { view(h).setCover(left, top, right, bottom); }
 FN(jint, viewFit)(JNIEnv*, jobject, jlong h) { return jint(view(h).fit()); }
 FN(jint, viewZoom)(JNIEnv*, jobject, jlong h, jfloat factor) { return jint(view(h).zoomBy(factor)); }
 FN(jint, viewRealSize)(JNIEnv*, jobject, jlong h, jfloat mmPerDp, jboolean centre) { return jint(view(h).realSize(mmPerDp, centre)); }

@@ -397,6 +397,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (current !== part) { rest(part); return@launch }
             val printed = made?.takeIf { part.print === p } // it may have been closed meanwhile
             scene.show(printed ?: Native.scene(part.handle))
+            if (printed != null) p?.seen = true
             scene.setSection(if (part.print == null) part.section else null)
             scene.setStudio(part.studio)
             refresh(part, now)
@@ -744,7 +745,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             resetPicking()
             onPrint(p) { read(p, Native.printWays(it)); drawPrint(p) }
             if (part.print !== p) return@launch
-            if (print === p && shown === part) { scene.setSection(null); scene.show(Native.printScene(handle)) } // else the change of tabs does it
+            if (print === p && shown === part) { scene.setSection(null); scene.show(Native.printScene(handle)); p.seen = true } // else the change of tabs does it
             trace("print open")
             printChanged(p)
         }
@@ -884,7 +885,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** The view from the start, in the real size when there is room for it */
     fun home() {
         scene.fit()
-        if (scene.sketch == null && current?.hasBody == true && scene.fits(glass.first)) showReal()
+        if (scene.sketch == null && current?.hasBody == true && print == null && scene.fits(glass.first)) showReal()
     }
     /** Keeps light, shadow or background in the file, see Document::render() in C++. */
     fun studioChanged(command: String) {

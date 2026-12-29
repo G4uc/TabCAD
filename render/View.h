@@ -2,6 +2,7 @@
 #include "SceneRenderer.h"
 #include "core/document/Document.h"
 #include "core/sketch/Editor.h"
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -39,6 +40,8 @@ public:
     // The first and last place of the part along this direction
     std::pair<float, float> extent(Vec3 way) const;
     unsigned fit();
+    // How much of the view windows hide at every side, 0..1 of its width or height: fit() puts the part into what is left
+    void setCover(float left, float top, float right, float bottom) { Lock l(m_mutex); m_cover = {left, top, right, bottom}; }
     unsigned zoomBy(float factor);
     unsigned realSize(float mmPerDp, bool centre); // a millimetre of the part is one on the glass
     unsigned orbitBy(Vec2 d);
@@ -130,6 +133,7 @@ private:
     unsigned m_pickable = PickAll | PickPlanes;
     bool m_adding = false;
     Vec2 m_size{1, 1}; // dp
+    std::array<float, 4> m_cover{0, 0, 0, 0};
 
     // sketch
     std::shared_ptr<SketchEditor> m_editor;

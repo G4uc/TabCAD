@@ -166,6 +166,8 @@ class Scene3D {
     fun contentChanged() = perform(Native.viewContentChanged(handle))
     fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
+    /** What windows hide at every side, from 0 to 1 of the view: [fit] puts the part beside them. */
+    fun cover(left: Float, top: Float, right: Float, bottom: Float) = Native.viewCover(handle, left, top, right, bottom)
     fun zoom(factor: Float) = perform(Native.viewZoom(handle, factor))
     fun showReal(pxPerMm: Float, centre: Boolean = true) {
         val v = surface ?: return

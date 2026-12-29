@@ -137,6 +137,11 @@ unsigned View::fit() {
     m_camera.target = (lo + hi) * 0.5f;
     m_camera.sceneRadius = empty ? 50.f : std::max(1.f, length(hi - lo) / 2);
     m_camera.halfHeight = m_camera.sceneRadius * 1.35f * std::max(1.f, m_size.y / std::max(1.f, m_size.x)); // portrait too
+    const auto& [left, top, right, bottom] = m_cover;
+    if (const float w = m_size.x * (1 - left - right), h = m_size.y * (1 - top - bottom); left + top + right + bottom > 0 && w > 1 && h > 1) {
+        m_camera.halfHeight = m_camera.sceneRadius * 1.15f * m_size.y / std::min(w, h);
+        m_camera.pan({m_size.x * (left - right) / 2, m_size.y * (top - bottom) / 2}, m_size);
+    }
     m_scene->cameraReady = true;
     m_scene->cameraEmpty = empty;
     return Redraw | (m_editor ? Drawing : 0u);

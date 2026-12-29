@@ -63,6 +63,11 @@ class PrintStudio(val part: Part, val handle: Long, first: PrintSetup) {
     var working by mutableStateOf(false)
     /** There is room for the table of orientations below the part. */
     var table by mutableStateOf(false)
+    var tableOpen by mutableStateOf(true)
+    /** Its picture has been on the screen. */
+    var seen by mutableStateOf(false)
+    /** The part has been put beside the windows once; from then on the view belongs to the user. */
+    var framed = false
     var closed = false // kernel thread only
     /** The calculation that runs, and whether something has changed since it began */
     var job: Job? = null

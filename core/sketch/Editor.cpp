@@ -10,6 +10,7 @@ namespace tabcad {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kJoinReach = 14;  // dp; ends of freehand lines that are closer become one point
+constexpr const char* kTooLarge = "The radius is too large for this corner."; // see Sketch::roundCorner
 constexpr double kSlop = 7;        // dp; a shorter stroke is a tap
 constexpr std::int64_t kTwiceMs = 500; // two taps on a size within this time open it
 constexpr size_t kMaxUndo = 100;
@@ -172,6 +173,7 @@ void SketchEditor::setTool(SketchTool tool, Rule rule) {
         return;
     }
     if (m_tool == SketchTool::Spline) endSpline();
+    m_rounds = {};
     std::vector<int> pair; // to be measured
     if (tool == SketchTool::Dimension && m_tool == SketchTool::Select && m_selected.size() <= 2 && std::none_of(m_selected.begin(), m_selected.end(), [&](int i) { return m_sketch.rule(i); })) pair = m_selected;
     if (pair.size() == 1 && !m_sketch.curve(pair[0])) pair.clear();
@@ -193,6 +195,23 @@ void SketchEditor::setTool(SketchTool tool, Rule rule) {
     m_placed.clear();
     if (!pair.empty()) { m_selected = pair; m_picks[0] = m_picks[1] = m_at; }
     if (pair.size() == 2 && !addPair(m_mm)) m_selected.clear();
+}
+void SketchEditor::setRadius(double r) {
+    if (!(r > 0) || r == m_radius) return;
+    m_radius = r;
+    if (m_tool != SketchTool::Corner || m_rounds.ids.empty() || !m_rounds.goes(m_version)) return;
+    Sketch next = m_rounds.before; // all of the selected corners again
+    std::vector<int> picked;
+    for (int id : m_rounds.ids) {
+        if (m_message = next.roundCorner(id, r); !m_message.empty()) return;
+        picked.push_back(next.curves.back().id);
+    }
+    if (!m_rounds.done) remember();
+    m_sketch = std::move(next);
+    changed();
+    m_selected = std::move(picked);
+    m_rounds.version = m_version;
+    m_rounds.done = true;
 }
 void SketchEditor::setWay(int way) { if (m_way == way) return; m_way = way; cancelStroke(); m_placed.clear(); setSizes("", ""); }
 std::string SketchEditor::setSizes(const std::string& first, const std::string& second) {
@@ -861,9 +880,17 @@ void SketchEditor::createStroke(double mm) {
         const bool grid = m_grid;
         m_grid = false;
         const double reach = m_reach;
+        double length = 0;
+        for (size_t i = 1; i < ink.size(); ++i) length += size(ink[i] - ink[i - 1]);
         if (m_join) m_reach = std::max(m_reach, kJoinReach);
-        const Snap a = snap(ink.front(), mm), b = snap(ink.back(), mm);
+        m_reach = std::clamp(length / mm / 4 - 3, 0., m_reach); // a small mark, as the one over a letter, is not pulled out of its shape
+        Snap a = snap(ink.front(), mm), b = snap(ink.back(), mm);
         m_reach = reach;
+        // Both ends near the same point do not make a loop of an open stroke: only the nearer one goes there.
+        if (size(a.at - b.at) < 1e-9 && size(ink.front() - ink.back()) > 0.15 * length) {
+            const bool first = size(a.at - ink.front()) < size(b.at - ink.back());
+            (first ? b : a) = Snap{first ? ink.back() : ink.front(), 0, 0, 0, false, false};
+        }
         m_grid = grid;
         // What the stroke has caught pulls its end there, not only the last point.
         const auto pull = [&](Dot to) {
@@ -940,10 +967,25 @@ void SketchEditor::tap(Dot p, double mm, bool add) {
     }
     case SketchTool::Corner: {
         if (!m_sketch.point(id)) { m_message = "Tap a corner between two lines."; break; }
+        if (!m_rounds.goes(m_version)) { m_rounds = {m_sketch, {}, m_version, false}; m_selected.clear(); }
+        if (const auto known = std::find(m_rounds.ids.begin(), m_rounds.ids.end(), id); known != m_rounds.ids.end()) { // it waits for another radius
+            m_rounds.ids.erase(known);
+            m_selected.erase(std::remove(m_selected.begin(), m_selected.end(), id), m_selected.end());
+            break;
+        }
+        Sketch next = m_sketch;
+        m_message = next.roundCorner(id, m_radius);
+        if (m_message == kTooLarge) { m_rounds.ids.push_back(id); m_selected.push_back(id); break; } // it stays selected, until a smaller radius is chosen
+        if (!m_message.empty()) break;
         remember();
-        m_message = m_sketch.roundCorner(id, m_radius);
-        if (!m_message.empty()) m_undo.pop_back();
+        m_rounds.ids.push_back(id);
+        std::vector<int> picked = m_selected;
+        picked.push_back(next.curves.back().id);
+        m_sketch = std::move(next);
         changed();
+        m_selected = std::move(picked);
+        m_rounds.version = m_version;
+        m_rounds.done = true;
         break;
     }
     case SketchTool::Mirror: {
@@ -1173,7 +1215,7 @@ std::string SketchEditor::hint() const {
     case SketchTool::Text: return "Tap where the text should stand";
     case SketchTool::Point: return "Tap to add points";
     case SketchTool::Trim: return "Tap the pieces to remove";
-    case SketchTool::Corner: return "Tap a corner between two lines";
+    case SketchTool::Corner: return m_selected.empty() ? "Tap a corner between two lines" : "Tap more corners, or change the radius";
     case SketchTool::Freehand: if (m_eraser > 0) return "Draw over what you want to erase; only freehand drawing goes away"; return m_areas.empty() ? "Draw with the pen; a pen width makes thick lines that can be extruded" : "Draw more, or tap Extrude to pull what you have drawn";
     case SketchTool::Mirror: return m_onAxis ? m_axis ? m_selected.empty() ? "Choose Objects in the window and tap what to mirror" : "Tap OK to mirror" : "Tap the line to mirror over" : m_selected.empty() ? "Tap what to mirror" : "Tap more, or choose Mirror Line in the window";
     case SketchTool::Dimension: return m_selected.empty() ? "Tap a line, a circle or two points" : m_selected.size() == 1 ? "Tap where the size should stand, or a second item" : "";

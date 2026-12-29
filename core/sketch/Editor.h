@@ -32,7 +32,7 @@ public:
     SketchTool tool() const { return m_tool; }
     void setTool(SketchTool tool, Rule rule = Rule::Coincident);
     void setSides(int n) { m_sides = n < 3 ? 3 : n > 64 ? 64 : n; }
-    void setRadius(double r) { if (r > 0) m_radius = r; }
+    void setRadius(double r); // also of the corners that were rounded last, as long as the tool stays
     void setWidth(double w) { if (w >= 0) m_width = w; } // of the freehand pen; 0 draws a line only
     void setEraser(double w) { m_eraser = w > 0 ? w : 0; } // the freehand pen rubs out as wide as this; 0: it draws
     void setJoin(bool joins) { m_join = joins; } // thick lines that touch become one shape
@@ -158,6 +158,7 @@ private:
     Parameters m_parameters;
     SketchTool m_tool = SketchTool::Select;
     Rule m_rule = Rule::Coincident;
+    struct Rounds { Sketch before; std::vector<int> ids; int version = -1; bool done = false; bool goes(int now) const { return version == now; } } m_rounds; // corners that change together
     int m_sides = 6;
     double m_radius = 5, m_reach = 8, m_width = 0, m_eraser = 0;
     int m_way = 0;

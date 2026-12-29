@@ -234,7 +234,12 @@ FreePath smoothStroke(const std::vector<Dot>& points, double tolerance, double c
     const double length = lengthOf(p);
     if (p.size() < 2 || length < 4 * tolerance) return {};
     const Dot gap = p.front() - p.back();
-    const bool closed = close >= 0 && size(gap) < std::max(close, 0.05 * length) && length > 4 * size(gap) && length > 12 * tolerance;
+    bool closed = close >= 0 && size(gap) < std::max(close, 0.05 * length) && length > 4 * size(gap) && length > 12 * tolerance;
+    if (closed && size(gap) > 0.1 * length) { // a small loop has room inside, while the mark over a letter only turns back
+        double area = 0;
+        for (size_t i = 1; i < p.size(); ++i) area += cross(p[i - 1] - p[0], p[i] - p[0]) / 2;
+        closed = std::abs(area) > 0.045 * length * length;
+    }
     if (closed) { // the gap is spread over the whole stroke
         double gone = 0;
         Dot last = p[0];
@@ -462,7 +467,10 @@ std::vector<FreePath> outlineStroke(const FreePath& path, double width) {
             Dot c = a + Dot{v.y * dot(u, u) - u.y * dot(v, v), u.x * dot(v, v) - v.x * dot(u, u)} * (1 / d);
             const Dot own = now.what > 0 ? path.pieces[size_t((now.what - 1) / 2)].c : -1 - now.what < count ? path.pieces[size_t(-1 - now.what)].a : path.pieces.back().b;
             if (std::abs(size(a - own) - size(b - own)) < 1e-7 && std::abs(size(a - own) - size(through - own)) < 1e-7) c = own;
-            round.pieces.push_back({CurveKind::Arc, a, b, c, size(a - c), d > 0});
+            FreePiece q{CurveKind::Arc, a, b, c, size(a - c), d > 0};
+            // In a narrow corner the point in between can lie beside the short arc, which would then run all the way around instead.
+            if (const double sweep = sweepOf(q), full = 2 * kPi; sweep > kPi && std::abs(lengthOf(now.p) - q.r * sweep) > std::abs(lengthOf(now.p) - q.r * (full - sweep))) q.left = !q.left;
+            round.pieces.push_back(q);
         }
         for (size_t i = 0; i < round.pieces.size() && round.pieces.size() > 1; ++i) round.pieces[i].b = round.pieces[(i + 1) % round.pieces.size()].a;
         if (!round.pieces.empty()) out.push_back(std::move(round));

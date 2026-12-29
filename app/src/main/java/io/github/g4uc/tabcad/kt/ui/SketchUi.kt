@@ -4,6 +4,7 @@ import android.graphics.Paint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -124,6 +125,12 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
         else if (shape != null) key(sketch.tool, work.sketch) { ShapeOptions(work, shape, sketch) }
         if (sketch.tool == Command.Mirror.tool) MirrorOptions(scene, sketch)
         else if (edits) Label(scene.hint, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp), 12, LocalPalette.current.dim, lines = 4)
+        if (sketch.tool == Command.Corner.tool) Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label(tr("Corners"), Modifier.width(76.dp).padding(end = 4.dp), fit = true)
+            Box(Modifier.weight(1f).height(34.dp).background(if (sketch.selected > 0) LocalPalette.current.hover else LocalPalette.current.raised).border(1.dp, LocalPalette.current.accent), Alignment.CenterStart) {
+                Label(if (sketch.selected > 0) tr("{0} selected", sketch.selected) else tr("Tap corners"), Modifier.padding(horizontal = 8.dp), fit = true)
+            }
+        }
         if (sketch.tool == Command.Corner.tool) Option(CORNER, radius, { focus.clearFocus() }) { t ->
             radius = t
             Form.number(t)?.takeIf { it > 0 }?.let { scene.sketchDo(Native.SKETCH_RADIUS, it) }

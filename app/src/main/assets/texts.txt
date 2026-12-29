@@ -1019,6 +1019,8 @@ Pen {0} mm | Pero {0} mm | Pero {0} mm | Stift {0} mm | Stylet {0} mm
 1 line | 1 čiara | 1 čára | 1 Linie | 1 ligne
 Tap a line | Ťuknite na čiaru | Klepněte na čáru | Linie antippen | Toucher une ligne
 {0} selected | Vybrané: {0} | Vybráno: {0} | {0} ausgewählt | Choisis : {0}
+Corners | Rohy | Rohy | Ecken | Coins
+Tap corners | Ťukajte na rohy | Klepejte na rohy | Ecken antippen | Toucher les coins
 Tap curves | Ťukajte na krivky | Klepejte na křivky | Kurven antippen | Toucher les courbes
 Mirror Line | Os zrkadlenia | Osa zrcadlení | Spiegellinie | Ligne sym.
 Objects | Objekty | Objekty | Objekte | Objets
@@ -1118,7 +1120,9 @@ Extrude goes up to a face or a plane, and can make a thin wall along the outline
 In the layout Feature tree a step is renamed and dragged to another place, and it lights up with the faces that it made. | V rozložení Strom prvkov sa krok dá premenovať a potiahnuť na iné miesto a rozsvieti sa s plochami, ktoré vytvoril. | V rozložení Strom prvků lze krok přejmenovat a přetáhnout na jiné místo a rozsvítí se s plochami, které vytvořil. | Im Layout Feature-Baum lässt sich ein Schritt umbenennen und an eine andere Stelle ziehen, und er leuchtet mit seinen Flächen auf. | Dans la disposition Arbre de création, une étape se renomme et se déplace, et s'allume avec les faces qu'elle a faites.
 Wireframe shows only the edges. | Drôtový model ukáže len hrany. | Drátový model ukáže jen hrany. | Drahtmodell zeigt nur die Kanten. | Filaire ne montre que les arêtes.
 A hint that is cut off opens whole when you tap it. | Rada, ktorá sa nezmestí celá, sa po ťuknutí otvorí celá. | Rada, která se nevejde celá, se po klepnutí otevře celá. | Ein abgeschnittener Hinweis öffnet sich ganz, wenn Sie ihn antippen. | Un conseil coupé s'ouvre en entier quand on le touche.
-Extruding a face with a threaded hole in it is ready at once. | Vysunutie plochy, v ktorej je závitová diera, je hotové hneď. | Vysunutí plochy, ve které je závitová díra, je hotové hned. | Das Extrudieren einer Fläche mit einer Gewindebohrung ist sofort fertig. | L'extrusion d'une face avec un trou taraudé est prête immédiatement.
+Fillet in a sketch keeps the corners that you tap selected, so that you can choose their radius. | Zaoblenie v skici nechá rohy, na ktoré ťuknete, vybrané, aby ste im mohli zvoliť polomer. | Zaoblení ve skice nechá rohy, na které klepnete, vybrané, abyste jim mohli zvolit poloměr. | Die Abrundung in einer Skizze lässt die angetippten Ecken ausgewählt, damit Sie ihren Radius wählen können. | Le congé dans une esquisse laisse choisis les coins touchés, pour que vous puissiez régler leur rayon.
+Freehand no longer draws a small circle over a mark such as the one in ť or č. | Kreslenie rukou už nespraví malý kruh nad mäkčeňom, ako je v ť alebo č. | Kreslení rukou už neudělá malý kruh nad háčkem, jako je v ť nebo č. | Freihand zeichnet keinen kleinen Kreis mehr über ein Häkchen wie in ť oder č. | Le dessin à main levée ne fait plus de petit cercle au-dessus d'un signe comme dans ť ou č.
+Extruding through a complicated part takes about half the time. | Vysunutie cez zložitý diel trvá približne polovicu času. | Vysunutí skrz složitý díl trvá přibližně polovinu času. | Das Extrudieren durch ein kompliziertes Teil dauert etwa halb so lang. | L'extrusion à travers une pièce compliquée prend environ la moitié du temps.
 What is new in version {0} | Čo je nové vo verzii {0} | Co je nového ve verzi {0} | Neu in Version {0} | Nouveautés de la version {0}
 Compared with version {0}, which you had before. | V porovnaní s verziou {0}, ktorú ste mali predtým. | Ve srovnání s verzí {0}, kterou jste měli předtím. | Im Vergleich zu Version {0}, die Sie vorher hatten. | Par rapport à la version {0}, que vous aviez avant.
 Compared with the version before. | V porovnaní s predchádzajúcou verziou. | Ve srovnání s předchozí verzí. | Im Vergleich zur vorherigen Version. | Par rapport à la version précédente.
@@ -1271,6 +1275,7 @@ Tap to set the width | Ťuknutím určíte šírku | Klepnutím určíte šířk
 Tap where the text should stand | Ťuknite, kde má byť text | Klepněte, kde má být text | Antippen, wo der Text stehen soll | Touchez là où doit être le texte
 Tap to add points | Ťukaním pridávate body | Klepáním přidáváte body | Tippen, um Punkte hinzuzufügen | Touchez pour ajouter des points
 Tap the pieces to remove | Ťukajte na kúsky, ktoré majú zmiznúť | Klepejte na kousky, které mají zmizet | Zu entfernende Stücke antippen | Touchez les morceaux à enlever
+Tap more corners, or change the radius | Ťuknite na ďalšie rohy alebo zmeňte polomer | Klepněte na další rohy, nebo změňte poloměr | Weitere Ecken antippen oder den Radius ändern | Touchez d'autres coins, ou changez le rayon
 Tap a corner between two lines | Ťuknite na roh medzi dvoma čiarami | Klepněte na roh mezi dvěma čárami | Ecke zwischen zwei Linien antippen | Touchez un coin entre deux lignes
 Tap a corner between two lines. | Ťuknite na roh medzi dvoma čiarami. | Klepněte na roh mezi dvěma čárami. | Tippen Sie eine Ecke zwischen zwei Linien an. | Touchez un coin entre deux lignes.
 Draw over what you want to erase; only freehand drawing goes away | Prejdite po tom, čo chcete vymazať; zmizne iba kresba voľnou rukou | Přejeďte po tom, co chcete vymazat; zmizí jen kresba volnou rukou | Über das Unerwünschte zeichnen; nur Freihandlinien verschwinden | Passez sur ce qui doit s'effacer ; seul le dessin à main levée disparaît

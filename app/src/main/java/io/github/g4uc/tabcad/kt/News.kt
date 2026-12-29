@@ -18,7 +18,9 @@ object News {
             tr("Settings, Theme has Fullscreen: the bars of Android go, the time and the battery stay."),
             tr("Measure writes lengths, diameters and angles on the part, and gives the perpendicular distance."),
             tr("A hint that is cut off opens whole when you tap it."),
-            tr("Extruding a face with a threaded hole in it is ready at once.")),
+            tr("Fillet in a sketch keeps the corners that you tap selected, so that you can choose their radius."),
+            tr("Freehand no longer draws a small circle over a mark such as the one in ť or č."),
+            tr("Extruding through a complicated part takes about half the time.")),
         "6.1" to listOf(
             tr("The large button at the left is in every mode, and leads straight to another one without Finish."),
             tr("Sketch, Extrude and the like turn a straight view to an oblique one, so that you see more."),

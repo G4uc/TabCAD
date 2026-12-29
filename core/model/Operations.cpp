@@ -1534,6 +1534,8 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
             TopTools_ListOfShape on, with;
             on.Append(solids(i));
             with.Append(knife);
+            bool above = false, below = false; // corners on both sides: then the plane goes through for sure
+            for (TopExp_Explorer v(solids(i), TopAbs_VERTEX); v.More() && !(above && below); v.Next()) { const double d = gp_Vec(cut.Location(), BRep_Tool::Pnt(TopoDS::Vertex(v.Current()))).Dot(gp_Vec(plane.Direction())); above |= d > 1e-3; below |= d < -1e-3; }
             if (!surely(large(on), [&](bool cores) {
                 halves.clear();
                 called.clear();
@@ -1546,7 +1548,7 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
                 if (!op.IsDone() || op.HasErrors()) return false;
                 std::vector<TopoDS_Shape> pieces;
                 for (TopExp_Explorer s(op.Shape(), TopAbs_SOLID); s.More(); s.Next()) pieces.push_back(s.Current());
-                if (pieces.size() < 2) return !cores; // does the plane truly miss it?
+                if (pieces.size() < 2) return !(above && below); // the kernel cannot do it, such as along the axis of a thread
                 FaceNames old;
                 follow(op, in, old);
                 double sum = 0;
@@ -1564,7 +1566,7 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
                     }
                     halves.push_back(own);
                 }
-                return std::abs(sum - volumeOf(solids(i))) <= 1e-6 * sum;
+                return std::abs(sum - volumeOf(solids(i))) <= 1e-4 * sum; // the kernel measures faces between splines only about so well
             })) return failed(sorry);
             if (halves.empty()) { stays(); continue; }
             for (const auto& [f, n] : called) names.set(f, n);

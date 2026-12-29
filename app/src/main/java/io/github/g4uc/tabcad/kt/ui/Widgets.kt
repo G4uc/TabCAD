@@ -1,7 +1,6 @@
 package io.github.g4uc.tabcad.kt.ui
 
 import android.os.Build
-import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -208,7 +207,7 @@ fun Scaled(outside: Density, content: @Composable () -> Unit) {
     if (LocalFullScreen.current) LaunchedEffect(view) {
         val window = (view.parent as? DialogWindowProvider)?.window
         if (window != null) WindowCompat.getInsetsController(window, view).useWholeScreen(true)
-        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.windowInsetsController?.run { systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsets.Type.systemBars()) }
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.windowInsetsController?.run { systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(android.view.WindowInsets.Type.systemBars()) }
     }
     CompositionLocalProvider(LocalDensity provides Density(outside.density, LocalDensity.current.fontScale), content = content)
 }

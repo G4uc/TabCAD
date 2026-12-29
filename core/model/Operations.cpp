@@ -265,12 +265,15 @@ TopoDS_Shape stacked(const TopoDS_Shape& part, const TopTools_ListOfShape& tools
     for (const auto& foot : feet) for (const auto& f : foot) for (const auto& p : pieces(f)) if (below.Contains(p)) both.Add(p);
     std::vector<TopoDS_Shape> skin;
     const auto keep = [&](const TopoDS_Shape& s, const std::vector<TopoDS_Face>& cutUp, const Body& from) {
-        for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) if (!old.Contains(f.Current())) skin.push_back(f.Current());
         FaceNames known;
         known.add(from);
-        for (const auto& f : cutUp) for (const auto& p : pieces(f)) if (!both.Contains(p)) {
-            skin.push_back(turned(p, f));
-            if (const std::string* n = known.find(f)) names.set(p, *n);
+        for (TopExp_Explorer x(s, TopAbs_FACE); x.More(); x.Next()) { // in the order that they had
+            const auto f = std::find_if(cutUp.begin(), cutUp.end(), [&](const TopoDS_Face& c) { return c.IsSame(x.Current()); });
+            if (f == cutUp.end()) { skin.push_back(x.Current()); continue; }
+            for (const auto& p : pieces(*f)) if (!both.Contains(p)) {
+                skin.push_back(turned(p, *f));
+                if (const std::string* n = known.find(*f)) names.set(p, *n);
+            }
         }
     };
     BRep_Builder builder;
@@ -293,22 +296,22 @@ TopoDS_Shape stacked(const TopoDS_Shape& part, const TopTools_ListOfShape& tools
     if (own.Extent() != int(skin.size())) return {};
     TopoDS_Solid solid;
     builder.MakeSolid(solid);
-    std::vector<char> seen(skin.size());
+    std::vector<int> group(skin.size(), -1);
+    std::vector<TopoDS_Shell> shells;
     for (size_t start = 0; start < skin.size(); ++start) {
-        if (seen[start]) continue;
-        TopoDS_Shell shell;
-        builder.MakeShell(shell);
+        if (group[start] >= 0) continue;
         std::vector<size_t> next{start};
-        seen[start] = 1;
+        group[start] = int(shells.size());
         while (!next.empty()) {
             const TopoDS_Shape f = skin[next.back()];
             next.pop_back();
-            builder.Add(shell, f);
-            for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) for (const auto& o : around.FindFromKey(e.Current())) if (const size_t k = size_t(own.FindIndex(o)) - 1; !seen[k]) { seen[k] = 1; next.push_back(k); }
+            for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) for (const auto& o : around.FindFromKey(e.Current())) if (const size_t k = size_t(own.FindIndex(o)) - 1; group[k] < 0) { group[k] = int(shells.size()); next.push_back(k); }
         }
-        shell.Closed(Standard_True);
-        builder.Add(solid, shell);
+        shells.emplace_back();
+        builder.MakeShell(shells.back());
     }
+    for (size_t k = 0; k < skin.size(); ++k) builder.Add(shells[size_t(group[k])], skin[k]);
+    for (auto& shell : shells) { shell.Closed(Standard_True); builder.Add(solid, shell); }
     builder.Add(all, solid);
     return all;
 }
@@ -388,6 +391,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         const BRepExtrema_DistShapeShape gap(bodies(i), tool.shape);
         touched.push_back(gap.IsDone() && gap.Value() < 1e-6);
     }
+    const TopoDS_Shape& seams = seat && loose.IsNull() ? tool.shape : loose; // what stands on a face has its edges, which may go: a wall and its continuation are one face
     const double before = volumeOf(in.shape);
     const auto run = [&](const TopTools_ListOfShape& on, TopoDS_Shape& result) -> std::string {
         BRepAlgoAPI_Fuse fuse;
@@ -406,7 +410,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         if (!sound(result, &volume)) return "The shapes cannot be combined.";
         follow(op, in, names);
         follow(op, tool, names);
-        result = onlySolids(merged(result, in, names, loose, volume));
+        result = onlySolids(merged(result, in, names, seams, volume));
         return {};
     };
     if (how == Combine::Join) {
@@ -425,7 +429,7 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
                 if (!quick.IsNull() && sound(quick, &volume) && std::abs(volume - sum) < 1e-4 * sum) { // nothing may be lost or be there twice; the kernel measures faces between splines only about so well
                     now.add(in);
                     names = now;
-                    result = onlySolids(merged(quick, in, names, loose, volume));
+                    result = onlySolids(merged(quick, in, names, seams, volume));
                     done = !result.IsNull();
                 }
             } catch (const Standard_Failure&) {}

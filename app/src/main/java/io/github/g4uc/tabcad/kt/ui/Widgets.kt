@@ -77,6 +77,7 @@ import androidx.compose.ui.window.PopupProperties
 import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.debug
 import io.github.g4uc.tabcad.kt.trace
+import io.github.g4uc.tabcad.kt.tr
 import kotlinx.coroutines.delay
 
 val Rounded = RoundedCornerShape(4.dp)

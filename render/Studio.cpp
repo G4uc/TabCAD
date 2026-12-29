@@ -581,6 +581,7 @@ Studio::Next Studio::draw(const View& v, GLuint target) {
         step(v, m_one, 0);
         add(m_one, m_sum, 1);
         m_steps = 0;
+        m_atOnce = kAtLeast; // the part or the zoom may be much heavier than before
         m_weight = kQuickWeight;
         m_changed = Clock::now();
     } else if (m_steps < kSteps && m_float && Clock::now() - m_changed > std::chrono::milliseconds(kStillMs)) {

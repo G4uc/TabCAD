@@ -353,7 +353,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val (error, now) = onKernel(part, null) { Native.setActive(it, true) to Snapshot(it) } ?: return@launch
             if (part !in parts) return@launch
             if (current !== part) { rest(part); return@launch } // another tab was tapped meanwhile
-            error?.let(part::say)
+            error?.let(part::tell)
             scene.show(Native.scene(part.handle))
             scene.setSection(part.section)
             scene.setStudio(part.studio)
@@ -531,7 +531,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sheet ?: return
         launch {
             val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, if (it.startsWith("open ")) it else it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
-            error?.let(s.part::say)
+            error?.let(s.part::tell)
             val had = s.part.hasDrawing
             refresh(s.part, after)
             if (paper == null) { if (sheet === s) closeDrawing(); return@launch } // its creation was undone, or there is no body
@@ -1281,7 +1281,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var spoken = Texts.language
     private fun sketched(changed: Boolean, message: String?) {
         val s = sketch ?: return
-        message?.let(s.part::say)
+        message?.let(s.part::tell)
         if (changed) touch(s.part)
     }
     fun finishSketch() { scope.launch { leaveSketch() } }

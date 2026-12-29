@@ -160,7 +160,7 @@ class Scene3D {
         }
     }
 
-    fun show(scene: Long) { turn?.cancel(); perform(Native.viewShow(handle, scene)) }
+    fun show(scene: Long) { turn?.cancel(); straight = null; perform(Native.viewShow(handle, scene)) }
     fun contentChanged() = perform(Native.viewContentChanged(handle))
     fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
@@ -208,7 +208,7 @@ class Scene3D {
         redraw()
     }
 
-    private var straight: FloatArray? = null // onto the sketch that was opened last
+    private var straight: FloatArray? = null // onto the sketch that was opened last in this part
     /** Turns a view that looks straight onto something, where neither a height nor the other planes can be seen. One that is oblique already stays as it is. */
     fun overview() {
         val e = towardsEye()

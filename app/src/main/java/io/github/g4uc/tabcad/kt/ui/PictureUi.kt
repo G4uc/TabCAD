@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -248,7 +249,6 @@ private val SHAPES_OF = Choice("shape", "Trace", listOf("Dark" to "Dark on Light
 @Composable
 private fun PicturePanel(work: Workspace, picture: Picture, modifier: Modifier) {
     val c = LocalPalette.current
-    val focus = LocalFocusManager.current
     val note = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
     fun again() = work.trace(picture)
     @Composable fun amount(name: String, value: String) = Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) { Label(name, Modifier.weight(1f)); Label(value, color = c.dim) }
@@ -263,9 +263,9 @@ private fun PicturePanel(work: Workspace, picture: Picture, modifier: Modifier) 
             if (picture.tool == Picture.Tool.Crop) DialogButton(tr("Whole Picture"), { picture.change(picture.edit.copy(crop = null)); again() }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), enabled = picture.edit.crop != null)
             if (picture.tool == Picture.Tool.Measure && picture.measured.size == 2) {
                 val long = (picture.measured[0] - picture.measured[1]).getDistance()
-                SizeField(tr("Distance"), tr("Real distance"), long * picture.edit.mm, picture) { if (long > 0) picture.change(picture.edit.copy(mm = it / long)); focus.clearFocus() }
+                SizeField(tr("Distance"), tr("Real distance"), long * picture.edit.mm, picture) { if (long > 0) picture.change(picture.edit.copy(mm = it / long)) }
             }
-            SizeField(tr("Width"), tr("Picture width"), picture.area.width * picture.edit.mm, picture) { picture.change(picture.edit.copy(mm = it / picture.area.width)); focus.clearFocus() }
+            SizeField(tr("Width"), tr("Picture width"), picture.area.width * picture.edit.mm, picture) { picture.change(picture.edit.copy(mm = it / picture.area.width)) }
             Label(Texts.typed("${Format.number((picture.area.width * picture.edit.mm * 100).roundToInt() / 100.0)} x ${Format.number((picture.area.height * picture.edit.mm * 100).roundToInt() / 100.0)} mm"), note, 11, c.dim)
             Label(tr("OUTLINES"), Modifier.padding(start = 12.dp, top = 12.dp), 11, c.dim, bold = true)
             ChoiceRow(SHAPES_OF, picture.shape.name) { picture.shape = Picture.Shape.valueOf(it); again() }
@@ -285,14 +285,18 @@ private fun PicturePanel(work: Workspace, picture: Picture, modifier: Modifier) 
     }
 }
 
-/** A length that changes the scale of the whole picture once it is entered */
+/** A length that changes the scale of the whole picture once it is entered, or the field is left */
 @Composable
 private fun SizeField(label: String, name: String, now: Double, picture: Picture, onChange: (Double) -> Unit) {
     val shown = Format.number(now)
     var text by remember(shown, picture.edit) { mutableStateOf(shown) }
-    val value = Form.number(text)?.takeIf { it in 0.1..10000.0 }
-    Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val focus = LocalFocusManager.current
+    var has by remember { mutableStateOf(false) }
+    fun value() = Form.number(text)?.takeIf { it in 0.1..10000.0 }
+    // It counts when the field is left, also by OK, by another field, or for another mode
+    fun left() { value()?.let { if (text != shown) onChange(it) } }
+    Row(Modifier.onFocusChanged { if (has && !it.hasFocus) left(); has = it.hasFocus }.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(label, Modifier.width(80.dp), fit = true)
-        ValueField(text, { text = it }, name, Modifier.weight(1f), "mm", value == null, onDone = { if (value != null && text != shown) onChange(value) })
+        ValueField(text, { text = it }, name, Modifier.weight(1f), "mm", value() == null, onDone = { focus.clearFocus() })
     }
 }

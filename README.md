@@ -154,6 +154,7 @@ Linux PC with `cmake`, OpenCASCADE and Mesa.
 ## License
 
 The code is under the [GPL-3.0](LICENSE). The name TabCAD and the icon are not: a changed version needs its own
-name and icon, see [NAME-AND-ICON.md](NAME-AND-ICON.md).
+name and icon. The official APK files may be offered only in the releases of this repository and on sites that the author
+has approved, not on other app stores, APK websites or mirrors. See [NAME-AND-ICON.md](NAME-AND-ICON.md).
 
 TabCAD is an independent project, not affiliated with any software company.

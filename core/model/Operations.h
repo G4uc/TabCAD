@@ -28,6 +28,17 @@ bool profileFace(const Body& body, const TopoDS_Face& face, ProfileFace& out); /
 
 // `step` is the id of the step, the first part of every new name.
 Outcome extrude(const Body& in, const std::vector<ProfileFace>& profiles, double from, double to, Combine how, const std::string& step, double taper = 0); // degrees
+// From the profile to a surface, which may go on beyond the borders of its face. The side is found out.
+Outcome extrudeUntil(const Body& in, const std::vector<ProfileFace>& profiles, const TopoDS_Face& target, Combine how, const std::string& step);
+int sideOf(const ProfileFace& profile, const TopoDS_Face& target); // 1: that surface is where `up` leads, else -1
+// A drilled hole with room for the head of a screw. Lengths in mm from the surface where it begins.
+struct HoleShape {
+    double radius = 0, length = 0;
+    double head = 0, sunk = 0; // radius of the wider part, and how deep it goes; 0 = as a cone of 90 degrees
+    bool tip = false;          // it ends as a drill leaves it
+};
+// Holes from these places in these directions; their walls are called <step>:h0wall, <step>:h1wall ...
+Outcome drill(const Body& in, const std::vector<gp_Ax1>& at, const HoleShape& shape, const std::string& step);
 Outcome revolve(const Body& in, const std::vector<ProfileFace>& profiles, const gp_Ax1& axis, double fromDegrees, double toDegrees, Combine how, const std::string& step);
 Outcome sweepAlong(const Body& in, const std::vector<ProfileFace>& profiles, const std::vector<TopoDS_Edge>& path, Combine how, const std::string& step);
 Outcome loft(const Body& in, const std::vector<ProfileFace>& profiles, bool ruled, Combine how, const std::string& step);
@@ -72,9 +83,11 @@ struct ThreadSpec {
     bool fine = false;                   // the finer one of the usual pitches
     bool left = false, otherEnd = false; // a part of the length starts at one end or at the other one
     double length = 0, offset = 0;       // 0 = everything
+    bool bored = false;                  // the holes have the radius threadBore() already
     double gap = 0;                      // taken from the material, so that printed parts turn easily
 };
-// Cuts a real thread into a round shaft or hole. `name` tells its size.
-Outcome thread(const Body& in, const TopoDS_Face& face, ThreadSpec spec, const std::string& step, std::string& name);
+double threadBore(double nominal); // the radius of a hole that needs no more cutting for its thread: `bored` below
+// Cuts real threads into round shafts or holes. `name` tells the size of the last one.
+Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const ThreadSpec& spec, const std::string& step, std::string& name);
 
 } // namespace tabcad

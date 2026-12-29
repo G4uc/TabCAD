@@ -44,8 +44,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, private val wrong: String, private val made: String) {
+/** One step of the timeline. [id] stays the same when it is moved. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, val id: Int, private val wrong: String, private val made: String) {
     val error get() = core(wrong)
     val label get() = if (named) made else core(made)
     val isSketch get() = kind == Kind.Sketch.id
@@ -286,6 +286,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Entries of the browser whose items are selected in the view */
     var browsed by mutableStateOf(emptySet<String>()); private set
     private var browsing = false
+    /** Steps that made what is selected in the view, for the tree */
+    var makers by mutableStateOf(emptySet<Int>()); private set
     private var shown: Part? = null
     private val restored = scope.launch { restore() }
 
@@ -314,7 +316,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 8).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6], it[7]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 9).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6].toInt(), it[7], it[8]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 8).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6] == "1", it[7]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
@@ -353,7 +355,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val (error, now) = onKernel(part, null) { Native.setActive(it, true) to Snapshot(it) } ?: return@launch
             if (part !in parts) return@launch
             if (current !== part) { rest(part); return@launch } // another tab was tapped meanwhile
-            error?.let(part::say)
+            error?.let(part::tell)
             scene.show(Native.scene(part.handle))
             scene.setSection(part.section)
             scene.setStudio(part.studio)
@@ -443,6 +445,36 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun loosen(step: Int) = history(Native.LOOSEN, step, tr("The SVG is a sketch now"))
     fun showSketch(step: Int, on: Boolean) = history(if (on) Native.SHOW else Native.HIDE, step, tr(if (on) "{0} shown" else "{0} hidden", current?.steps?.getOrNull(step)?.label ?: tr("Sketch")))
 
+    /** [before] is the step that comes after it then, or the number of steps. */
+    fun reorder(step: Int, before: Int, name: String) {
+        val part = current ?: return
+        if (form != null) closeForm()
+        change(part, tr("{0} moved", name)) { Native.reorder(it, step, before) }
+        trace("reorder $step $before")
+    }
+    /** Between which places a step can be moved, as [reorder] counts them */
+    suspend fun roomOf(step: Int): IntRange? = current?.let { part -> onKernel(part, null) { Native.room(it, step).let { r -> r[0]..r[1] } } }
+    /** Selects the faces that a step of the tree has made. */
+    fun lightUp(step: Int) {
+        val part = current ?: return
+        if (form != null || sketch != null || sheet != null || picture != null || studio != null || bench != null || measuring || sectioning || part.isMesh) return
+        val id = part.steps.getOrNull(step)?.id ?: return
+        launch {
+            val ids = onKernel(part, null) { Native.idsOf(it, "s$id").toList() } ?: return@launch
+            if (part === current && form == null && sketch == null && ids.isNotEmpty()) { scene.select(ids); trace("lit step $step items ${ids.size}") }
+        }
+    }
+    private fun findMakers(ids: List<Int>) {
+        val part = current
+        if (!treeStyle || part == null || ids.isEmpty() || part.isMesh || sketch != null) { makers = emptySet(); return }
+        launch {
+            val found = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() } ?: return@launch
+            if (part !== current || scene.selected != ids || found == makers) return@launch
+            makers = found
+            trace("makers ${found.sorted().joinToString(" ")}")
+        }
+    }
+
     /** Folders, names and hidden bodies; see Document::arrange() in C++. */
     fun arrange(command: String, done: String) {
         val part = current ?: return
@@ -531,7 +563,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sheet ?: return
         launch {
             val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, if (it.startsWith("open ")) it else it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
-            error?.let(s.part::say)
+            error?.let(s.part::tell)
             val had = s.part.hasDrawing
             refresh(s.part, after)
             if (paper == null) { if (sheet === s) closeDrawing(); return@launch } // its creation was undone, or there is no body
@@ -1019,12 +1051,18 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val f = form ?: return
         f.active = role
         scene.pickable((role?.kinds ?: 0) or if (f.kind == Kind.Sketch || f.kind == Kind.Svg) Native.ORIGIN else 0, role?.adds == true)
-        scene.select(Form.ids(f.picks[role?.key]), f.kind.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+        scene.select(Form.ids(f.picks[role?.key]), f.roles.filter { it !== role }.flatMap { Form.ids(f.picks[it.key]) })
+    }
+    /** A choice can ask for one more selection, or for one less. */
+    fun rolesChanged() {
+        val f = form ?: return
+        val asked = f.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() }
+        if (asked != null && !f.picks[f.active?.key].isNullOrEmpty()) use(asked) else if (f.active != null && f.active !in f.roles) use(f.roles.firstOrNull())
     }
     /** A plane of the tree: for the open command if it takes one, else for a new sketch */
     fun usePlane(name: String) {
         val f = form
-        val role = f?.kind?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
+        val role = f?.roles?.let { all -> all.firstOrNull { it === f.active && it.fixed.any { p -> p.first == name } } ?: all.firstOrNull { it.fixed.any { p -> p.first == name } } }
         if (role != null) { pickFixed(role, name); return }
         if (f != null || sketch != null) return
         scene.clearSelection()
@@ -1046,6 +1084,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     private fun picked(ids: List<Int>) {
         if (!browsing) browsed = emptySet()
+        findMakers(ids)
         if (scene.projecting) { if (ids.isNotEmpty()) project(ids); return }
         if (measuring) { measure(ids); return }
         if (sectioning) { ids.lastOrNull()?.let(::cutAlongFace); return }
@@ -1065,7 +1104,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun advance() {
         val f = form ?: return
         if (f.picks[f.active?.key].isNullOrEmpty()) return
-        val next = f.kind.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() } ?: return
+        val next = f.roles.firstOrNull { !it.optional && f.picks[it.key].isNullOrEmpty() } ?: return
         use(next)
         if (f.kind != Kind.Revolve || next.key != "axis") return
         val part = current ?: return
@@ -1281,7 +1320,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var spoken = Texts.language
     private fun sketched(changed: Boolean, message: String?) {
         val s = sketch ?: return
-        message?.let(s.part::say)
+        message?.let(s.part::tell)
         if (changed) touch(s.part)
     }
     fun finishSketch() { scope.launch { leaveSketch() } }

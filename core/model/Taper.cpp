@@ -11,6 +11,7 @@
 #include <BRepTools.hxx>
 #include <BRepTools_WireExplorer.hxx>
 #include <GProp_GProps.hxx>
+#include <GeomAPI_Interpolate.hxx>
 #include <GeomConvert.hxx>
 #include <GeomFill.hxx>
 #include <Geom_BSplineCurve.hxx>
@@ -24,6 +25,8 @@
 #include <TColStd_Array1OfReal.hxx>
 #include <TColStd_Array2OfReal.hxx>
 #include <TColgp_Array2OfPnt.hxx>
+#include <TColgp_HArray1OfPnt.hxx>
+#include <ShapeFix_Face.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Shell.hxx>
@@ -48,6 +51,7 @@ struct Side { // a piece of the outline; the material is on its left
     double r = 0;
     bool left = true; // an arc that runs counter-clockwise
     bool gone = false; // it is only a point, at a and b
+    size_t bent = 0;   // not 0: one of the arcs that stand for this curve
     std::string name;
     Dot way(Dot at) const { // the direction in which it runs there
         if (kind == CurveKind::Line) return unit(b - a);
@@ -139,6 +143,7 @@ bool outlineOf(const TopoDS_Wire& wire, const ProfileFace& profile, const gp_Ax3
             Outline arcs;
             arcsOf(c, frame, s.name, arcs);
             if (e.Current().Orientation() == TopAbs_REVERSED) { std::reverse(arcs.begin(), arcs.end()); for (auto& a : arcs) a = reversed(a); }
+            for (auto& a : arcs) a.bent = used;
             out.insert(out.end(), arcs.begin(), arcs.end());
             continue;
         } else if (c.GetType() != GeomAbs_Line) return false;
@@ -229,6 +234,74 @@ bool apart(const std::vector<Outline>& all) {
     const auto regions = findRegions(s);
     return regions.size() == all.size() && std::any_of(regions.begin(), regions.end(), [&](const Region& r) { return r.holes.size() + 1 == all.size(); });
 }
+Handle(Geom_Curve) curve(const Side& s, const gp_Ax3& frame) {
+    const gp_Pnt a = place(frame, s.a), b = place(frame, s.b);
+    if (s.kind == CurveKind::Line) return new Geom_TrimmedCurve(new Geom_Line(a, gp_Dir(gp_Vec(a, b))), 0, a.Distance(b));
+    const gp_Dir up = s.left ? frame.Direction() : frame.Direction().Reversed();
+    // Through both ends exactly, also when they are only nearly on the circle
+    Dot c = s.c;
+    double r = s.r;
+    if (s.kind == CurveKind::Arc) {
+        const Dot m = s.at(0.5), u = m - s.a, v = s.b - s.a;
+        const double d = 2 * cross(u, v);
+        if (std::abs(d) < 1e-9 * dot(v, v)) return new Geom_TrimmedCurve(new Geom_Line(a, gp_Dir(gp_Vec(a, b))), 0, a.Distance(b));
+        c = s.a + Dot{v.y * dot(u, u) - u.y * dot(v, v), u.x * dot(v, v) - v.x * dot(u, u)} * (1 / d);
+        r = size(s.a - c);
+    }
+    const gp_Pnt centre = place(frame, c);
+    const Handle(Geom_Circle) circle = new Geom_Circle(gp_Ax2(centre, up, gp_Dir(gp_Vec(centre, a))), r);
+    if (s.kind == CurveKind::Circle) return circle;
+    Side t = s;
+    t.c = c;
+    return new Geom_TrimmedCurve(circle, 0, t.sweep());
+}
+// Its outlines, the outer one first. `twice`: one goes twice through a point.
+bool outlinesOf(const ProfileFace& profile, const gp_Ax3& frame, std::vector<Outline>& all, bool& twice) {
+    const TopoDS_Face base = TopoDS::Face(profile.face);
+    const TopoDS_Wire outer = BRepTools::OuterWire(base);
+    for (TopExp_Explorer w(base, TopAbs_WIRE); w.More(); w.Next()) {
+        Outline o;
+        size_t edges = 0, used = 0;
+        if (!outlineOf(TopoDS::Wire(w.Current()), profile, frame, o, used)) return false;
+        for (TopExp_Explorer e(w.Current(), TopAbs_EDGE); e.More(); e.Next()) ++edges;
+        if (edges != used) { twice = true; return false; } // it goes twice through a point
+        const bool isOuter = w.Current().IsSame(outer);
+        if ((areaOf(o) > 0) != isOuter) { std::reverse(o.begin(), o.end()); for (auto& s : o) s = reversed(s); }
+        if (isOuter) all.insert(all.begin(), std::move(o)); else all.push_back(std::move(o));
+    }
+    return true;
+}
+// The outline as edges, with their names and `mark`. What stood for one curve becomes one again, through the same places.
+TopoDS_Wire wireOf(const Outline& all, const gp_Ax3& frame, const std::string& mark, std::vector<std::pair<TopoDS_Shape, std::string>>& edges) {
+    Outline o;
+    for (const auto& s : all) if (!s.gone) o.push_back(s);
+    const size_t n = o.size();
+    size_t first = 0;
+    while (first < n && o[first].bent && o[first].bent == o[(first + n - 1) % n].bent) ++first;
+    const bool whole = first == n; // one closed curve
+    if (whole) first = 0;
+    BRepBuilderAPI_MakeWire wire;
+    const auto add = [&](const Handle(Geom_Curve)& c, const std::string& name) {
+        wire.Add(BRepBuilderAPI_MakeEdge(c).Edge());
+        edges.push_back({wire.Edge(), name + mark});
+    };
+    for (size_t i = 0, k = 0; i < n; i = k) {
+        const auto at = [&](size_t j) -> const Side& { return o[(first + j) % n]; };
+        for (k = i + 1; k < n && at(i).bent && at(k).bent == at(i).bent;) ++k;
+        std::vector<Dot> p{at(i).a};
+        for (size_t j = i; j < k; ++j) for (const Dot q : {at(j).at(0.5), at(j).b}) if (size(q - p.back()) > 1e-3) p.push_back(q);
+        if (whole && p.size() > 3 && size(p.back() - p.front()) < 1e-3) p.pop_back();
+        if (!at(i).bent || p.size() < 3) { for (size_t j = i; j < k; ++j) add(curve(at(j), frame), at(j).name); continue; }
+        const Handle(TColgp_HArray1OfPnt) places = new TColgp_HArray1OfPnt(1, int(p.size()));
+        for (size_t j = 0; j < p.size(); ++j) places->SetValue(int(j) + 1, place(frame, p[j]));
+        GeomAPI_Interpolate through(places, whole, 1e-6);
+        const auto way = [&](Dot d) { return gp_Vec(frame.XDirection()) * d.x + gp_Vec(frame.YDirection()) * d.y; };
+        if (!whole) through.Load(way(at(i).way(at(i).a)), way(at(k - 1).way(at(k - 1).b)));
+        through.Perform();
+        if (through.IsDone()) add(through.Curve(), at(i).name); else for (size_t j = i; j < k; ++j) add(curve(at(j), frame), at(j).name);
+    }
+    return wire.Wire();
+}
 } // namespace
 
 Tapered taperedPrism(const ProfileFace& profile, const gp_Dir& way, double length, double grow) {
@@ -237,17 +310,7 @@ Tapered taperedPrism(const ProfileFace& profile, const gp_Dir& way, double lengt
     const gp_Pnt middle = BRepAdaptor_Curve(TopoDS::Edge(TopExp_Explorer(base, TopAbs_EDGE).Current())).Value(0);
     const gp_Ax3 low(middle, way), high(middle.Translated(gp_Vec(way) * length), way, low.XDirection());
     std::vector<Outline> bottom, top;
-    const TopoDS_Wire outer = BRepTools::OuterWire(base);
-    for (TopExp_Explorer w(base, TopAbs_WIRE); w.More(); w.Next()) {
-        Outline o;
-        size_t edges = 0, used = 0;
-        if (!outlineOf(TopoDS::Wire(w.Current()), profile, low, o, used)) return out;
-        for (TopExp_Explorer e(w.Current(), TopAbs_EDGE); e.More(); e.Next()) ++edges;
-        if (edges != used) { out.known = true; return out; } // it goes twice through a point
-        const bool isOuter = w.Current().IsSame(outer);
-        if ((areaOf(o) > 0) != isOuter) { std::reverse(o.begin(), o.end()); for (auto& s : o) s = reversed(s); }
-        if (isOuter) bottom.insert(bottom.begin(), std::move(o)); else bottom.push_back(std::move(o));
-    }
+    if (!outlinesOf(profile, low, bottom, out.known)) return out;
     out.known = out.exact = true;
     std::vector<std::vector<char>> sharp(bottom.size());
     bool fits = true;
@@ -268,27 +331,6 @@ Tapered taperedPrism(const ProfileFace& profile, const gp_Dir& way, double lengt
     if (!fits || !apart(bottom) || !apart(top)) return out;
 
     BRepBuilderAPI_Sewing sew(1e-5);
-    const auto curve = [&](const Side& s, const gp_Ax3& frame) -> Handle(Geom_Curve) {
-        const gp_Pnt a = place(frame, s.a), b = place(frame, s.b);
-        if (s.kind == CurveKind::Line) return new Geom_TrimmedCurve(new Geom_Line(a, gp_Dir(gp_Vec(a, b))), 0, a.Distance(b));
-        const gp_Dir up = s.left ? frame.Direction() : frame.Direction().Reversed();
-        // Through both ends exactly, also when they are only nearly on the circle
-        Dot c = s.c;
-        double r = s.r;
-        if (s.kind == CurveKind::Arc) {
-            const Dot m = s.at(0.5), u = m - s.a, v = s.b - s.a;
-            const double d = 2 * cross(u, v);
-            if (std::abs(d) < 1e-9 * dot(v, v)) return new Geom_TrimmedCurve(new Geom_Line(a, gp_Dir(gp_Vec(a, b))), 0, a.Distance(b));
-            c = s.a + Dot{v.y * dot(u, u) - u.y * dot(v, v), u.x * dot(v, v) - v.x * dot(u, u)} * (1 / d);
-            r = size(s.a - c);
-        }
-        const gp_Pnt centre = place(frame, c);
-        const Handle(Geom_Circle) circle = new Geom_Circle(gp_Ax2(centre, up, gp_Dir(gp_Vec(centre, a))), r);
-        if (s.kind == CurveKind::Circle) return circle;
-        Side t = s;
-        t.c = c;
-        return new Geom_TrimmedCurve(circle, 0, t.sweep());
-    };
     const auto cap = [&](const std::vector<Outline>& all, const gp_Ax3& frame, const char* name) {
         const auto wire = [&](const Outline& o) { BRepBuilderAPI_MakeWire w; for (const auto& s : o) if (!s.gone) w.Add(BRepBuilderAPI_MakeEdge(curve(s, frame)).Edge()); return w.Wire(); };
         BRepBuilderAPI_MakeFace face(gp_Pln(frame), wire(all[0]), Standard_True);
@@ -340,6 +382,44 @@ Tapered taperedPrism(const ProfileFace& profile, const gp_Dir& way, double lengt
     if (volume < std::min(a, b) * 0.999 || volume > std::max(a, b) * 1.001) return out;
     out.shape = solid;
     return out;
+}
+
+bool thinned(const ProfileFace& profile, double out, double in, std::vector<ProfileFace>& rings) {
+    const gp_Ax3 frame(BRepAdaptor_Curve(TopoDS::Edge(TopExp_Explorer(profile.face, TopAbs_EDGE).Current())).Value(0), profile.up);
+    std::vector<Outline> all;
+    bool twice = false;
+    if (!outlinesOf(profile, frame, all, twice)) return false;
+    std::vector<TopoDS_Wire> own; // in the order of the outlines
+    const TopoDS_Wire outer = BRepTools::OuterWire(profile.face);
+    for (TopExp_Explorer w(profile.face, TopAbs_WIRE); w.More(); w.Next()) own.insert(w.Current().IsSame(outer) ? own.begin() : own.end(), TopoDS::Wire(w.Current()));
+    for (size_t i = 0; i < all.size(); ++i) { // each closed line gets a wall of its own
+        Outline away = all[i], into = all[i];
+        std::vector<char> sharp;
+        if ((out > 0 && !grown(all[i], out, away, sharp)) || (in > 0 && !grown(all[i], -in, into, sharp)) || !apart({away, into})) return false;
+        Outline& turn = i ? into : away; // it is the larger one of the two and goes round to the left
+        Outline& hole = i ? away : into;
+        for (Outline* o : {&turn, &hole}) if ((areaOf(*o) > 0) != (o == &turn)) { std::reverse(o->begin(), o->end()); for (auto& k : *o) k = reversed(k); }
+        ProfileFace ring;
+        ring.up = profile.up;
+        // A side that does not move keeps its own edges. Lines that are only nearly the same as those of the part take the kernel very long.
+        const auto side = [&](const Outline& o) {
+            const std::string mark = &o == &into ? "i" : "";
+            bool again = (&o == &away ? out : in) > 0;
+            // The kernel measures a ring badly when one side is an ellipse and the other is not.
+            for (TopExp_Explorer e(own[i], TopAbs_EDGE); e.More(); e.Next()) again = again || BRepAdaptor_Curve(TopoDS::Edge(e.Current())).GetType() == GeomAbs_Ellipse;
+            if (again) return wireOf(o, frame, mark, ring.edges);
+            for (TopExp_Explorer e(own[i], TopAbs_EDGE); e.More(); e.Next()) for (const auto& [edge, name] : profile.edges) if (edge.IsSame(e.Current())) { ring.edges.push_back({e.Current(), name + mark}); break; }
+            return own[i];
+        };
+        BRepBuilderAPI_MakeFace face(gp_Pln(frame), side(turn), Standard_True);
+        face.Add(side(hole));
+        if (!face.IsDone()) return false;
+        ShapeFix_Face right(face.Face());
+        right.FixOrientation();
+        ring.face = right.Face();
+        rings.push_back(std::move(ring));
+    }
+    return true;
 }
 
 } // namespace tabcad

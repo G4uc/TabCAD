@@ -42,7 +42,7 @@ import io.github.g4uc.tabcad.kt.byName
 import io.github.g4uc.tabcad.kt.tr
 
 /** They are large, all others stand in stacks. */
-private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
+private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Hole, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
     Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.InsertPart, Command.Joint, Command.NewComponent, Command.ExplodedView, Command.PartsList)
 
 /** The toolbar of the layout with the tree: large tools and stacks of small ones, with the tabs below them. */

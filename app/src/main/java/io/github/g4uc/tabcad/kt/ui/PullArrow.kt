@@ -51,9 +51,9 @@ private class Handle(val key: String, val side: Int, val part: Float, val line: 
 fun PullArrows(work: Workspace) {
     val form = work.form ?: return
     val line = work.pull ?: return
-    if (!form.kind.pulls || form.values["extent"] == "all" || work.scene.frame < 0) return
+    if (!form.kind.pulls || form.kind == Kind.Extrude && form.values["extent"] in setOf("all", "until") || work.scene.frame < 0) return
     val handles = when {
-        form.kind == Kind.Move || form.kind == Kind.Insert || form.kind == Kind.Svg || form.kind == Kind.Canvas -> {
+        form.kind == Kind.Move || form.kind == Kind.Insert || form.kind == Kind.Svg || form.kind == Kind.Canvas || form.kind == Kind.Hole -> {
             val by = MOVES.map { valueOf(form, it.first) ?: 0.0 }
             val axes = axesOf(line)
             MOVES.mapIndexedNotNull { i, (key, _) ->

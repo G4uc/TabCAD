@@ -85,6 +85,8 @@ class Scene3D {
     var bodyVisible by mutableStateOf(true); private set
     var gridVisible by mutableStateOf(true); private set
     var originVisible by mutableStateOf(true); private set
+    /** Only the edges of the bodies are drawn, also those behind. */
+    var wireframe by mutableStateOf(false); private set
 
     var sketch by mutableStateOf<SketchState?>(null); private set
     /** Changes with everything that is drawn over the view. */
@@ -160,7 +162,7 @@ class Scene3D {
         }
     }
 
-    fun show(scene: Long) { turn?.cancel(); perform(Native.viewShow(handle, scene)) }
+    fun show(scene: Long) { turn?.cancel(); straight = null; perform(Native.viewShow(handle, scene)) }
     fun contentChanged() = perform(Native.viewContentChanged(handle))
     fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
@@ -208,7 +210,7 @@ class Scene3D {
         redraw()
     }
 
-    private var straight: FloatArray? = null // onto the sketch that was opened last
+    private var straight: FloatArray? = null // onto the sketch that was opened last in this part
     /** Turns a view that looks straight onto something, where neither a height nor the other planes can be seen. One that is oblique already stays as it is. */
     fun overview() {
         val e = towardsEye()
@@ -238,8 +240,9 @@ class Scene3D {
     fun setStyle(dark: Boolean, look: Look) { this.dark = dark; endless = look.endlessGrid; contrast = look.contrast; colors = look.viewColors(dark); restyle() }
     fun toggleGrid() { gridVisible = !gridVisible; restyle() }
     fun toggleOrigin() { originVisible = !originVisible; restyle() }
+    fun toggleWireframe() { wireframe = !wireframe; restyle(); trace("wireframe $wireframe") }
     fun toggleBody() { clearSelection(); bodyVisible = !bodyVisible; restyle() }
-    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast, originVisible, colors))
+    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast, originVisible, wireframe, colors))
 
     /** The Render mode, or null for the usual view */
     fun setStudio(s: Studio?) {

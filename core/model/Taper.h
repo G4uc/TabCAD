@@ -15,5 +15,8 @@ struct Tapered {
     bool hard = false; // arcs meet at a corner or nearly go on into each other: the kernel's own way may take for ever
 };
 Tapered taperedPrism(const ProfileFace& profile, const gp_Dir& way, double length, double grow);
+// Walls along all closed lines of the profile: `out` thick on the side without material, `in` on the other one.
+// The names on the inner side end with an i. False when there is no room for them.
+bool thinned(const ProfileFace& profile, double out, double in, std::vector<ProfileFace>& rings);
 
 } // namespace tabcad

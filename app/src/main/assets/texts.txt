@@ -3,6 +3,7 @@
 # commands
 Empty | Prázdne | Prázdné | Leer | Vide
 Create Sketch | Vytvoriť skicu | Vytvořit skicu | Skizze erstellen | Créer une esquisse
+Wireframe | Drôtový model | Drátový model | Drahtmodell | Filaire
 Extrude | Vysunutie | Vysunutí | Extrusion | Extrusion
 Revolve | Rotácia | Rotace | Drehen | Révolution
 Revolve@tree | Pridanie rotáciou | Přidání rotací | Rotation | Révolution
@@ -19,6 +20,7 @@ Shell | Škrupina | Skořepina | Schale | Coque
 Shell@tree | Škrupina | Skořepina | Wandung | Coque
 Move | Presunúť | Přesunout | Verschieben | Déplacer
 Thread | Závit | Závit | Gewinde | Filetage
+Hole | Otvor | Otvor | Bohrung | Perçage
 Rectangular Pattern | Obdĺžnikové pole | Obdélníkové pole | Rechteckige Anordnung | Réseau rectangulaire
 Pattern | Pole | Pole | Anordnung | Réseau
 Circular Pattern | Kruhové pole | Kruhové pole | Runde Anordnung | Réseau circulaire
@@ -243,6 +245,12 @@ Instances 1 | Inštancie 1 | Instance 1 | Instanzen 1 | Occurrences 1
 Instances 2 | Inštancie 2 | Instance 2 | Instanzen 2 | Occurrences 2
 Depth | Hĺbka | Hloubka | Tiefe | Profondeur
 Depth 2 | Hĺbka 2 | Hloubka 2 | Tiefe 2 | Profondeur 2
+Hole Wizard | Sprievodca dierami | Průvodce dírami | Bohrungsassist. | Assist. perçage
+Up To Surface | Po povrch | Po povrch | Bis Oberfläche | Jusqu'à la surf.
+Thin Feature | Tenký prvok | Tenký prvek | Dünnes Feature | Fonction mince
+Mid-Plane | Od stredu | Od středu | Mittig | Plan milieu
+Face/Plane | Plocha/rovina | Plocha/rovina | Fläche/Ebene | Face/plan
+Positions | Polohy | Polohy | Positionen | Positions
 Top§plane | Horná | Horní | Oben | Dessus
 Front§plane | Predná | Přední | Vorne | Face
 Right§plane | Pravá | Pravá | Rechts | Droite
@@ -283,6 +291,29 @@ Tap a body | Ťuknite na teleso | Klepněte na těleso | Körper antippen | Touc
 A plane, flat face or line | Rovina, rovná plocha alebo čiara | Rovina, rovná plocha nebo čára | Ebene, ebene Fläche oder Linie | Un plan, une face plane ou une ligne
 A plane or flat face | Rovina alebo rovná plocha | Rovina nebo rovná plocha | Ebene oder ebene Fläche | Un plan ou une face plane
 Operation | Operácia | Operace | Operation | Opération
+Up To | Až po | Až po | Bis zu | Jusqu'à
+A face or a plane | Plocha alebo rovina | Plocha nebo rovina | Eine Fläche oder Ebene | Une face ou un plan
+To Object | Po objekt | K objektu | Bis Objekt | Jusqu'à l'objet
+Wall | Stena | Stěna | Wand | Paroi
+Solid§wall | Plné teleso | Plné těleso | Voll | Plein
+Inside | Dovnútra | Dovnitř | Innen | Intérieur
+Outside | Von | Ven | Außen | Extérieur
+Centered | Na stred | Na střed | Mittig | Centré
+It ends at that surface, also when the part changes later. | Skončí sa na tom povrchu, aj keď sa diel neskôr zmení. | Skončí na tom povrchu, i když se díl později změní. | Sie endet an dieser Fläche, auch wenn sich das Teil später ändert. | Elle s'arrête à cette surface, même si la pièce change plus tard.
+Places | Miesta | Místa | Stellen | Endroits
+A face, round edge or circle | Plocha, oblá hrana alebo kružnica | Plocha, oblá hrana nebo kružnice | Fläche, runde Kante oder Kreis | Une face, une arête ronde ou un cercle
+Clearance§hole | Priechodná | Průchozí | Durchgang | Passage
+Tapped | So závitom | Se závitem | Gewinde | Taraudé
+Counterbore | Valcové zahĺbenie | Válcové zahloubení | Zylindersenkung | Lamage
+Countersink | Kužeľové zahĺbenie | Kuželové zahloubení | Kegelsenkung | Fraisage
+Normal§fit | Normálne | Normální | Normal | Normal
+Close§fit | Tesné | Těsné | Eng | Serré
+Loose§fit | Voľné | Volné | Weit | Large
+Modeled | Vymodelovaný | Vymodelovaný | Modelliert | Modélisé
+Only Drilled | Len predvŕtaný | Jen předvrtaný | Nur vorgebohrt | Avant-trou seul
+Into the Body | Do telesa | Do tělesa | In den Körper | Dans le corps
+On a face it starts in the middle: pull the arrows to its place. Round edges and circles of a sketch give their centers. | Na ploche začína v strede: potiahnite šípky na jej miesto. Oblé hrany a kružnice skice dajú svoj stred. | Na ploše začíná ve středu: potáhněte šipky na její místo. Oblé hrany a kružnice skici dají svůj střed. | Auf einer Fläche beginnt sie in der Mitte: Ziehen Sie die Pfeile an die Stelle. Runde Kanten und Kreise einer Skizze geben ihre Mitte. | Sur une face, il commence au milieu : tirez les flèches jusqu'à sa place. Les arêtes rondes et les cercles d'une esquisse donnent leur centre.
+For metric screws by ISO. On a face it starts in the middle: pull the arrows to its place. Round edges and circles of a sketch give their centers. | Pre metrické skrutky podľa ISO. Na ploche začína v strede: potiahnite šípky na jej miesto. Oblé hrany a kružnice skice dajú svoj stred. | Pro metrické šrouby podle ISO. Na ploše začíná ve středu: potáhněte šipky na její místo. Oblé hrany a kružnice skici dají svůj střed. | Für metrische Schrauben nach ISO. Auf einer Fläche beginnt sie in der Mitte: Ziehen Sie die Pfeile an die Stelle. Runde Kanten und Kreise einer Skizze geben ihre Mitte. | Pour les vis métriques ISO. Sur une face, il commence au milieu : tirez les flèches jusqu'à sa place. Les arêtes rondes et les cercles d'une esquisse donnent leur centre.
 Automatic | Automaticky | Automaticky | Automatisch | Automatique
 Standard | Štandard | Standard | Standard | Standard
 Fine | Jemné | Jemné | Fein | Fin
@@ -514,7 +545,6 @@ The picture could not be made. | Obrázok sa nepodarilo vytvoriť. | Obrázek se
 Component added | Komponent pridaný | Komponenta přidána | Komponente hinzugefügt | Composant ajouté
 No joint here can move | Žiadny spoj sa tu nemôže hýbať | Žádný spoj se tu nemůže hýbat | Hier kann sich kein Gelenk bewegen | Aucune liaison ne peut bouger ici
 No joint here can move@tree | Žiadna väzba sa tu nemôže hýbať | Žádná vazba se tu nemůže hýbat | Hier kann sich keine Verknüpfung bewegen | Aucune contrainte ne peut bouger ici
-{0} moved | Presunuté: {0} | Přesunuto: {0} | Verschoben: {0} | Déplacé : {0}
 Motion link removed | Prepojenie pohybu zrušené | Propojení pohybu zrušeno | Bewegungsverknüpfung entfernt | Lien de mouvement supprimé
 Joints linked | Spoje prepojené | Spoje propojeny | Gelenke gekoppelt | Liaisons reliées
 Joints linked@tree | Väzby prepojené | Vazby propojeny | Verknüpfungen gekoppelt | Contraintes reliées
@@ -585,6 +615,7 @@ New Folder | Nový priečinok | Nová složka | Neuer Ordner | Nouveau dossier
 Folder added | Priečinok pridaný | Složka přidána | Ordner hinzugefügt | Dossier ajouté
 Mesh1 | Sieť1 | Síť1 | Netz1 | Maillage1
 Make a folder first, with the button above | Najprv vytvorte priečinok tlačidlom hore | Nejdřív vytvořte složku tlačítkem nahoře | Erstellen Sie zuerst einen Ordner mit der Taste oben | Créez d'abord un dossier avec le bouton du haut
+{0} moved | {0}: presunuté | {0}: přesunuto | {0} verschoben | {0} : déplacé
 {0} moved to the top | {0}: presunuté navrch | {0}: přesunuto nahoru | {0} nach oben verschoben | {0} : déplacé en haut
 {0} moved to {1} | {0}: presunuté do {1} | {0}: přesunuto do {1} | {0} nach {1} verschoben | {0} : déplacé dans {1}
 Renamed | Premenované | Přejmenováno | Umbenannt | Renommé
@@ -1072,6 +1103,12 @@ Tutorial {0} | Návod: {0} | Návod: {0} | Anleitung: {0} | Guide : {0}
 It describes how your pen, hand and menu are set now. | Popisuje, ako máte teraz nastavené pero, ruku a ponuku. | Popisuje, jak máte teď nastavené pero, ruku a nabídku. | Es beschreibt, wie Stift, Hand und Menü gerade eingestellt sind. | Il décrit vos réglages actuels de stylet, de main et de menu.
 Step {0} of {1} | Krok {0} z {1} | Krok {0} z {1} | Schritt {0} von {1} | Étape {0} sur {1}
 # news after an update
+New: Hole, for screws from M3 to M12, clear, tapped, counterbored or countersunk. | Nové: Otvor pre skrutky M3 až M12, priechodný, so závitom alebo so zahĺbením. | Nové: Otvor pro šrouby M3 až M12, průchozí, se závitem nebo se zahloubením. | Neu: Bohrung für Schrauben von M3 bis M12, als Durchgang, mit Gewinde oder mit Senkung. | Nouveau : Perçage pour les vis de M3 à M12, de passage, taraudé, avec lamage ou fraisage.
+Extrude goes up to a face or a plane, and can make a thin wall along the outline. | Vysunutie ide až po plochu alebo rovinu a vie spraviť tenkú stenu pozdĺž obrysu. | Vysunutí jde až po plochu nebo rovinu a umí udělat tenkou stěnu podél obrysu. | Extrusion geht bis zu einer Fläche oder Ebene und kann eine dünne Wand entlang des Umrisses machen. | L'extrusion va jusqu'à une face ou un plan et peut faire une paroi mince le long du contour.
+In the layout Feature tree a step is renamed and dragged to another place, and it lights up with the faces that it made. | V rozložení Strom prvkov sa krok dá premenovať a potiahnuť na iné miesto a rozsvieti sa s plochami, ktoré vytvoril. | V rozložení Strom prvků lze krok přejmenovat a přetáhnout na jiné místo a rozsvítí se s plochami, které vytvořil. | Im Layout Feature-Baum lässt sich ein Schritt umbenennen und an eine andere Stelle ziehen, und er leuchtet mit seinen Flächen auf. | Dans la disposition Arbre de création, une étape se renomme et se déplace, et s'allume avec les faces qu'elle a faites.
+Wireframe shows only the edges. | Drôtový model ukáže len hrany. | Drátový model ukáže jen hrany. | Drahtmodell zeigt nur die Kanten. | Filaire ne montre que les arêtes.
+A hint that is cut off opens whole when you tap it. | Rada, ktorá sa nezmestí celá, sa po ťuknutí otvorí celá. | Rada, která se nevejde celá, se po klepnutí otevře celá. | Ein abgeschnittener Hinweis öffnet sich ganz, wenn Sie ihn antippen. | Un conseil coupé s'ouvre en entier quand on le touche.
+Threads are ready about twice as fast. | Závity sú hotové asi dvakrát rýchlejšie. | Závity jsou hotové asi dvakrát rychleji. | Gewinde sind etwa doppelt so schnell fertig. | Les filetages sont prêts environ deux fois plus vite.
 What is new in version {0} | Čo je nové vo verzii {0} | Co je nového ve verzi {0} | Neu in Version {0} | Nouveautés de la version {0}
 Compared with version {0}, which you had before. | V porovnaní s verziou {0}, ktorú ste mali predtým. | Ve srovnání s verzí {0}, kterou jste měli předtím. | Im Vergleich zu Version {0}, die Sie vorher hatten. | Par rapport à la version {0}, que vous aviez avant.
 Compared with the version before. | V porovnaní s predchádzajúcou verziou. | Ve srovnání s předchozí verzí. | Im Vergleich zur vorherigen Version. | Par rapport à la version précédente.
@@ -1123,6 +1160,15 @@ Tilt X | Náklon X | Náklon X | Neigung X | Inclin. X
 Tilt Y | Náklon Y | Náklon Y | Neigung Y | Inclin. Y
 Box {0} x {1} x {2} mm | Kváder {0} x {1} x {2} mm | Kvádr {0} x {1} x {2} mm | Quader {0} x {1} x {2} mm | Boîte {0} x {1} x {2} mm
 Extrude through all | Vysunutie cez všetko | Vysunutí skrz vše | Extrusion durch alles | Extrusion à travers tout
+Extrude up to a surface | Vysunutie po povrch | Vysunutí po povrch | Extrusion bis zur Fläche | Extrusion jusqu'à la surface
+Hole | Otvor | Otvor | Bohrung | Perçage
+Tapped Hole | Otvor so závitom | Otvor se závitem | Gewindebohrung | Trou taraudé
+Counterbore | Valcové zahĺbenie | Válcové zahloubení | Zylindersenkung | Lamage
+Countersink | Kužeľové zahĺbenie | Kuželové zahloubení | Kegelsenkung | Fraisage
+Hole M{0} | Otvor M{0} | Otvor M{0} | Bohrung M{0} | Perçage M{0}
+Tapped Hole M{0} | Otvor so závitom M{0} | Otvor se závitem M{0} | Gewindebohrung M{0} | Trou taraudé M{0}
+Counterbore M{0} | Valcové zahĺbenie M{0} | Válcové zahloubení M{0} | Zylindersenkung M{0} | Lamage M{0}
+Countersink M{0} | Kužeľové zahĺbenie M{0} | Kuželové zahloubení M{0} | Kegelsenkung M{0} | Fraisage M{0}
 Extrude {0} mm | Vysunutie {0} mm | Vysunutí {0} mm | Extrusion {0} mm | Extrusion {0} mm
 Revolve {0} deg | Rotácia {0}° | Rotace {0}° | Drehen {0}° | Révolution {0}°
 Shell {0} mm | Škrupina {0} mm | Skořepina {0} mm | Schale {0} mm | Coque {0} mm
@@ -1151,6 +1197,7 @@ distance | vzdialenosť | vzdálenost | Abstand | distance
 distance2 | vzdialenosť 2 | vzdálenost 2 | Abstand 2 | distance 2
 radius | polomer | poloměr | Radius | rayon
 thickness | hrúbka | tloušťka | Dicke | épaisseur
+depth | hĺbka | hloubka | Tiefe | profondeur
 offset | odsadenie | odsazení | Versatz | décalage
 angle | uhol | úhel | Winkel | angle
 X distance | posun X | posun X | Abstand X | distance X
@@ -1346,6 +1393,10 @@ The result cannot be displayed. The part is unchanged. | Výsledok sa nedá zobr
 The timeline is full. | Časová os je plná. | Časová osa je plná. | Die Zeitachse ist voll. | La chronologie est pleine.
 Only an extrusion with a distance can be shown soon. | Rýchly náhľad má iba vysunutie so vzdialenosťou. | Rychlý náhled má jen vysunutí se vzdáleností. | Nur eine Extrusion mit Abstand hat eine schnelle Vorschau. | Seule une extrusion avec une distance a un aperçu rapide.
 Enter a distance. | Zadajte vzdialenosť. | Zadejte vzdálenost. | Geben Sie einen Abstand ein. | Entrez une distance.
+This step cannot be moved. | Tento krok sa nedá presunúť. | Tento krok nelze přesunout. | Dieser Schritt kann nicht verschoben werden. | Cette étape ne peut pas être déplacée.
+This step needs something that a step above it makes, so it cannot go up there. | Tento krok potrebuje niečo, čo vytvára krok nad ním, preto tam hore nemôže ísť. | Tento krok potřebuje něco, co vytváří krok nad ním, proto tam nahoru nemůže. | Dieser Schritt braucht etwas, das ein Schritt darüber erzeugt, deshalb kann er nicht so weit nach oben. | Cette étape a besoin de ce que crée une étape au-dessus, elle ne peut donc pas monter là.
+A step above that place needs this one, so it cannot go down there. | Krok nad tým miestom potrebuje tento krok, preto tam dole nemôže ísť. | Krok nad tím místem potřebuje tento krok, proto tam dolů nemůže. | Ein Schritt über dieser Stelle braucht diesen, deshalb kann er nicht so weit nach unten. | Une étape au-dessus de cet endroit a besoin de celle-ci, elle ne peut donc pas descendre là.
+In that order a step could not be done: {0} | V tomto poradí by sa jeden krok nedal urobiť: {0} | V tomto pořadí by se jeden krok nedal provést: {0} | In dieser Reihenfolge ginge ein Schritt nicht: {0} | Dans cet ordre, une étape serait impossible : {0}
 Nothing to change. | Nie je čo zmeniť. | Není co změnit. | Nichts zu ändern. | Rien à changer.
 This step is damaged and cannot be shown. | Tento krok je poškodený a nedá sa zobraziť. | Tento krok je poškozený a nelze ho zobrazit. | Dieser Schritt ist beschädigt und kann nicht angezeigt werden. | Cette étape est abîmée et ne peut pas être affichée.
 This step is damaged. | Tento krok je poškodený. | Tento krok je poškozený. | Dieser Schritt ist beschädigt. | Cette étape est abîmée.
@@ -1389,6 +1440,16 @@ Select a straight line or a round face as the axis. | Ako os vyberte rovnú čia
 Select a straight line as the axis. | Ako os vyberte rovnú čiaru. | Jako osu vyberte přímku. | Wählen Sie eine gerade Linie als Achse. | Choisissez une ligne droite comme axe.
 Select a cylinder or a cone. | Vyberte valec alebo kužeľ. | Vyberte válec nebo kužel. | Wählen Sie einen Zylinder oder Kegel. | Choisissez un cylindre ou un cône.
 Select a round face. | Vyberte oblú plochu. | Vyberte oblou plochu. | Wählen Sie eine runde Fläche. | Choisissez une face ronde.
+Select the surface where it ends. | Vyberte povrch, na ktorom sa skončí. | Vyberte povrch, na kterém skončí. | Wählen Sie die Fläche, an der sie endet. | Choisissez la surface où elle s'arrête.
+The surface does not reach over the whole profile. | Povrch nesiaha ponad celý profil. | Povrch nesahá přes celý profil. | Die Fläche reicht nicht über das ganze Profil. | La surface ne couvre pas tout le profil.
+The surface goes through the profile. | Povrch prechádza cez profil. | Povrch prochází profilem. | Die Fläche geht durch das Profil. | La surface traverse le profil.
+The surface lies in the plane of the profile. | Povrch leží v rovine profilu. | Povrch leží v rovině profilu. | Die Fläche liegt in der Ebene des Profils. | La surface est dans le plan du profil.
+This profile cannot be extruded up to that surface. | Tento profil sa nedá vysunúť po ten povrch. | Tento profil nelze vysunout po ten povrch. | Dieses Profil lässt sich nicht bis zu dieser Fläche extrudieren. | Ce profil ne peut pas être extrudé jusqu'à cette surface.
+There is no room for a wall of this thickness. | Na stenu tejto hrúbky tu nie je miesto. | Na stěnu této tloušťky tu není místo. | Für eine Wand dieser Dicke ist kein Platz. | Il n'y a pas de place pour une paroi de cette épaisseur.
+Select a flat face, a round edge or a circle of a sketch. | Vyberte rovnú plochu, oblú hranu alebo kružnicu skice. | Vyberte rovnou plochu, oblou hranu nebo kružnici skici. | Wählen Sie eine ebene Fläche, eine runde Kante oder einen Kreis einer Skizze. | Choisissez une face plane, une arête ronde ou un cercle d'une esquisse.
+Select where the hole goes. | Vyberte, kde má byť otvor. | Vyberte, kde má být otvor. | Wählen Sie, wo die Bohrung hinkommt. | Choisissez où va le perçage.
+The hole has to be deeper than the room for the head. | Otvor musí byť hlbší ako miesto pre hlavu. | Otvor musí být hlubší než místo pro hlavu. | Die Bohrung muss tiefer sein als der Platz für den Kopf. | Le perçage doit être plus profond que la place de la tête.
+This hole cannot be made here. | Tento otvor sa tu nedá spraviť. | Tento otvor tu nelze udělat. | Diese Bohrung ist hier nicht möglich. | Ce perçage n'est pas possible ici.
 Select a round face that goes all the way around. | Vyberte oblú plochu, ktorá ide dookola. | Vyberte oblou plochu, která jde dokola. | Wählen Sie eine runde Fläche, die ganz herum geht. | Choisissez une face ronde qui fait tout le tour.
 Select faces, not edges. | Vyberte plochy, nie hrany. | Vyberte plochy, ne hrany. | Wählen Sie Flächen, keine Kanten. | Choisissez des faces, pas des arêtes.
 Select a face of the body. | Vyberte plochu telesa. | Vyberte plochu tělesa. | Wählen Sie eine Fläche des Körpers. | Choisissez une face du corps.

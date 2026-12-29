@@ -18,6 +18,7 @@
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
@@ -31,8 +32,10 @@
 #include <atomic>
 #include <cmath>
 #include <list>
+#include <map>
 #include <mutex>
 #include <numeric>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -164,22 +167,41 @@ double volumeOf(const TopoDS_Shape& shape) {
         std::vector<double> parts(faces.size());
         std::vector<char> known(faces.size());
         facts().read(faces, [&](size_t i, const Fact& f) { if (f.weighed && f.from.IsEqual(from, 0)) { parts[i] = f.volume; known[i] = 1; } });
-        std::vector<int> rest;
-        for (size_t i = 0; i < faces.size(); ++i) if (!known[i]) rest.push_back(int(i));
+        // What a face adds is linear in the point. So one that is there many times, as the threads of equal holes, is measured from four points only.
+        struct Look { int face; TopoDS_Face of; gp_Pnt from; double sum = 0; };
+        struct Many { std::vector<int> faces; size_t look; };
+        std::vector<Look> looks;
+        std::vector<Many> many;
+        std::map<std::pair<const void*, int>, std::vector<int>> equal;
+        for (size_t i = 0; i < faces.size(); ++i) if (!known[i]) equal[{faces[i].TShape().get(), int(faces[i].Orientation())}].push_back(int(i));
+        const auto inside = [&](int i) { return from.Transformed(faces[size_t(i)].Location().Transformation().Inverted()); };
+        for (auto& [key, all] : equal) {
+            if (all.size() < 6) { for (int i : all) looks.push_back({i, faces[size_t(i)], from}); continue; }
+            const TopoDS_Face own = TopoDS::Face(faces[size_t(all[0])].Located(TopLoc_Location()));
+            const gp_Pnt p = inside(all[0]);
+            many.push_back({all, looks.size()});
+            for (const gp_Vec& by : {gp_Vec(), gp_Vec(grid, 0, 0), gp_Vec(0, grid, 0), gp_Vec(0, 0, grid)}) looks.push_back({-1, own, p.Translated(by)});
+        }
         std::atomic<bool> bad{false};
-        OSD_Parallel::For(0, int(rest.size()), [&](int k) {
-            const size_t i = size_t(rest[size_t(k)]);
-            const TopoDS_Face& face = faces[i];
+        OSD_Parallel::For(0, int(looks.size()), [&](int k) {
+            Look& l = looks[size_t(k)];
+            const TopoDS_Face& face = l.of;
             if (face.Orientation() != TopAbs_FORWARD && face.Orientation() != TopAbs_REVERSED) return;
             if (!TopExp_Explorer(face, TopAbs_WIRE).More()) { bad = true; return; }
             try {
                 BRepGProp_Face on(face);
                 BRepGProp_Domain borders(face);
-                parts[i] = BRepGProp_Vinert(on, borders, from).Mass();
+                l.sum = BRepGProp_Vinert(on, borders, l.from).Mass();
             } catch (const Standard_Failure&) { bad = true; }
-        }, rest.size() < 3);
+        }, looks.size() < 3);
+        for (const auto& l : looks) if (l.face >= 0) parts[size_t(l.face)] = l.sum;
+        for (const auto& m : many) for (int i : m.faces) {
+            const Look* l = &looks[m.look];
+            const gp_Vec by(l[0].from, inside(i));
+            parts[size_t(i)] = l[0].sum + ((l[1].sum - l[0].sum) * by.X() + (l[2].sum - l[0].sum) * by.Y() + (l[3].sum - l[0].sum) * by.Z()) / grid;
+        }
         if (!bad) {
-            if (!rest.empty()) facts().write(faces, [&](size_t i, Fact& f) { f.weighed = true; f.from = from; f.volume = parts[i]; });
+            if (!looks.empty()) facts().write(faces, [&](size_t i, Fact& f) { f.weighed = true; f.from = from; f.volume = parts[i]; });
             return std::accumulate(parts.begin(), parts.end(), 0.);
         }
     }
@@ -202,7 +224,8 @@ bool wellFormed(const TopoDS_Shape& shape) {
     TopoDS_Compound rest;
     BRep_Builder builder;
     builder.MakeCompound(rest);
-    for (size_t i = 0; i < faces.size(); ++i) if (!known[i]) builder.Add(rest, prepared(faces[i]));
+    std::set<const void*> seen; // the same face at another place is as good
+    for (size_t i = 0; i < faces.size(); ++i) if (!known[i] && seen.insert(faces[i].TShape().get()).second) builder.Add(rest, prepared(faces[i]));
     if (old < faces.size() && !BRepCheck_Analyzer(rest, Standard_True, Standard_True).IsValid()) return false;
     if (old < faces.size()) facts().write(faces, [&](size_t i, Fact& f) { f.good = true; f.stamp = stamps[i]; });
     return true;

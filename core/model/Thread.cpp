@@ -7,6 +7,7 @@
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_Sewing.hxx>
 #include <BRepLib.hxx>
+#include <BRep_Builder.hxx>
 #include <Geom2d_Line.hxx>
 #include <GeomAPI_Interpolate.hxx>
 #include <Geom_BSplineCurve.hxx>
@@ -18,12 +19,14 @@
 #include <TColgp_Array2OfPnt.hxx>
 #include <TColgp_HArray1OfPnt.hxx>
 #include <TopExp.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopTools_ListOfShape.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Edge.hxx>
 #include <TopoDS_Shell.hxx>
+#include <TopoDS_Vertex.hxx>
 #include <TopoDS_Solid.hxx>
 #include <algorithm>
 #include <array>
@@ -96,48 +99,82 @@ ThreadSides makeSides(double major, double minor, double crest, double pitch, do
     const int first = -kPoints - 6, last = int(std::ceil(length / pitch * kPoints)) + 6;
     const auto low = [&](int i) { return -kTurn * z[i] / pitch; };
     const auto high = [&](int i) { return kTurn * (length - z[i]) / pitch; };
-    BRepBuilderAPI_Sewing sew(1e-4);
     std::vector<double> cuts; // angles where one face ends and the next one begins
     for (double a = kPiece * kTurn; a < high(4) - 2.5 * kTurn; a += kPiece * kTurn) cuts.push_back(a);
+    // Neighbours are built on the same edges, so that nothing has to be sewn together. The last line is the first one, a turn later.
+    BRep_Builder build;
+    constexpr double kNear = 1e-5;
+    Handle(Geom_BSplineCurve) line[5];
+    for (int i = 0; i < 5; ++i) if (line[i] = coil(r[i], z[i], pitch, first, last, left ? -1 : 1); line[i].IsNull()) return {};
+    Handle(Geom_BSplineSurface) strip[4];
     for (int i = 0; i < 4; ++i) {
-        const auto a = coil(r[i], z[i], pitch, first, last, left ? -1 : 1), b = coil(r[i + 1], z[i + 1], pitch, first, last, left ? -1 : 1);
-        if (a.IsNull() || b.IsNull()) return {};
+        const auto &a = line[i], &b = line[i + 1];
         TColgp_Array2OfPnt poles(1, 2, 1, a->NbPoles()); // V runs along the helix: the kernel measures volumes exactly only that way round
         for (int k = 1; k <= a->NbPoles(); ++k) { poles.SetValue(1, k, a->Pole(k)); poles.SetValue(2, k, b->Pole(k)); }
         TColStd_Array1OfReal knots(1, 2);
         knots(1) = 0; knots(2) = 1;
         TColStd_Array1OfInteger times(1, 2);
         times(1) = times(2) = 2;
-        Handle(Geom_BSplineSurface) s = new Geom_BSplineSurface(poles, knots, a->Knots(), times, a->Multiplicities(), 1, a->Degree());
-        // The last strip meets the first one a turn later, so both need the corners of the other one there.
-        std::vector<double> lower = cuts, upper = cuts;
-        if (i == 0) for (double c : cuts) lower.push_back(c + kTurn);
-        if (i == 3) for (double c : cuts) upper.push_back(c - kTurn);
-        for (size_t k = 0; k <= cuts.size(); ++k) {
-            const double a0 = k ? cuts[k - 1] : low(i), a1 = k < cuts.size() ? cuts[k] : high(i), b0 = k ? cuts[k - 1] : low(i + 1), b1 = k < cuts.size() ? cuts[k] : high(i + 1);
-            std::vector<gp_Pnt2d> c{{0, a0}};
-            std::sort(lower.begin(), lower.end());
-            std::sort(upper.rbegin(), upper.rend());
-            for (double t : lower) if (t > a0 + 1e-9 && t < a1 - 1e-9) c.push_back({0, t});
-            c.push_back({0, a1});
-            c.push_back({1, b1});
-            for (double t : upper) if (t > b0 + 1e-9 && t < b1 - 1e-9) c.push_back({1, t});
-            c.push_back({1, b0});
-            BRepBuilderAPI_MakeWire wire;
-            for (size_t j = 0; j < c.size(); ++j) {
-                const gp_Pnt2d p = c[j], q = c[(j + 1) % c.size()];
-                TopoDS_Edge e = BRepBuilderAPI_MakeEdge(new Geom2d_Line(p, gp_Dir2d(gp_Vec2d(p, q))), s, 0, p.Distance(q));
-                BRepLib::BuildCurves3d(e);
-                wire.Add(e);
-            }
-            if (!wire.IsDone()) return {};
-            sew.Add(BRepBuilderAPI_MakeFace(s, wire.Wire()).Face());
+        strip[i] = new Geom_BSplineSurface(poles, knots, a->Knots(), times, a->Multiplicities(), 1, a->Degree());
+    }
+    struct Part { double from, to; TopoDS_Vertex a, b; TopoDS_Edge edge; };
+    std::vector<Part> parts[4]; // of the lines 0 to 3
+    for (int i = 0; i < 4; ++i) {
+        std::vector<double> at{low(i)};
+        for (double c : cuts) { at.push_back(c); if (!i) at.push_back(c + kTurn); }
+        at.push_back(high(i));
+        std::sort(at.begin(), at.end());
+        at.erase(std::unique(at.begin(), at.end(), [](double a, double b) { return b - a < 1e-9; }), at.end());
+        TopoDS_Vertex before;
+        build.MakeVertex(before, line[i]->Value(at[0]), kNear);
+        for (size_t k = 0; k + 1 < at.size(); ++k) {
+            Part p{at[k], at[k + 1], before, {}, {}};
+            build.MakeVertex(p.b, line[i]->Value(p.to), kNear);
+            build.MakeEdge(p.edge, line[i], kNear);
+            build.Add(p.edge, p.a.Oriented(TopAbs_FORWARD));
+            build.Add(p.edge, p.b.Oriented(TopAbs_REVERSED));
+            build.Range(p.edge, p.from, p.to);
+            build.UpdateEdge(p.edge, new Geom2d_Line(gp_Pnt2d(0, 0), gp_Dir2d(0, 1)), strip[i], TopLoc_Location(), kNear);
+            build.UpdateEdge(p.edge, new Geom2d_Line(gp_Pnt2d(1, i ? 0 : -kTurn), gp_Dir2d(0, 1)), strip[(i + 3) % 4], TopLoc_Location(), kNear);
+            before = p.b;
+            parts[i].push_back(std::move(p));
         }
     }
-    sew.Perform();
-    if (sew.SewedShape().IsNull() || sew.SewedShape().ShapeType() != TopAbs_SHELL) return {};
     ThreadSides out;
-    out.shell = TopoDS::Shell(sew.SewedShape());
+    build.MakeShell(out.shell);
+    for (int i = 0; i < 4; ++i) {
+        const auto& other = parts[(i + 1) % 4];
+        const double later = i == 3 ? kTurn : 0; // what is added to an angle on its right line
+        const auto corner = [&](const std::vector<Part>& on, double t) { for (const auto& p : on) { if (std::abs(p.from - t) < 1e-9) return p.a; if (std::abs(p.to - t) < 1e-9) return p.b; } return TopoDS_Vertex(); };
+        TopoDS_Edge under;
+        for (size_t k = 0; k <= cuts.size() + 1; ++k) { // the edges across, and a face below each one but the first
+            const bool end = k == 0 || k > cuts.size();
+            const double a = k == 0 ? low(i) : end ? high(i) : cuts[k - 1], b = k == 0 ? low(i + 1) : end ? high(i + 1) : cuts[k - 1];
+            const gp_Pnt2d p(0, a), q(1, b);
+            const TopoDS_Vertex u = corner(parts[i], a), v = corner(other, b + later);
+            if (u.IsNull() || v.IsNull()) return {};
+            const Handle(Geom2d_Line) across = new Geom2d_Line(p, gp_Dir2d(gp_Vec2d(p, q)));
+            BRepBuilderAPI_MakeEdge make(across, strip[i], u, v, 0, p.Distance(q));
+            if (!make.IsDone()) return {};
+            const TopoDS_Edge over = make.Edge();
+            if (!BRepLib::BuildCurve3d(over)) return {};
+            if (k) {
+                const double a0 = k > 1 ? cuts[k - 2] : low(i), b0 = k > 1 ? cuts[k - 2] : low(i + 1);
+                TopoDS_Wire wire;
+                build.MakeWire(wire);
+                build.Add(wire, under);
+                for (const auto& x : other) if (x.from > b0 + later - 1e-9 && x.to < b + later + 1e-9) build.Add(wire, x.edge);
+                build.Add(wire, over.Reversed());
+                for (auto x = parts[i].rbegin(); x != parts[i].rend(); ++x) if (x->from > a0 - 1e-9 && x->to < a + 1e-9) build.Add(wire, x->edge.Reversed());
+                wire.Closed(Standard_True);
+                TopoDS_Face face;
+                build.MakeFace(face, strip[i], 1e-7);
+                build.Add(face, wire);
+                build.Add(out.shell, face);
+            }
+            under = over;
+        }
+    }
     // Which way does it look?
     const TopoDS_Face some = TopoDS::Face(TopExp_Explorer(out.shell, TopAbs_FACE).Current());
     const BRepAdaptor_Surface on(some);

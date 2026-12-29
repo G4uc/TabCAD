@@ -126,11 +126,7 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
                 }
             }
             held?.let { h ->
-                Row(Modifier.offset { IntOffset((h.at.x - 20.dp.toPx()).toInt().coerceAtLeast(0), (h.at.y - ROW.toPx() / 2).toInt()) }.shadow(4.dp, Rounded).background(c.raised, Rounded).border(1.dp, c.accent, Rounded).height(ROW).padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Glyph("block", c.dim, c.accent, 17.dp)
-                    Label(h.item.name, Modifier.widthIn(max = 140.dp).padding(start = 6.dp))
-                }
+                Lifted(h.at, "block", h.item.name)
                 LaunchedEffect(h.item) { // near an edge the list goes on
                     val step = 5 * density.density
                     while (true) withFrameNanos {
@@ -141,10 +137,20 @@ fun Browser(work: Workspace, modifier: Modifier, most: Dp = 306.dp, docked: Bool
             }
         }
     }
-    renaming?.let { item -> Rename(item, { renaming = null }) { renaming = null; work.arrange("name ${item.id} $it", tr("Renamed")) } }
+    renaming?.let { item -> Rename(item.name, { renaming = null }) { renaming = null; work.arrange("name ${item.id} $it", tr("Renamed")) } }
 }
 
 private val ROW = 34.dp
+/** What is dragged, beside the finger */
+@Composable
+internal fun Lifted(at: Offset, glyph: String, name: String) {
+    val c = LocalPalette.current
+    Row(Modifier.offset { IntOffset((at.x - 20.dp.toPx()).toInt().coerceAtLeast(0), (at.y - ROW.toPx() / 2).toInt()) }.shadow(4.dp, Rounded).background(c.raised, Rounded).border(1.dp, c.accent, Rounded).height(ROW).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Glyph(glyph, c.dim, c.accent, 17.dp)
+        Label(name, Modifier.widthIn(max = 140.dp).padding(start = 6.dp))
+    }
+}
 /** A body on its way to another folder; [at] is where the finger is in the list. */
 private class Held(val item: BrowserItem, val at: Offset)
 
@@ -162,13 +168,17 @@ private fun goal(held: Held, shown: List<BrowserItem>, scrolled: Int, density: D
     return to.takeIf { from >= 0 && it != home(from) }
 }
 
-/** Bodies follow the pen at once. A finger lifts one by resting on it, or also at once when there is nothing to scroll. */
-private fun Modifier.draggedBodies(scroll: ScrollState, shown: () -> List<BrowserItem>, onMove: (Held?) -> Unit, onDrop: (Held) -> Unit): Modifier = pointerInput(scroll) {
+/** Bodies follow the pen at once. */
+private fun Modifier.draggedBodies(scroll: ScrollState, shown: () -> List<BrowserItem>, onMove: (Held?) -> Unit, onDrop: (Held) -> Unit): Modifier = dragged(scroll,
+    { at -> shown().getOrNull(((at.y + scroll.value) / ROW.toPx()).toInt())?.takeIf { it.kind == "body" && at.x >= (58 + it.depth * 16).dp.toPx() } }, // left of it are the arrow and the eye
+    { scroll.maxValue > 0 }, { item, at -> onMove(item?.let { Held(it, at) }) }, { item, at -> onDrop(Held(item, at)) })
+
+/** Something of a list follows the pen at once. A finger lifts it by resting on it, or also at once when there is nothing to scroll. */
+internal fun <T : Any> Modifier.dragged(key: Any, find: Density.(Offset) -> T?, scrolls: () -> Boolean, onMove: (T?, Offset) -> Unit, onDrop: (T, Offset) -> Unit): Modifier = pointerInput(key) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val item = shown().getOrNull(((down.position.y + scroll.value) / ROW.toPx()).toInt())
-        if (item?.kind != "body" || down.position.x < (58 + item.depth * 16).dp.toPx()) return@awaitEachGesture // left of it are the arrow and the eye
-        val free = down.type != PointerType.Touch || scroll.maxValue == 0
+        val item = find(down.position) ?: return@awaitEachGesture
+        val free = down.type != PointerType.Touch || !scrolls()
         suspend fun AwaitPointerEventScope.next() = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }?.takeIf { it.pressed }
         val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             var pulled: Boolean? = null
@@ -179,19 +189,19 @@ private fun Modifier.draggedBodies(scroll: ScrollState, shown: () -> List<Browse
             pulled
         } ?: true
         if (!lifted) return@awaitEachGesture
-        var held = Held(item, down.position)
+        var at = down.position
         var moved = false
-        onMove(held)
+        onMove(item, at)
         while (true) {
             val e = awaitPointerEvent(PointerEventPass.Initial)
             val c = e.changes.firstOrNull { it.id == down.id } ?: break
             e.changes.forEach { it.consume() } // neither a tap nor scrolling
             if (!c.pressed) break
             moved = moved || (c.position - down.position).getDistance() > viewConfiguration.touchSlop
-            held = Held(item, c.position)
-            onMove(held)
+            at = c.position
+            onMove(item, at)
         }
-        if (moved) onDrop(held) else onMove(null)
+        if (moved) onDrop(item, at) else onMove(null, at)
     }
 }
 
@@ -238,11 +248,11 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
 }
 
 @Composable
-private fun Rename(item: BrowserItem, onClose: () -> Unit, onName: (String) -> Unit) {
-    var name by remember { mutableStateOf(item.name) }
+internal fun Rename(old: String, onClose: () -> Unit, onName: (String) -> Unit) {
+    var name by remember { mutableStateOf(old) }
     val first = remember { FocusRequester() }
-    fun done() { if (name.trim() == item.name) onClose() else if (name.isNotBlank()) onName(name.trim()) } // else the name in this language would be kept as one that was given
-    MessageBox(tr("Rename {0}", item.name), onClose) {
+    fun done() { if (name.trim() == old) onClose() else if (name.isNotBlank()) onName(name.trim()) } // else the name in this language would be kept as one that was given
+    MessageBox(tr("Rename {0}", old), onClose) {
         Column {
             TextBox(name, { name = it.take(60) }, tr("New name"), Modifier.fillMaxWidth().focusRequester(first), tr("Name"), {}, ::done, letters = true)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {

@@ -23,6 +23,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Shell("Shell", "shell", kind = Kind.Shell),
     Move("Move", "move", kind = Kind.Move),
     Thread("Thread", "thread", kind = Kind.Thread),
+    Hole("Hole", "hole", kind = Kind.Hole),
     RectangularPattern("Rectangular Pattern", "pattern", kind = Kind.Rectangular, short = "Pattern"),
     CircularPattern("Circular Pattern", "circular", kind = Kind.Circular, short = "Circular"),
     MirrorBody("Mirror", "mirror", kind = Kind.Mirror),
@@ -106,6 +107,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Right("Right", "cube"),
     Grid("Grid", "grid", Where.Both),
     Body("Body", "eye", Where.Both),
+    Wireframe("Wireframe", "wireframe", Where.Both),
     Save("Save", "save", Where.Both),
     NewFile("New File", "file"),
     Open("Open", "folder"),
@@ -168,7 +170,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             None -> false
             Box -> part.canEdit && !part.hasBody
             Combine -> part.canEdit && part.browser.count { it.kind == "body" } > 1
-            Fillet, Chamfer, Shell, Move, Thread, RectangularPattern, CircularPattern, MirrorBody, SplitBody, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
+            Fillet, Chamfer, Shell, Move, Thread, Hole, RectangularPattern, CircularPattern, MirrorBody, SplitBody, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
             Joint, AsBuiltJoint, RigidGroup, ContactSet -> part.canEdit && part.browser.count { it.kind == "body" } > 1
             Interference, ExplodedView -> !part.busy && part.browser.count { it.kind == "body" } > 1
             DriveJoints -> part.canEdit && part.steps.any { it.isJoint }
@@ -200,7 +202,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture) s.making else if (backdrop >= 0) s.backdrop == nr else material != null && s.paint()?.material == material }
             Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
             Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
-            else -> if (this == RealSize) return work.scene.real
+            else -> if (this == RealSize) return work.scene.real else if (this == Wireframe) return work.scene.wireframe
         }
         val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
         return when {
@@ -252,6 +254,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Right -> scene.turnTo(0f, 0f)
             Grid -> scene.toggleGrid()
             Body -> scene.toggleBody()
+            Wireframe -> scene.toggleWireframe()
             Save -> work.current?.let(actions::save)
             NewFile -> work.newFile()
             Open -> actions.open()

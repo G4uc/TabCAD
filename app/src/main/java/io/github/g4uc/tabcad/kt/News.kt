@@ -14,7 +14,7 @@ object News {
             tr("In the layout Feature tree a step is renamed and dragged to another place, and it lights up with the faces that it made."),
             tr("Wireframe shows only the edges."),
             tr("A hint that is cut off opens whole when you tap it."),
-            tr("Threads are ready about twice as fast.")),
+            tr("Extruding a face with a threaded hole in it is ready at once.")),
         "6.1" to listOf(
             tr("The large button at the left is in every mode, and leads straight to another one without Finish."),
             tr("Sketch, Extrude and the like turn a straight view to an oblique one, so that you see more."),

@@ -45,6 +45,7 @@ class AppActivity : ComponentActivity(), Actions {
     private lateinit var view: SceneView
 
     private var dark = false
+    private var barsHidden = false
     override var closing by mutableStateOf<Part?>(null)
     private var saving: Part? = null // the part a file picker was opened for
     private var closeAfterSave = false
@@ -86,7 +87,10 @@ class AppActivity : ComponentActivity(), Actions {
                 val icon = HomeIcon.of(look.icon)
                 LaunchedEffect(icon) { showIcon(icon) }
                 val full = look.fullScreen
-                LaunchedEffect(full) { WindowCompat.getInsetsController(window, window.decorView).useWholeScreen(full); trace("full screen $full") }
+                LaunchedEffect(full) { // a new window has the bars: asking for them would only lay it out once more
+                    if (full || barsHidden) WindowCompat.getInsetsController(window, window.decorView).useWholeScreen(full)
+                    barsHidden = full; trace("full screen $full")
+                }
                 LaunchedEffect(look.scale, look.tree, work.focused) { view.requestApplyInsets() } // the bars have another height
                 LaunchedEffect(now, look) {
                     work.scene.setStyle(now, look)

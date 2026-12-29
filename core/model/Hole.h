@@ -2,7 +2,7 @@
 
 namespace tabcad {
 
-// What a metric screw needs, in mm. Clearance holes: ISO 273. Counterbores: DIN 974-1 and -2 for the socket heads of ISO 4762.
+// What a metric screw needs, in mm. Clearance holes: ISO 273. Counterbores for the socket heads of ISO 4762, after DIN 974-1.
 // Countersinks of 90 degrees: the largest head of ISO 10642.
 struct ScrewSize {
     double nominal;

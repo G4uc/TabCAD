@@ -42,6 +42,7 @@
 #include <GProp_GProps.hxx>
 #include <Geom_BSplineCurve.hxx>
 #include <Geom_BSplineSurface.hxx>
+#include <Geom_Surface.hxx>
 #include <Geom2d_Curve.hxx>
 #include <TopLoc_Location.hxx>
 #include <Geom_Circle.hxx>
@@ -101,8 +102,11 @@ bool sound(const TopoDS_Shape& s, double* volume = nullptr) {
 bool large(const TopTools_ListOfShape& shapes) {
     int work = 0;
     TopLoc_Location at;
-    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next())
-        if (work += BRep_Tool::Surface(TopoDS::Face(f.Current()), at)->IsKind(STANDARD_TYPE(Geom_BSplineSurface)) ? 10 : 1; work > 60) return true;
+    for (const auto& s : shapes) for (TopExp_Explorer f(s, TopAbs_FACE); f.More(); f.Next()) {
+        const Handle(Geom_Surface)& on = BRep_Tool::Surface(TopoDS::Face(f.Current()), at); // a face of a file may have only triangles
+        work += !on.IsNull() && on->IsKind(STANDARD_TYPE(Geom_BSplineSurface)) ? 10 : 1;
+        if (work > 60) return true;
+    }
     return false;
 }
 // With several cores the kernel shares its work out differently each time, and once in a while beside a thread that ends in a shape that is not whole.
@@ -484,9 +488,16 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         op.Build();
         if (!op.IsDone() || op.HasErrors()) return false;
         result = onlySolids(op.Shape());
-        if (result.IsNull()) return true;
+        if (result.IsNull()) return !cores; // is there truly nothing left?
         double volume = 0;
         if (!sound(result, &volume)) return false;
+        if (cores) { // a whole shape can still lack a piece
+            double had = 0, came = 0, biggest = 0;
+            for (const auto& o : on) { const double v = volumeOf(o); had += v; biggest = std::max(biggest, v); }
+            for (const auto& c : cutters) { const double v = volumeOf(c); came += v; biggest = std::max(biggest, v); }
+            const double low = how == Combine::Join ? std::max(had, biggest) : how == Combine::Cut ? had - came : 0, high = how == Combine::Join ? had + came : how == Combine::Cut ? had : std::min(had, came), slack = 1e-4 * (had + came);
+            if (volume < low - slack || volume > high + slack) return false;
+        }
         follow(op, in, names);
         follow(op, tool, names);
         result = onlySolids(merged(result, in, names, loose, volume));
@@ -1535,7 +1546,7 @@ Outcome split(const Body& in, const std::vector<TopoDS_Face>& of, const gp_Ax3& 
                 if (!op.IsDone() || op.HasErrors()) return false;
                 std::vector<TopoDS_Shape> pieces;
                 for (TopExp_Explorer s(op.Shape(), TopAbs_SOLID); s.More(); s.Next()) pieces.push_back(s.Current());
-                if (pieces.size() < 2) return true;
+                if (pieces.size() < 2) return !cores; // does the plane truly miss it?
                 FaceNames old;
                 follow(op, in, old);
                 double sum = 0;

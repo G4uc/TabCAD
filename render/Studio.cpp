@@ -584,7 +584,14 @@ Studio::Next Studio::draw(const View& v, GLuint target) {
         m_weight = kQuickWeight;
         m_changed = Clock::now();
     } else if (m_steps < kSteps && m_float && Clock::now() - m_changed > std::chrono::milliseconds(kStillMs)) {
-        for (int k = 0; k < 2 && m_steps < kSteps; ++k) {
+        const auto now = Clock::now();
+        if (m_steps > 0) { // the frame before this one was such a picture too: did the device keep up with it?
+            const auto took = now - m_drawn;
+            if (took < std::chrono::milliseconds(21)) m_atOnce = std::min(m_atOnce + 1, kAtMost);
+            else if (took > std::chrono::milliseconds(30)) m_atOnce = std::max(m_atOnce / 2, kAtLeast);
+        }
+        m_drawn = now;
+        for (int k = 0; k < m_atOnce && m_steps < kSteps; ++k) {
             step(v, m_one, ++m_steps);
             m_weight += 1;
             add(m_one, m_sum, 1 / m_weight);

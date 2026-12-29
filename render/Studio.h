@@ -36,6 +36,7 @@ public:
 
     static constexpr int kSteps = 48;
     static constexpr int kStillMs = 130;
+    static constexpr int kAtLeast = 2, kAtMost = 8;
 
 private:
     struct Target { GLuint fbo = 0, color = 0, depth = 0; int width = 0, height = 0; };
@@ -63,7 +64,8 @@ private:
     Target m_shotOne, m_shotSum;
     View m_shot;
     int m_shotSteps = 0; // of the picture that is being made
-    std::chrono::steady_clock::time_point m_changed;
+    std::chrono::steady_clock::time_point m_changed, m_drawn;
+    int m_atOnce = kAtLeast; // steps in one frame, as many as this device draws without missing the next one
 };
 
 } // namespace tabcad

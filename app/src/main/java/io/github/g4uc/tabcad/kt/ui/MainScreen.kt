@@ -352,7 +352,8 @@ private fun ModeButton(work: Workspace, modifier: Modifier) {
             if (!treeStyle) PictureItem(tr("Assemble"), true, "joint", mode == Mode.Assemble, tr("Parts and joints")) { to(Mode.Assemble) } // the other layout has a tab for it in Design
             MenuLine()
             for ((next, t) in listOf(Mode.Picture to Command.Picture, Mode.Drawing to Command.Drawing, Mode.Render to Command.Render)) PictureItem(t.title, next == mode || work.allows(next), t.glyph, mode == next) { to(next) }
-            PictureItem(Command.Print.title, work.allows(Mode.Render), Command.Print.glyph) { open = false; work.print() }
+            MenuLine()
+            PictureItem(Command.Export.title, work.allows(Mode.Render), Command.Export.glyph) { open = false; work.openExport() }
         }
     }
 }

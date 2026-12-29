@@ -88,7 +88,7 @@ def main():
     whole = '\n'.join(said)
     for path in sorted(glob.glob(ROOT + '/core/**/*.cpp', recursive=True)):
         s, file = read(path), os.path.basename(path)
-        if file in ('Export.cpp', 'ShapeIO.cpp', 'Trace.cpp'): continue # they only write files
+        if file in ('Export.cpp', 'Page.cpp', 'ShapeIO.cpp', 'Trace.cpp'): continue # they only write files
         for a, _, parts in literals(s, False):
             text = plain(parts[0]); seen.add(text)
             if text in said or line(text) in ignored or s[s.rfind('\n', 0, a) + 1:a].startswith('#include'): continue

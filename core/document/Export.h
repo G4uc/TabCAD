@@ -2,10 +2,10 @@
 #include "render/Mesh.h"
 #include <string>
 
-// Files for 3D printing. All of them are in millimetres.
+// Files for 3D printing, and a page that shows the part. All of them are in millimetres.
 namespace tabcad {
 
-enum class MeshFormat { Stl, ThreeMf, Obj };
+enum class MeshFormat { Stl, ThreeMf, Obj, Page };
 enum class Quality { Coarse, Medium, Fine };
 
 struct PrintCheck {
@@ -18,5 +18,6 @@ struct PrintCheck {
 std::shared_ptr<const Mesh> meshFor(const TopoDS_Shape& shape, Quality quality);
 PrintCheck checkForPrint(const Mesh& mesh);
 std::string meshBytes(const Mesh& mesh, MeshFormat format); // empty on failure
+std::string pageBytes(const Mesh& mesh); // HTML with the paints of the bodies
 
 } // namespace tabcad

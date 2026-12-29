@@ -158,6 +158,7 @@ PrintCheck checkForPrint(const Mesh& mesh) {
 std::string meshBytes(const Mesh& mesh, MeshFormat format) {
     if (mesh.triangles.empty()) return {};
     if (format == MeshFormat::Stl) return stlBytes(mesh);
+    if (format == MeshFormat::Page) return pageBytes(mesh);
     const Indexed m = indexed(mesh);
     return format == MeshFormat::Obj ? objBytes(m) : threeMfBytes(m);
 }

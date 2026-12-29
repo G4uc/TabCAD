@@ -165,7 +165,7 @@ FN(jlong, open)(JNIEnv* env, jobject, jint fd, jobjectArray error) {
 }
 FN(void, free)(JNIEnv*, jobject, jlong h) { delete reinterpret_cast<Document*>(h); }
 
-// kind: 0 = .tabcad, 1 = STL, 2 = whichever keeps the whole part, 3 = 3MF, 4 = OBJ, 5 = DXF of the drawing, 6 = CSV of the parts.
+// kind: 0 = .tabcad, 1 = STL, 2 = whichever keeps the whole part, 3 = 3MF, 4 = OBJ, 5 = DXF of the drawing, 6 = CSV of the parts, 7 = HTML page.
 // Returns a checksum, or 0 on failure.
 FN(jlong, write)(JNIEnv*, jobject, jlong h, jint fd, jint kind, jint quality) {
     jlong sum = 0;
@@ -179,6 +179,7 @@ FN(jlong, write)(JNIEnv*, jobject, jlong h, jint fd, jint kind, jint quality) {
         case 4: data = doc(h).exportMesh(MeshFormat::Obj, q); break;
         case 5: if (doc(h).hasDrawing()) data = dxf(doc(h).plot(false)); break;
         case 6: data = doc(h).partsCsv(); break;
+        case 7: data = doc(h).exportMesh(MeshFormat::Page, q); break;
         default: data = doc(h).backup();
         }
         if (!data.empty() && writeAll(fd, data)) sum = checksum(data);

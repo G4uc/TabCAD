@@ -65,7 +65,7 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     TreeRelations("RELATIONS", ToolTab.TreeSketch, Command.entries.filter { it.rule >= 0 }),
     TreeSelect("SELECT", ToolTab.TreeSketch, listOf(Command.Select, Command.Delete, Command.LookAt)),
     TreeInspect("INSPECT", ToolTab.TreeEvaluate, listOf(Command.Measure, Command.Section, Command.Interference, Command.RealSize, Command.Wireframe)),
-    TreeOutput("OUTPUT", ToolTab.TreeEvaluate, listOf(Command.Render, Command.Drawing, Command.Picture, Command.Print)),
+    TreeOutput("OUTPUT", ToolTab.TreeEvaluate, listOf(Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.Export)),
     TreeMates("MATES", ToolTab.TreeAssembly, listOf(Command.InsertPart, Command.Joint, Command.AsBuiltJoint, Command.JointOrigin, Command.Align)),
     TreeParts("PARTS", ToolTab.TreeAssembly, listOf(Command.NewComponent, Command.Move, Command.Ground, Command.RigidGroup)),
     TreeMotion("MOTION", ToolTab.TreeAssembly, listOf(Command.DriveJoints, Command.MotionLink, Command.ContactSet)),

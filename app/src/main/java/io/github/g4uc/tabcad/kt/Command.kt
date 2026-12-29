@@ -58,6 +58,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Render("Render", "render"),
     Drawing("Drawing", "drawing"),
     Print("3D Print", "print"),
+    Export("Export", "export"),
     Picture("Picture", "picture"),
 
     Select("Select", "select", Where.Sketch, tool = 0),
@@ -189,7 +190,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Sketch, Parameters, Save, ImportSvg, Picture -> part.canEdit
             Drawing -> part.canEdit && part.hasBody
             Measure -> !part.busy && !part.isMesh && (part.hasBody || part.areas > 0)
-            Print, Render -> !part.busy && part.hasBody
+            Print, Export, Render -> !part.busy && part.hasBody
             RealSize -> part.hasBody
             Section -> if (sketch != null) part.section != null else !part.busy && part.hasBody
             Undo -> work.picture?.run { before.isNotEmpty() } ?: sketch?.canUndo ?: part.canUndo
@@ -256,7 +257,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Section -> work.toggleSection()
             Render -> work.openRender()
             Drawing -> work.openDrawing()
-            Print -> work.exportOpen = true
+            Print, Export -> work.openExport()
             Picture -> work.openPicture()
             Undo -> work.undo()
             Redo -> work.redo()

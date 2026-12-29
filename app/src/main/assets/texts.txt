@@ -95,6 +95,10 @@ Real Size | Skutočná veľkosť | Skutečná velikost | Echte Größe | Taille 
 Parameters | Parametre | Parametry | Parameter | Paramètres
 Render | Render | Render | Rendern | Rendu
 Drawing | Výkres | Výkres | Zeichnung | Mise en plan
+Export | Export | Export | Export | Exporter
+Close export | Zavrieť export | Zavřít export | Export schließen | Fermer l'export
+3D page | 3D stránka | 3D stránka | 3D-Seite | Page 3D
+One file that opens in any browser, also without internet. The part can be turned there. | Jeden súbor, ktorý sa otvorí v každom prehliadači aj bez internetu. Diel sa v ňom dá otáčať. | Jeden soubor, který se otevře v každém prohlížeči i bez internetu. Díl se v něm dá otáčet. | Eine Datei, die sich in jedem Browser öffnet, auch ohne Internet. Das Teil lässt sich darin drehen. | Un seul fichier, qui s'ouvre dans tout navigateur, même sans internet. La pièce peut y être tournée.
 3D Print | 3D tlač | 3D tisk | 3D-Druck | Impression 3D
 Picture | Obrázok | Obrázek | Bild | Image
 Select | Vybrať | Vybrat | Auswählen | Sélectionner

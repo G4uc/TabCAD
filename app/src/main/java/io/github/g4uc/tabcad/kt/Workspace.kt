@@ -173,9 +173,9 @@ class Recent(val uri: Uri, val name: String)
 
 /** Files that other programs read. [kind] is that of Native.write(), except for PDF, which Android writes. */
 enum class Output(val title: String, val extension: String, val kind: Int, val type: String) {
-    ThreeMf("3MF", ".3mf", Native.THREE_MF, "model/3mf"), Stl("STL", ".stl", Native.STL, "model/stl"), Obj("OBJ", ".obj", Native.OBJ, "model/obj"),
+    ThreeMf("3MF", ".3mf", Native.THREE_MF, "model/3mf"), Stl("STL", ".stl", Native.STL, "model/stl"), Obj("OBJ", ".obj", Native.OBJ, "model/obj"), Page("HTML", ".html", Native.PAGE, "text/html"),
     Pdf("PDF", ".pdf", -1, "application/pdf"), Dxf("DXF", ".dxf", Native.DXF, "image/vnd.dxf"), Csv("CSV", ".csv", Native.CSV, "text/csv");
-    companion object { const val PDF = -1; val PRINT = listOf(ThreeMf, Stl, Obj) }
+    companion object { const val PDF = -1; val MODEL = listOf(ThreeMf, Stl, Obj, Page) }
 }
 /** What a 3D printer will get; [open] edges have a hole beside them. */
 class PrintCheck(val triangles: Int, val open: Int, val volume: Double, val size: List<Double>)
@@ -254,8 +254,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
             }
         }
     }
-    /** The window for 3D printing opens over every mode; a sketch is finished first, because the files hold only bodies that are ready. */
-    fun print() { scope.launch { if (leaveSketch()) exportOpen = true } }
+    /** The window for the files of the model opens over every mode; a sketch is finished first, because the files hold only bodies that are ready. */
+    fun openExport() { scope.launch { if (leaveSketch()) exportOpen = true } }
     var bench by mutableStateOf<Bench?>(null); private set
     private var benchJob: Job? = null
     private var benchWanted = false

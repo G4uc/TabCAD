@@ -1360,7 +1360,11 @@ std::shared_ptr<const Mesh> Document::printed(Quality quality) {
 }
 std::string Document::exportMesh(MeshFormat format, Quality quality) {
     const auto m = printed(quality);
-    return m ? meshBytes(*m, format) : std::string();
+    if (!m) return {};
+    if (format != MeshFormat::Page || meshOnly()) return meshBytes(*m, format);
+    Mesh colored = *m;
+    colored.bodies = painted(*m, shownBodies());
+    return meshBytes(colored, format);
 }
 PrintCheck Document::printCheck(Quality quality) {
     const auto m = printed(quality);

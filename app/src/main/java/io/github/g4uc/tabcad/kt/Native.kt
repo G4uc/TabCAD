@@ -43,6 +43,7 @@ object Native {
     const val OBJ = 4
     const val DXF = 5
     const val CSV = 6 // the list of parts
+    const val PAGE = 7 // HTML
 
     // history()
     const val GO_TO = 0

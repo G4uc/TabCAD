@@ -91,6 +91,7 @@ private class Icon {
             "dock" -> { shape(3f, 5f, 21f, 5f, 21f, 19f, 3f, 19f); solid.points(floatArrayOf(14f, 7f, 19f, 7f, 19f, 17f, 14f, 17f), true); line(5.5f, 12f, 11f, 12f); line(8.5f, 9.5f, 11f, 12f, 8.5f, 14.5f) }
             "print" -> { line(4f, 20f, 4f, 4f, 20f, 4f, 20f, 20f); line(2f, 20f, 22f, 20f); solid.points(floatArrayOf(10f, 4f, 14f, 4f, 12f, 9f), true); shape(8f, 13f, 16f, 13f, 16f, 20f, 8f, 20f, filled = true); line(8f, 16.5f, 16f, 16.5f) }
             "paper" -> { shape(5f, 3f, 14f, 3f, 19f, 8f, 19f, 21f, 5f, 21f, filled = true); line(14f, 3f, 14f, 8f, 19f, 8f) }
+            "export" -> { line(8f, 10f, 5f, 10f, 5f, 21f, 19f, 21f, 19f, 10f, 16f, 10f); accent.points(floatArrayOf(12f, 15f, 12f, 3.5f), false); accent.points(floatArrayOf(8f, 7.5f, 12f, 3.5f, 16f, 7.5f), false) }
             "share" -> { circle(18f, 5f, 2.6f, solid); circle(6f, 12f, 2.6f, solid); circle(18f, 19f, 2.6f, solid); line(18f, 5f, 6f, 12f, 18f, 19f) }
             "move" -> { line(12f, 3f, 12f, 21f); line(3f, 12f, 21f, 12f); line(9f, 6f, 12f, 3f, 15f, 6f); line(9f, 18f, 12f, 21f, 15f, 18f); line(6f, 9f, 3f, 12f, 6f, 15f); line(18f, 9f, 21f, 12f, 18f, 15f); circle(12f, 12f, 2.6f, solid) }
             "thread" -> { shape(6f, 2f, 18f, 2f, 18f, 7f, 6f, 7f, filled = true); line(8f, 7f, 8f, 21f, 10f, 22.5f, 14f, 22.5f, 16f, 21f, 16f, 7f); for (y in listOf(9f, 12.5f, 16f)) accent.points(floatArrayOf(7f, y + 2.5f, 17f, y), false) }

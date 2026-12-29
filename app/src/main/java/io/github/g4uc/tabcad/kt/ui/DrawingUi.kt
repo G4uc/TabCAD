@@ -275,8 +275,8 @@ fun ExportWindow(work: Workspace, actions: Actions) {
         val keyboard = LocalSoftwareKeyboardController.current
         Column(Modifier.widthIn(max = 480.dp).background(c.panel, shape).border(1.dp, c.line, shape)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label(tr("3D Print"), Modifier.weight(1f), 17, bold = true)
-                IconButton("close", tr("Close 3D print"), close)
+                Label(tr("Export"), Modifier.weight(1f), 17, bold = true)
+                IconButton("close", tr("Close export"), close)
             }
             MenuLine()
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
@@ -284,7 +284,7 @@ fun ExportWindow(work: Workspace, actions: Actions) {
                     Label(tr("Name"), Modifier.width(96.dp), 14)
                     TextBox(name, { name = it.take(80) }, tr("Model name"), Modifier.weight(1f), tr("Name"), {}, { keyboard?.hide() }, letters = true) // it covers the buttons; without the focus this only field of the window would get it again
                 }
-                Switcher(tr("Format"), Output.PRINT.map { it to it.title }, output) { output = it }
+                Switcher(tr("Format"), Output.MODEL.map { it to if (it == Output.Page) tr("3D page") else it.title }, output) { output = it }
                 if (!part.isMesh) Switcher(tr("Quality"), listOf(0 to tr("Coarse"), 1 to tr("Medium"), 2 to tr("Fine")), quality) { quality = it }
                 val now = check
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).background(c.raised, Rounded).border(1.dp, if (now != null && now.open > 0) c.warning else c.line, Rounded).padding(12.dp), Arrangement.spacedBy(4.dp)) {
@@ -298,6 +298,7 @@ fun ExportWindow(work: Workspace, actions: Actions) {
                 Label(when (output) {
                     Output.Stl -> tr("STL works everywhere. It has no units: choose millimetres when the slicer asks.")
                     Output.Obj -> tr("OBJ is for other 3D programs. It has no units: they are millimetres.")
+                    Output.Page -> tr("One file that opens in any browser, also without internet. The part can be turned there.")
                     else -> tr("3MF keeps the units, so it is the best choice for a slicer.")
                 }, size = 12, color = c.dim, lines = 2)
                 Row(Modifier.padding(top = 14.dp).align(Alignment.End), Arrangement.spacedBy(8.dp)) {

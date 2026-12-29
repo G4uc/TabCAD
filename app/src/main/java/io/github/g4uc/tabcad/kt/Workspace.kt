@@ -741,6 +741,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (part !== current || part !in parts || sketch != null || sheet != null || looking) { freePrint(p); return@launch }
             print = p
             part.print = p
+            part.say("") // the last message may speak of the size on the screen
             scene.select(emptyList())
             resetPicking()
             onPrint(p) { read(p, Native.printWays(it)); drawPrint(p) }

@@ -8,6 +8,13 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.3" to listOf(
+            tr("New: 3D Print shows how much force a print holds and where it breaks, for the material, the infill, the layers and the walls."),
+            tr("3D Print compares ways to lay the part: the supports that each needs and the force that it holds."),
+            tr("Export is in the menu of modes, with STL, 3MF, OBJ and a 3D page that opens in any browser."),
+            tr("The lock below the view refuses every touch until you tap it again."),
+            tr("Settings, Toolbar also arranges the bar below the view."),
+            tr("A picture becomes straight lines with sharp corners, and arcs only where it is round. That suits QR codes, logos and letters.")),
         "6.2.1" to listOf(
             tr("Extruding a face with a thread standing on it takes a fraction of the time."),
             tr("Joining and cutting beside a thread no longer fails once in a while."),

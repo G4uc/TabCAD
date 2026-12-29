@@ -162,7 +162,9 @@ public:
     std::string save(); // empty on failure
     bool timelineSaved() const { return m_timelineSaved; } // false when the last save had to leave it out
     std::string exportStl() { return exportMesh(MeshFormat::Stl, Quality::Medium); }
-    std::string exportMesh(MeshFormat format, Quality quality); // empty on failure
+    std::string exportMesh(MeshFormat format, Quality quality, bool laid = false); // empty on failure
+    // How the part lies in the files that are made with `laid`: rows of a turn, or nothing
+    void layForPrint(std::vector<double> turn) { m_lay = std::move(turn); }
     PrintCheck printCheck(Quality quality);
     std::string backup();
     const std::shared_ptr<Scene>& scene() const { return m_scene; }
@@ -244,6 +246,7 @@ private:
     std::map<std::string, std::string> m_looks; // of an opened mesh, which has no timeline that could keep them
     std::unique_ptr<Projector> m_projector;
     Chosen m_chosen;
+    std::vector<double> m_lay;
     std::shared_ptr<Scene> m_scene = std::make_shared<Scene>();
 };
 

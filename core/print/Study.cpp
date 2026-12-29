@@ -271,6 +271,7 @@ PrintStudy::PrintStudy(std::shared_ptr<const Mesh> mesh) : m_mesh(std::move(mesh
     findWays();
 }
 PrintStudy::~PrintStudy() = default;
+double PrintStudy::grams() const { return m_grams * printMaterials()[size_t(m_setup.material)].weight; }
 int PrintStudy::boxes() const { return m_grid ? int(m_grid->boxes.size()) : 0; }
 double PrintStudy::supportGrams(const PrintWay& w) const { return w.support * kAir * printMaterials()[size_t(m_setup.material)].weight; }
 
@@ -310,19 +311,6 @@ std::string PrintStudy::solve(const PrintSetup& setup) {
 
     // Which boxes hold together with a fixed face
     const auto& t = m_mesh->triangles;
-    const auto flat = [&](bool top) { // without a choice: what lies lowest or highest
-        const float level = top ? m_mesh->max[2] : m_mesh->min[2], near = float(std::max(g.h[2] * 0.05, 1e-3));
-        std::vector<size_t> found;
-        for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::abs(t[i].p[2] - level) < near && std::abs(t[i + 1].p[2] - level) < near && std::abs(t[i + 2].p[2] - level) < near) found.push_back(i);
-        if (found.empty()) for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::abs((t[i].p[2] + t[i + 1].p[2] + t[i + 2].p[2]) / 3 - level) < g.h[2]) found.push_back(i);
-        return found;
-    };
-    const auto of = [&](const std::vector<std::uint32_t>& faces, bool top) {
-        if (faces.empty()) return flat(top);
-        std::vector<size_t> found;
-        for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::find(faces.begin(), faces.end(), t[i].id) != faces.end()) found.push_back(i);
-        return found;
-    };
     // The box under a point of the surface; its own may be too empty to count
     const auto under = [&](const double* p, const double* n, int c[3]) {
         for (const double deep : {0.1, 0.6, 1.1}) {
@@ -341,7 +329,7 @@ std::string PrintStudy::solve(const PrintSetup& setup) {
         for (int k = 0; k < 3; ++k) at[k] = std::clamp((p[k] - g.low[k]) / g.h[k] - c[k], 0., 1.);
         for (int i = 0; i < 8; ++i) { w[i] = 1; for (int k = 0; k < 3; ++k) w[i] *= i >> k & 1 ? at[k] : 1 - at[k]; }
     };
-    for (const size_t i : of(setup.fixed, false)) spots(&t[i], fine, [&](const double* p, const double* n, double) {
+    for (const size_t i : facesOf(setup.fixed, false)) spots(&t[i], fine, [&](const double* p, const double* n, double) {
         int c[3];
         if (!under(p, n, c)) return;
         double w[8];
@@ -393,7 +381,7 @@ std::string PrintStudy::solve(const PrintSetup& setup) {
     const size_t n = g.place.size() * 3;
     std::vector<double> force(n, 0);
     double sum = 0;
-    for (const size_t i : of(setup.loaded, true)) spots(&t[i], fine, [&](const double* p, const double* nn, double share) {
+    for (const size_t i : facesOf(setup.loaded, true)) spots(&t[i], fine, [&](const double* p, const double* nn, double share) {
         int c[3];
         if (!under(p, nn, c) || !reached[size_t(g.box(c[0], c[1], c[2]))]) return;
         double w[8];
@@ -600,6 +588,21 @@ std::string PrintStudy::solve(const PrintSetup& setup) {
     return {};
 }
 
+std::vector<size_t> PrintStudy::facesOf(const std::vector<std::uint32_t>& faces, bool top) const {
+    const auto& t = m_mesh->triangles;
+    std::vector<size_t> found;
+    if (!faces.empty()) {
+        for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::find(faces.begin(), faces.end(), t[i].id) != faces.end()) found.push_back(i);
+        return found;
+    }
+    // without a choice: what lies lowest or highest
+    const double step = m_grid ? m_grid->h[2] : 1;
+    const float level = top ? m_mesh->max[2] : m_mesh->min[2], near = float(std::max(step * 0.05, 1e-3));
+    for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::abs(t[i].p[2] - level) < near && std::abs(t[i + 1].p[2] - level) < near && std::abs(t[i + 2].p[2] - level) < near) found.push_back(i);
+    if (found.empty()) for (size_t i = 0; i + 2 < t.size(); i += 3) if (std::abs((t[i].p[2] + t[i + 1].p[2] + t[i + 2].p[2]) / 3 - level) < step) found.push_back(i);
+    return found;
+}
+
 namespace {
 struct Stress { double xx, yy, zz, xy, yz, zx; };
 Stress stressOf(const std::array<float, 6>& e) { // for a stiffness of 1
@@ -729,46 +732,72 @@ void PrintStudy::findWays() {
         for (const auto& d : downs) known |= d[0] * n[0] + d[1] * n[1] + d[2] * n[2] > 0.996;
         if (!known) downs.push_back(n);
     }
-    const double cell = std::max(std::cbrt(double(m_mesh->max[0] - m_mesh->min[0] + 1e-3f) * (m_mesh->max[1] - m_mesh->min[1] + 1e-3f) * (m_mesh->max[2] - m_mesh->min[2] + 1e-3f)) / 60, 0.05);
     m_ways.resize(downs.size());
-    const auto measure = [&](size_t i) {
-        PrintWay& w = m_ways[i];
-        w.turn = turnFor(downs[i].data());
-        w.side = i < 6 ? int(i) : -1;
-        double shift[3];
-        w.high = shiftOf(w, shift);
-        int nx, ny;
-        double low[3];
-        std::vector<std::vector<std::pair<float, bool>>> c;
-        columns(w, cell, nx, ny, low, c);
-        double sum = 0, foot = 0;
-        for (const auto& row : c) for (size_t k = 0; k < row.size(); k += 2) {
-            const double under = k ? row[k - 1].first : 0;
-            if (k == 0 && row[k].first < 0.15) foot += cell * cell;
-            else if (row[k].second) sum += std::max(0., row[k].first - under) * cell * cell;
-        }
-        w.support = sum / 1000;
-        w.contact = foot;
-    };
     std::atomic<size_t> next{0};
-    const auto work = [&] { for (size_t i = next++; i < downs.size(); i = next++) measure(i); };
+    const auto work = [&] { for (size_t i = next++; i < downs.size(); i = next++) { m_ways[i].key = int(i); m_ways[i].side = i < 6 ? int(i) : -1; measure(m_ways[i], downs[i].data()); } };
     std::vector<std::thread> crew;
     for (int i = 1; i < cores(); ++i) crew.emplace_back(work);
     work();
     for (auto& c : crew) c.join();
 }
+void PrintStudy::measure(PrintWay& w, const double down[3]) const {
+    const double cell = std::max(std::cbrt(double(m_mesh->max[0] - m_mesh->min[0] + 1e-3f) * (m_mesh->max[1] - m_mesh->min[1] + 1e-3f) * (m_mesh->max[2] - m_mesh->min[2] + 1e-3f)) / 60, 0.05);
+    w.turn = turnFor(down);
+    double shift[3], low[3], sum = 0, foot = 0;
+    w.high = shiftOf(w, shift);
+    int nx, ny;
+    std::vector<std::vector<std::pair<float, bool>>> c;
+    columns(w, cell, nx, ny, low, c);
+    for (const auto& row : c) for (size_t k = 0; k < row.size(); k += 2) {
+        const double under = k ? row[k - 1].first : 0;
+        if (k == 0 && row[k].first < 0.15) foot += cell * cell;
+        else if (row[k].second) sum += std::max(0., row[k].first - under) * cell * cell;
+    }
+    w.support = sum / 1000;
+    w.contact = foot;
+}
+const PrintWay* PrintStudy::way(int key) const {
+    for (const auto& w : m_ways) if (w.key == key) return &w;
+    return nullptr;
+}
+int PrintStudy::lay(std::uint32_t face) {
+    if (!m_grid) return -1;
+    double sum[3] = {}, all = 0;
+    for (const size_t i : facesOf({face}, false)) spots(&m_mesh->triangles[i], 1e9, [&](const double*, const double* n, double share) { for (int k = 0; k < 3; ++k) sum[k] += n[k] * share; all += share; });
+    const double l = std::sqrt(sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]);
+    if (!(l > all * 0.999) || !(all > 0)) return -1;
+    for (double& v : sum) v /= l;
+    int key = 0;
+    for (const auto& w : m_ways) {
+        if (-(w.turn[6] * sum[0] + w.turn[7] * sum[1] + w.turn[8] * sum[2]) > 0.99999) return w.key;
+        key = std::max(key, w.key + 1);
+    }
+    PrintWay w;
+    w.key = key;
+    measure(w, sum);
+    m_ways.push_back(w);
+    if (m_solved) judge();
+    return key;
+}
 
-std::shared_ptr<const Mesh> PrintStudy::lying(const PrintWay& way) const {
+std::shared_ptr<const Mesh> PrintStudy::lying(const PrintWay& way) const { return layMesh(*m_mesh, way.turn); }
+std::shared_ptr<const Mesh> layMesh(const Mesh& mesh, const std::array<double, 9>& turn) {
     auto out = std::make_shared<Mesh>();
-    double shift[3];
-    shiftOf(way, shift);
-    const auto put = [&](float* p) { float q[3]; turned(way.turn, p, q); for (int k = 0; k < 3; ++k) p[k] = float(q[k] + shift[k]); };
-    out->triangles = m_mesh->triangles;
-    out->segments = m_mesh->segments;
-    out->bodies = m_mesh->bodies;
-    for (int k = 0; k < 3; ++k) { out->min[k] = 1e30f; out->max[k] = -1e30f; }
-    for (auto& v : out->triangles) { put(v.p); float n[3]; turned(way.turn, v.n, n); std::memcpy(v.n, n, sizeof n); for (int k = 0; k < 3; ++k) { out->min[k] = std::min(out->min[k], v.p[k]); out->max[k] = std::max(out->max[k], v.p[k]); } }
-    for (auto& s : out->segments) { put(s.a); put(s.b); }
+    out->triangles = mesh.triangles;
+    out->segments = mesh.segments;
+    out->bodies = mesh.bodies;
+    float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f}, q[3];
+    for (auto& v : out->triangles) {
+        turned(turn, v.p, q);
+        for (int k = 0; k < 3; ++k) { v.p[k] = q[k]; low[k] = std::min(low[k], q[k]); high[k] = std::max(high[k], q[k]); }
+        turned(turn, v.n, q);
+        std::memcpy(v.n, q, sizeof q);
+    }
+    if (out->triangles.empty()) return out;
+    const float shift[3] = {-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]};
+    for (auto& v : out->triangles) for (int k = 0; k < 3; ++k) v.p[k] += shift[k];
+    for (auto& s : out->segments) for (float* p : {s.a, s.b}) { turned(turn, p, q); for (int k = 0; k < 3; ++k) p[k] = q[k] + shift[k]; }
+    for (int k = 0; k < 3; ++k) { out->min[k] = low[k] + shift[k]; out->max[k] = high[k] + shift[k]; }
     return out;
 }
 
@@ -781,7 +810,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
     static const float kRamp[5][3] = {{0.17f, 0.44f, 0.84f}, {0.15f, 0.71f, 0.65f}, {0.48f, 0.76f, 0.26f}, {0.95f, 0.76f, 0.11f}, {0.89f, 0.25f, 0.12f}};
     constexpr int kBands = 20;
     struct Spot { float p[3], n[3], v, back[3]; };
-    std::vector<std::vector<TriVertex>> bands(kBands + 1);
+    std::vector<std::vector<TriVertex>> bands(kBands + 4); // the colours, the supports, what is held, where the force is, its arrow
     const Grid& g = *m_grid;
     std::vector<float> value;
     float top = 1, stretch = 0;
@@ -831,7 +860,12 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
     const auto& own = m_mesh->triangles;
     std::vector<std::array<Spot, 3>> stack;
     std::vector<Spot> poly, low, high;
-    if (show == PrintShow::Plain) bands[0] = base->triangles;
+    if (show == PrintShow::Plain) {
+        std::vector<int> role(own.size() / 3, 0);
+        for (const size_t i : facesOf(m_setup.fixed, false)) role[i / 3] = kBands + 1;
+        for (const size_t i : facesOf(m_setup.loaded, true)) role[i / 3] = kBands + 2;
+        for (size_t i = 0; i + 2 < own.size(); i += 3) bands[size_t(role[i / 3])].insert(bands[size_t(role[i / 3])].end(), base->triangles.begin() + long(i), base->triangles.begin() + long(i) + 3);
+    }
     else for (size_t i = 0; i + 2 < own.size(); i += 3) {
         std::array<Spot, 3> first;
         for (size_t k = 0; k < 3; ++k) { std::memcpy(first[k].p, base->triangles[i + k].p, sizeof first[k].p); std::memcpy(first[k].n, base->triangles[i + k].n, sizeof first[k].n); std::memcpy(first[k].back, own[i + k].p, sizeof first[k].back); first[k].v = 0; }
@@ -863,8 +897,44 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         }
     }
     if (stretch > 0) out->segments.clear(); // they would stay behind
+    { // where the force pushes
+        double at[3] = {}, area = 0;
+        for (const size_t i : facesOf(m_setup.loaded, true)) spots(&base->triangles[i], 1e9, [&](const double* p, const double*, double share) { for (int k = 0; k < 3; ++k) at[k] += p[k] * share; area += share; });
+        const float to[3] = {float(m_setup.way[0]), float(m_setup.way[1]), float(m_setup.way[2])};
+        float d[3];
+        turned(way.turn, to, d);
+        const double l = std::sqrt(double(d[0]) * d[0] + double(d[1]) * d[1] + double(d[2]) * d[2]);
+        if (area > 0 && l > 0) {
+            for (int k = 0; k < 3; ++k) { d[k] = float(d[k] / l); at[k] /= area; }
+            const float size = std::max({out->max[0] - out->min[0], out->max[1] - out->min[1], out->max[2] - out->min[2]}) * 0.28f;
+            // It ends on the face when it pushes on it, and begins there when it pulls
+            double facing = 0;
+            for (const size_t i : facesOf(m_setup.loaded, true)) spots(&base->triangles[i], 1e9, [&](const double*, const double* n, double share) { facing += (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * share; });
+            const float back = facing > 0.3 * area ? 0 : size;
+            float u[3] = {d[1], -d[0], 0};
+            if (std::abs(d[2]) > 0.9f) { u[0] = 0; u[1] = d[2]; u[2] = -d[1]; }
+            const float ul = std::sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+            for (float& x : u) x /= ul;
+            const float w[3] = {d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]};
+            constexpr int kSides = 20;
+            // along the arrow, its radius: a stick with a tip
+            const float line[5][2] = {{0, 0}, {0, 0.035f}, {0.66f, 0.035f}, {0.66f, 0.1f}, {1, 0}};
+            for (int part = 0; part < 4; ++part) for (int i = 0; i < kSides; ++i) {
+                const auto corner = [&](int row, int step) {
+                    TriVertex v{};
+                    const float a = float(step) * 6.2831853f / kSides, c = std::cos(a), s = std::sin(a);
+                    const float x = line[row][0] * size - back, r = line[row][1] * size;
+                    const float up = line[part + 1][0] - line[part][0], out_ = line[part][1] - line[part + 1][1], n = std::sqrt(up * up + out_ * out_);
+                    for (int k = 0; k < 3; ++k) { const float side = u[k] * c + w[k] * s; v.p[k] = float(at[k]) + d[k] * x + side * r; v.n[k] = (side * up + d[k] * out_) / n; }
+                    return v;
+                };
+                const TriVertex a = corner(part, i), b = corner(part, i + 1), c = corner(part + 1, i + 1), e = corner(part + 1, i);
+                for (const auto& v : {a, b, c, a, c, e}) { bands[kBands + 3].push_back(v); for (int k = 0; k < 3; ++k) { out->min[k] = std::min(out->min[k], v.p[k]); out->max[k] = std::max(out->max[k], v.p[k]); } }
+            }
+        }
+    }
     if (supports) {
-        const double cell = std::max(std::sqrt(double(out->max[0] - out->min[0]) * (out->max[1] - out->min[1])) / 45, 0.2);
+        const double cell = std::max(std::sqrt(double(base->max[0] - base->min[0]) * (base->max[1] - base->min[1])) / 45, 0.2);
         int nx, ny;
         double at[3];
         std::vector<std::vector<std::pair<float, bool>>> c;
@@ -890,7 +960,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         }
     }
     if (layers && stretch == 0) { // not all of them: lines closer than that would only be grey
-        const double high_ = out->max[2] - out->min[2], step = m_setup.layer * std::max(1., std::ceil(high_ / m_setup.layer / 60));
+        const double high_ = base->max[2], step = m_setup.layer * std::max(1., std::ceil(high_ / m_setup.layer / 60));
         for (size_t i = 0; i + 2 < base->triangles.size(); i += 3) {
             const TriVertex* v = &base->triangles[i];
             const float zs[3] = {v[0].p[2], v[1].p[2], v[2].p[2]};
@@ -916,7 +986,8 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         body.first = int(out->triangles.size());
         body.count = int(bands[b].size());
         body.paint.material = Material::Plastic;
-        if (b == kBands) { const float c[3] = {0.80f, 0.70f, 0.50f}; std::memcpy(body.paint.color, c, sizeof c); }
+        static const float kOther[4][3] = {{0.80f, 0.70f, 0.50f}, {0.25f, 0.52f, 0.86f}, {0.95f, 0.60f, 0.20f}, {0.86f, 0.20f, 0.18f}};
+        if (b >= size_t(kBands)) std::memcpy(body.paint.color, kOther[b - kBands], sizeof body.paint.color);
         else if (show == PrintShow::Plain || (show == PrintShow::Weak && b == 0)) { const float c[3] = {0.72f, 0.75f, 0.78f}; std::memcpy(body.paint.color, c, sizeof c); }
         else { const float f = std::min(3.9999f, float(b) / (kBands - 1) * 4); const int i = int(f); for (int k = 0; k < 3; ++k) body.paint.color[k] = kRamp[i][k] + (kRamp[i + 1][k] - kRamp[i][k]) * (f - float(i)); }
         out->triangles.insert(out->triangles.end(), bands[b].begin(), bands[b].end());

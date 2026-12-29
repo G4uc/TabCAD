@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -139,12 +140,12 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                 Spacer(Modifier.windowInsetsTopHeight(insets).fillMaxWidth().background(palette.bar))
                 val focused = work.focused
                 // A command that is started in focus mode, from the round menu or a keyboard, needs its window: everything comes back
-                val open = listOf(work.form != null, work.scene.sketch != null, work.measuring, work.sectioning, work.bench != null, work.studio != null)
+                val open = listOf(work.form != null, work.scene.sketch != null, work.measuring, work.sectioning, work.bench != null, work.looking)
                 val before = remember { arrayOf(open) }
                 LaunchedEffect(open) { if (open.indices.any { open[it] && !before[0][it] }) work.focus(false); before[0] = open }
                 if (!focused) TopBar(work, actions)
                 if (focused) BackHandler { work.focus(false) }
-                else if (treeStyle && work.sheet == null && work.studio == null && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
+                else if (treeStyle && work.sheet == null && !work.looking && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
                 val pane = if (focused) 0 else paneWidth(LocalContext.current.resources)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (pane > 0 && work.sheet == null && work.picture == null) TreePane(work, Modifier.width(pane.dp)) { SideContent(work, actions, it) }
@@ -155,10 +156,16 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     SketchOverlay(work.scene)
                     PullArrows(work)
                     MeasuredLines(work)
-                    if (pane == 0 && !focused) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
+                    val print = work.print
+                    val table = maxWidth >= 760.dp && maxHeight >= 480.dp // else the window at the right has a page for it
+                    if (print != null) {
+                        SideEffect { print.table = table }
+                        if (!focused) PrintResult(work, print, Modifier.padding(8.dp))
+                        if (table && !focused) PrintTable(work, print, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 64.dp).width((maxWidth - (if (pane > 0) 16.dp else 286.dp)).coerceAtMost(720.dp)))
+                    } else if (pane == 0 && !focused) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
                     NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = if (focused) 0.dp else 8.dp))
                     // On a phone on its side only a heading would fit under the cube, so the window goes beside it
-                    val tight = pane == 0 && maxWidth >= 600.dp && maxHeight < 420.dp && (work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null)
+                    val tight = pane == 0 && maxWidth >= 600.dp && maxHeight < 420.dp && (work.scene.sketch != null || work.sectioning || work.looking || work.measuring || work.bench != null || work.form != null)
                     val tool = work.scene.sketch?.tool
                     val notice = when {
                         !work.scene.holding -> work.scene.hint
@@ -310,21 +317,21 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
     val sheet = work.sheet
     val studio = work.studio
     val picture = work.picture
-    val special = sketching || sheet != null || studio != null || picture != null
+    val special = sketching || sheet != null || work.looking || picture != null
     BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         val finish = if (maxWidth < 600.dp) 72.dp else 104.dp // on an upright phone the tools need the room
         Box(Modifier.at(130.dp, 0.dp).height(28.dp)) { // only says where you are; the large button changes it
-            Label(if (sheet != null) tr("DRAWING") else if (picture != null) tr("PICTURE") else if (studio != null) tr("RENDER") else if (sketching) tr("SKETCH") else if (work.assembling) tr("ASSEMBLE") else tr("SOLID"), Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
+            Label(if (sheet != null) tr("DRAWING") else if (picture != null) tr("PICTURE") else if (studio != null) tr("RENDER") else if (work.print != null) tr("3D PRINT") else if (sketching) tr("SKETCH") else if (work.assembling) tr("ASSEMBLE") else tr("SOLID"), Modifier.align(Alignment.Center).padding(horizontal = 4.dp), 12, c.accent, bold = true)
             Spacer(Modifier.align(Alignment.BottomCenter).size(48.dp, 2.dp).background(c.accent))
         }
         ModeButton(work, Modifier.at(8.dp, 30.dp).size(104.dp, 60.dp))
         if (special) {
-            val tab = if (sheet != null) ToolTab.Drawing else if (picture != null) ToolTab.Picture else if (studio != null) ToolTab.Render else ToolTab.Sketch
+            val tab = if (sheet != null) ToolTab.Drawing else if (picture != null) ToolTab.Picture else if (studio != null) ToolTab.Render else if (work.print != null) ToolTab.Printing else ToolTab.Sketch
             key(tab) { ModeRibbon(tab, work, settings, actions, Modifier.padding(start = 122.dp, top = 30.dp, end = finish + 18.dp)) } // each one begins at its left end
             val focus = LocalFocusManager.current
-            FinishButton(if (sheet != null) tr("Finish Drawing") else if (picture != null) tr("Finish Picture") else if (studio != null) tr("Finish Render") else Command.Finish.title, {
+            FinishButton(if (sheet != null) tr("Finish Drawing") else if (picture != null) tr("Finish Picture") else if (studio != null) tr("Finish Render") else if (work.print != null) tr("Finish 3D Print") else Command.Finish.title, {
                 focus.clearFocus() // what is typed in a field counts
-                if (sheet != null) work.closeDrawing() else if (picture != null) work.closePicture() else if (studio != null) work.closeRender() else work.finishSketch()
+                if (sheet != null) work.closeDrawing() else if (picture != null) work.closePicture() else if (studio != null) work.closeRender() else if (work.print != null) work.closePrint() else work.finishSketch()
             }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), finish)
         } else Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
@@ -340,7 +347,7 @@ private fun ModeButton(work: Workspace, modifier: Modifier) {
     val focus = LocalFocusManager.current
     var open by remember { mutableStateOf(false) }
     val mode = work.mode
-    val name = when (mode) { Mode.Design -> tr("DESIGN"); Mode.Assemble -> tr("ASSEMBLE"); Mode.Picture -> tr("PICTURE"); Mode.Drawing -> tr("DRAWING"); Mode.Render -> tr("RENDER") }
+    val name = when (mode) { Mode.Design -> tr("DESIGN"); Mode.Assemble -> tr("ASSEMBLE"); Mode.Picture -> tr("PICTURE"); Mode.Drawing -> tr("DRAWING"); Mode.Render -> tr("RENDER"); Mode.Print -> tr("3D PRINT") }
     val narrow = mode == Mode.Assemble
     Box(modifier) {
         Pressable({ focus.clearFocus(); open = true }, Modifier.fillMaxSize(), idle = c.raised, border = c.line) { // what is typed in a field counts
@@ -351,7 +358,7 @@ private fun ModeButton(work: Workspace, modifier: Modifier) {
             PictureItem(tr("Design"), true, "extrude", mode == Mode.Design, tr("Sketches and solids")) { to(Mode.Design) }
             if (!treeStyle) PictureItem(tr("Assemble"), true, "joint", mode == Mode.Assemble, tr("Parts and joints")) { to(Mode.Assemble) } // the other layout has a tab for it in Design
             MenuLine()
-            for ((next, t) in listOf(Mode.Picture to Command.Picture, Mode.Drawing to Command.Drawing, Mode.Render to Command.Render)) PictureItem(t.title, next == mode || work.allows(next), t.glyph, mode == next) { to(next) }
+            for ((next, t) in listOf(Mode.Picture to Command.Picture, Mode.Drawing to Command.Drawing, Mode.Render to Command.Render, Mode.Print to Command.Print)) PictureItem(t.title, next == mode || work.allows(next), t.glyph, mode == next) { to(next) }
             MenuLine()
             PictureItem(Command.Export.title, work.allows(Mode.Render), Command.Export.glyph) { open = false; work.openExport() }
         }
@@ -376,7 +383,7 @@ fun Sections(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions
             closed = single
             if (single) GroupTool(section, tools.more.byName(), work, actions, 60)
             else Group(section.title) {
-                if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
+                if (section.small) SmallTools(tools.shown, work, actions) else for (t in tools.shown) Tool(t, work, actions, when (tab) { ToolTab.Sketch -> 48; ToolTab.Drawing -> 50; ToolTab.Render, ToolTab.Picture -> 54; ToolTab.Printing -> 64; ToolTab.Assemble -> 62; else -> NARROW }, t.brief)
                 MoreTools(section, tools.more.byName(), work, actions, 60)
             }
         }
@@ -458,9 +465,11 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
 private fun SideContent(work: Workspace, actions: Actions, modifier: Modifier) {
     val scene = work.scene
     val studio = work.studio
+    val print = work.print
     val settings = actions.settings
         if (scene.sketch != null) SketchPalette(work, actions, modifier.aboveKeyboard())
         else if (work.sectioning) SectionWindow(work, modifier.aboveKeyboard())
+        else if (print != null) PrintWindow(work, print, !print.table, modifier.aboveKeyboard())
         else if (studio != null) RenderWindow(work, studio, settings, modifier.aboveKeyboard())
         else if (work.measuring) MeasureWindow(work, modifier)
         else if (work.bench != null) work.bench?.let { BenchWindow(work, it, actions, modifier.aboveKeyboard()) }

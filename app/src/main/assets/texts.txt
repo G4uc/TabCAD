@@ -1,5 +1,70 @@
 # The texts of TabCAD: English | Slovak | Czech | German | French. English is what the code says, texts/check.py looks after this file.
 # "name@tree" is the name for the layout Feature tree, "name§what" tells two meanings of one word apart, " ~ " stands between the forms for 1, few and many.
+# 3D Print
+Force | Sila | Síla | Kraft | Force
+Hold | Upevniť | Upevnit | Halten | Fixer
+Simulate | Simulovať | Simulovat | Simulieren | Simuler
+Stress | Namáhanie | Namáhání | Spannung | Contrainte
+Weak spots | Slabé miesta | Slabá místa | Schwachstellen | Points faibles
+Bend | Priehyb | Průhyb | Biegung | Flexion
+Best | Najlepšia | Nejlepší | Beste | Meilleure
+Lay on face | Položiť na plochu | Položit na plochu | Auf Fläche legen | Poser sur une face
+Supports | Podpery | Podpěry | Stützen | Supports
+Layers | Vrstvy | Vrstvy | Schichten | Couches
+Gyroid | Gyroid | Gyroid | Gyroid | Gyroïde
+Cubic | Kubická | Kubická | Kubisch | Cubique
+Honeycomb | Plástová | Plástev | Waben | Nid d'abeille
+Triangles | Trojuholníky | Trojúhelníky | Dreiecke | Triangles
+Lines | Čiary | Čáry | Linien | Lignes
+From above | Zhora | Shora | Von oben | Par le haut
+From below | Zdola | Zdola | Von unten | Par le bas
+From the front | Spredu | Zepředu | Von vorne | Par l'avant
+From the back | Zozadu | Zezadu | Von hinten | Par l'arrière
+From the left | Zľava | Zleva | Von links | Par la gauche
+From the right | Sprava | Zprava | Von rechts | Par la droite
+As modelled | Ako v návrhu | Jako v návrhu | Wie konstruiert | Comme modélisée
+Upside down | Hore nohami | Vzhůru nohama | Auf dem Kopf | À l'envers
+On the front | Na prednej strane | Na přední straně | Auf der Vorderseite | Sur l'avant
+On the back | Na zadnej strane | Na zadní straně | Auf der Rückseite | Sur l'arrière
+On the left side | Na ľavom boku | Na levém boku | Auf der linken Seite | Sur le côté gauche
+On the right side | Na pravom boku | Na pravém boku | Auf der rechten Seite | Sur le côté droit
+LOAD | ZÁŤAŽ | ZÁTĚŽ | LAST | CHARGE
+SIMULATION | SIMULÁCIA | SIMULACE | SIMULATION | SIMULATION
+ORIENTATION | ORIENTÁCIA | ORIENTACE | AUSRICHTUNG | ORIENTATION
+Tap the faces that are held | Ťuknite na plochy, ktoré sú upevnené | Klepněte na plochy, které jsou upevněné | Auf die gehaltenen Flächen tippen | Touchez les faces fixées
+Tap the faces that the force pushes on | Ťuknite na plochy, na ktoré pôsobí sila | Klepněte na plochy, na které působí síla | Auf die Flächen tippen, auf die die Kraft wirkt | Touchez les faces sur lesquelles la force agit
+Tap the flat face that lies on the plate | Ťuknite na rovnú plochu, ktorá bude ležať na podložke | Klepněte na rovnou plochu, která bude ležet na podložce | Auf die ebene Fläche tippen, die auf der Platte liegt | Touchez la face plane qui repose sur le plateau
+Only a flat face can lie on the plate | Na podložke môže ležať len rovná plocha | Na podložce může ležet jen rovná plocha | Nur eine ebene Fläche kann auf der Platte liegen | Seule une face plane peut reposer sur le plateau
+3D PRINT | 3D TLAČ | 3D TISK | 3D-DRUCK | IMPRESSION 3D
+Finish 3D Print | Dokončiť 3D tlač | Dokončit 3D tisk | 3D-Druck beenden | Terminer l'impression 3D
+Tap faces | Ťuknite na plochy | Klepněte na plochy | Flächen antippen | Touchez des faces
+Back to the usual face | Späť na bežnú plochu | Zpět na běžnou plochu | Zurück zur üblichen Fläche | Revenir à la face habituelle
+Setup | Nastavenie | Nastavení | Einstellung | Réglage
+Orientation | Orientácia | Orientace | Ausrichtung | Orientation
+Orientations | Orientácie | Orientace | Ausrichtungen | Orientations
+PRINT | TLAČ | TISK | DRUCK | IMPRESSION
+Layer | Vrstva | Vrstva | Schicht | Couche
+Walls | Steny | Stěny | Wände | Parois
+Infill | Výplň | Výplň | Füllung | Remplissage
+Infill density | Hustota výplne | Hustota výplně | Fülldichte | Densité du remplissage
+Infill density: {0} % | Hustota výplne: {0} % | Hustota výplně: {0} % | Fülldichte: {0} % | Densité du remplissage : {0} %
+Force on | Sila na | Síla na | Kraft auf | Force sur
+Top of the part | Vrch dielu | Vršek dílu | Oberseite des Teils | Dessus de la pièce
+Held at | Upevnené | Upevněno | Gehalten an | Fixée à
+Bottom of the part | Spodok dielu | Spodek dílu | Unterseite des Teils | Dessous de la pièce
+The force comes from the side of the part as it is modelled, however it lies on the plate. | Smer sily platí pre diel tak, ako je navrhnutý, bez ohľadu na to, ako leží na podložke. | Směr síly platí pro díl tak, jak je navržený, bez ohledu na to, jak leží na podložce. | Die Richtung der Kraft gilt für das Teil, wie es konstruiert ist, egal wie es auf der Platte liegt. | La direction de la force vaut pour la pièce telle qu'elle est modélisée, quelle que soit sa pose sur le plateau.
+Force in {0} | Sila v {0} | Síla v {0} | Kraft in {0} | Force en {0}
+Holds about | Vydrží asi | Vydrží asi | Hält etwa | Tient environ
+Safety | Bezpečnosť | Bezpečnost | Sicherheit | Sécurité
+Bends | Prehne sa o | Prohne se o | Biegt sich | Fléchit de
+It breaks under this force. | Pod touto silou praskne. | Pod touto silou praskne. | Es bricht unter dieser Kraft. | Elle casse sous cette force.
+Breaks first | Praskne ako prvé | Praskne jako první | Bricht zuerst | Casse en premier
+{0} % of the strength | {0} % pevnosti | {0} % pevnosti | {0} % der Festigkeit | {0} % de la résistance
+Drawn larger than it is | Kreslené väčšie než v skutočnosti | Kreslené větší než ve skutečnosti | Größer gezeichnet, als es ist | Dessiné plus grand que nature
+An estimate. Real prints differ. | Odhad. Skutočný výtlačok sa líši. | Odhad. Skutečný výtisk se liší. | Eine Schätzung. Echte Drucke weichen ab. | Estimation. Les vraies pièces diffèrent.
+Strength | Pevnosť | Pevnost | Festigkeit | Résistance
+Rating | Hodnotenie | Hodnocení | Bewertung | Note
+best | najlepšia | nejlepší | beste | la meilleure
 # commands
 Empty | Prázdne | Prázdné | Leer | Vide
 Create Sketch | Vytvoriť skicu | Vytvořit skicu | Skizze erstellen | Créer une esquisse
@@ -756,7 +821,6 @@ Mass | Hmotnosť | Hmotnost | Masse | Masse
 Units | Jednotky | Jednotky | Einheiten | Unités
 Paper size | Formát papiera | Formát papíru | Papierformat | Format du papier
 # 3D print
-Close 3D print | Zavrieť 3D tlač | Zavřít 3D tisk | 3D-Druck schließen | Fermer l'impression 3D
 Model name | Názov modelu | Název modelu | Name des Modells | Nom du modèle
 Format | Formát | Formát | Format | Format
 Quality | Kvalita | Kvalita | Qualität | Qualité
@@ -1150,6 +1214,11 @@ The names that you give to bodies, folders and components are not translated any
 Calibration has the button Save, for a scale that is right from the start. | Kalibrácia má tlačidlo Uložiť pre stupnicu, ktorá sedí hneď od začiatku. | Kalibrace má tlačítko Uložit pro stupnici, která sedí hned od začátku. | Die Kalibrierung hat die Taste Speichern für eine Skala, die von Anfang an passt. | Le calibrage a le bouton Enregistrer, pour une échelle juste dès le départ.
 After every update this window shows what is new. | Po každej aktualizácii toto okno ukáže, čo je nové. | Po každé aktualizaci toto okno ukáže, co je nového. | Nach jeder Aktualisierung zeigt dieses Fenster, was neu ist. | Après chaque mise à jour, cette fenêtre montre les nouveautés.
 # core: what the C++ core says, and the names that it gives. {0} stands for a value, and the first line that fits is taken.
+This part cannot be simulated. | Tento diel sa nedá simulovať. | Tento díl nelze simulovat. | Dieses Teil lässt sich nicht simulieren. | Cette pièce ne peut pas être simulée.
+Enter a force above zero. | Zadajte silu väčšiu ako nula. | Zadejte sílu větší než nula. | Eine Kraft über null eingeben. | Entrez une force supérieure à zéro.
+Choose a face that is held. | Vyberte plochu, ktorá je upevnená. | Vyberte plochu, která je upevněná. | Eine Fläche wählen, die gehalten wird. | Choisissez une face fixée.
+The force does not reach the held faces. | Sila sa neprenesie na upevnené plochy. | Síla se nepřenese na upevněné plochy. | Die Kraft erreicht die gehaltenen Flächen nicht. | La force n'atteint pas les faces fixées.
+The force pushes only on what is held. | Sila pôsobí len na to, čo je upevnené. | Síla působí jen na to, co je upevněné. | Die Kraft wirkt nur auf das, was gehalten wird. | La force n'agit que sur ce qui est fixé.
 Body{0} | Teleso{0} | Těleso{0} | Körper{0} | Corps{0}
 Body | Teleso | Těleso | Körper | Corps
 Folder | Priečinok | Složka | Ordner | Dossier

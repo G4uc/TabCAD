@@ -147,6 +147,15 @@ private class Icon {
             "insert" -> { shape(4f, 13f, 20f, 13f, 20f, 21f, 4f, 21f, filled = true); accent.points(floatArrayOf(12f, 2.5f, 12f, 10.5f), false); accent.points(floatArrayOf(8.5f, 7f, 12f, 10.5f, 15.5f, 7f), false) }
             "align" -> { shape(3f, 13f, 21f, 13f, 21f, 21f, 3f, 21f, filled = true); shape(8f, 4f, 16f, 4f, 16f, 11f, 8f, 11f); accent.points(floatArrayOf(12f, 2f, 12f, 22f), false) }
             "newcomponent" -> { shape(3f, 9f, 10f, 5f, 17f, 9f, 17f, 17f, 10f, 21f, 3f, 17f, filled = true); line(3f, 9f, 10f, 13f, 17f, 9f); line(10f, 13f, 10f, 21f); accent.points(floatArrayOf(19f, 2.5f, 19f, 8.5f), false); accent.points(floatArrayOf(16f, 5.5f, 22f, 5.5f), false) }
+            "force" -> { shape(4f, 16f, 20f, 16f, 20f, 21f, 4f, 21f, filled = true); accent.points(floatArrayOf(12f, 2.5f, 12f, 14f), false); accent.points(floatArrayOf(8f, 10f, 12f, 14f, 16f, 10f), false) }
+            "simulate" -> { shape(3f, 5f, 21f, 5f, 21f, 19f, 3f, 19f, filled = true); solid.points(floatArrayOf(9.5f, 8f, 16f, 12f, 9.5f, 16f), true) }
+            "stress" -> { shape(3f, 9f, 21f, 9f, 21f, 17f, 3f, 17f, filled = true); solid.points(floatArrayOf(3f, 9f, 9f, 9f, 6f, 17f, 3f, 17f), true); line(12f, 9f, 9f, 17f); line(17f, 9f, 14f, 17f) }
+            "weak" -> { shape(3f, 8f, 21f, 8f, 21f, 18f, 3f, 18f, filled = true); accent.points(floatArrayOf(13f, 4f, 10.5f, 10f, 13.5f, 13f, 11f, 21f), false) }
+            "bend" -> { line(4f, 4f, 4f, 20f); ink.moveTo(4f, 9f); ink.cubicTo(10f, 9f, 16f, 11f, 20f, 18f); accent.points(floatArrayOf(4f, 6f, 20f, 6f), false); accent.points(floatArrayOf(20f, 8f, 20f, 14f), false) }
+            "best" -> shape(12f, 2.5f, 14.8f, 8.8f, 21.5f, 9.5f, 16.5f, 14f, 18f, 21f, 12f, 17.3f, 6f, 21f, 7.5f, 14f, 2.5f, 9.5f, 9.2f, 8.8f, filled = true)
+            "lay" -> { shape(7f, 4f, 19f, 7f, 16f, 17f, 4f, 14f, filled = true); accent.points(floatArrayOf(3f, 21f, 21f, 21f), false) }
+            "supports" -> { shape(3f, 4f, 21f, 4f, 21f, 9f, 3f, 9f, filled = true); for (x in listOf(5f, 9.5f, 14f, 18.5f)) accent.points(floatArrayOf(x, 10f, x, 21f), false); line(3f, 21f, 21f, 21f) }
+            "layers" -> { shape(5f, 4f, 19f, 4f, 19f, 7f, 5f, 7f, filled = true); shape(4f, 9f, 20f, 9f, 20f, 12f, 4f, 12f); shape(3f, 14f, 21f, 14f, 21f, 17f, 3f, 17f, filled = true); accent.points(floatArrayOf(2f, 21f, 22f, 21f), false) }
             "ground" -> { shape(7f, 3f, 17f, 3f, 17f, 11f, 7f, 11f, filled = true); line(12f, 11f, 12f, 15f); accent.points(floatArrayOf(4f, 15.5f, 20f, 15.5f), false); line(6f, 21f, 9f, 16f); line(11f, 21f, 14f, 16f); line(16f, 21f, 19f, 16f) }
             "rigidgroup" -> { shape(3f, 4f, 10f, 4f, 10f, 11f, 3f, 11f, filled = true); shape(14f, 13f, 21f, 13f, 21f, 20f, 14f, 20f, filled = true); accent.points(floatArrayOf(10f, 11f, 14f, 13f), false); line(17.5f, 4f, 17.5f, 10f); line(6.5f, 14f, 6.5f, 20f, 11f, 20f); line(13f, 4f, 17.5f, 4f) }
             "joint" -> { shape(3f, 13f, 13f, 13f, 13f, 21f, 3f, 21f, filled = true); line(13f, 17f, 17f, 13f, 21f, 4f, 15f, 4f, 11f, 13f); circle(12f, 12.5f, 2.6f, solid) }

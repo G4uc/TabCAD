@@ -3,8 +3,8 @@ package io.github.g4uc.tabcad.kt
 import io.github.g4uc.tabcad.kt.Picture.Tool as PictureTool
 import io.github.g4uc.tabcad.kt.ui.Actions
 
-/** Where a command makes sense. [Bar] is only for the bar of the view, the last three are modes with tools of their own; no marking menu holds these. */
-enum class Where { Model, Sketch, Both, Bar, Studio, Paper, Image }
+/** Where a command makes sense. [Bar] is only for the bar of the view, the last four are modes with tools of their own; no marking menu holds these. */
+enum class Where { Model, Sketch, Both, Bar, Studio, Printing, Paper, Image }
 
 /**
  * Everything the marking menus and the toolbars can hold. The names are stored in the settings, so they must not
@@ -126,6 +126,9 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     BackdropStudio("Studio", "paper", Where.Studio, nr = 0), BackdropWhite("White", "paper", Where.Studio, nr = 1), BackdropDark("Dark", "paper", Where.Studio, nr = 2),
     BackdropSky("Sky", "paper", Where.Studio, nr = 3), BackdropWarm("Warm", "paper", Where.Studio, nr = 4), BackdropNone("None", "paper", Where.Studio, nr = 5),
     SavePicture("Save", "picture", Where.Studio), SharePicture("Share", "share", Where.Studio),
+    PrintForce("Force", "force", Where.Printing), PrintHold("Hold", "ground", Where.Printing),
+    PrintSimulate("Simulate", "simulate", Where.Printing), PrintStress("Stress", "stress", Where.Printing), PrintWeak("Weak spots", "weak", Where.Printing), PrintBend("Bend", "bend", Where.Printing),
+    PrintBest("Best", "best", Where.Printing), PrintLay("Lay on face", "lay", Where.Printing), PrintSupports("Supports", "supports", Where.Printing), PrintLayers("Layers", "layers", Where.Printing),
     PaperSelect("Select", "select", Where.Paper), PaperDimension("Dimension", "dimension", Where.Paper), PaperOverall("Overall", "block", Where.Paper), PaperDelete("Delete", "delete", Where.Paper),
     ViewFront("Front", "cube", Where.Paper, nr = 0), ViewTop("Top", "cube", Where.Paper, nr = 1), ViewLeft("Left", "cube", Where.Paper, nr = 2), ViewRight("Right", "cube", Where.Paper, nr = 3),
     ViewBottom("Bottom", "cube", Where.Paper, nr = 4), ViewBack("Back", "cube", Where.Paper, nr = 5), ViewIso("Iso", "cube", Where.Paper, nr = 6), ArrangeViews("Arrange", "fit", Where.Paper),
@@ -154,6 +157,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
         val part = work.current ?: return this == NewFile || this == Open
         when (place) {
             Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture || this == SharePicture) !s.making else backdrop >= 0 || !s.part.busy }
+            Where.Printing -> { val p = work.print ?: return false; return when (this) { PrintSimulate, PrintStress, PrintWeak, PrintBend -> p.problem == null && (p.now?.holds ?: 0.0) > 0; PrintBest -> p.best != null; else -> true } }
             Where.Paper -> {
                 val sheet = work.sheet ?: return false
                 val paper = sheet.paper ?: return false
@@ -172,7 +176,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
         }
         val sketch = work.scene.sketch
         if (sketch != null && (this == Extrude || this == Cut && part.hasBody || this == Revolve || this == Sweep || this == Loft)) return !part.busy && sketch.pickedAreas > 0 // it finishes the sketch
-        if (!fits(sketch != null) || (work.sheet != null || work.picture != null) && this !in ON_PAPER || work.studio != null && this !in IN_STUDIO) return false
+        if (!fits(sketch != null) || (work.sheet != null || work.picture != null) && this !in ON_PAPER || work.studio != null && this !in IN_STUDIO || work.print != null && this !in IN_PRINT) return false
         return when (this) {
             None -> false
             Box -> part.canEdit && !part.hasBody
@@ -207,6 +211,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     fun lit(work: Workspace): Boolean {
         when (place) {
             Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture) s.making else if (backdrop >= 0) s.backdrop == nr else material != null && s.paint()?.material == material }
+            Where.Printing -> { val p = work.print ?: return false; return when (this) { PrintForce -> p.pick == PrintPick.Loaded; PrintHold -> p.pick == PrintPick.Held; PrintLay -> p.pick == PrintPick.Lay; PrintStress -> p.show == PrintShow.Stress; PrintWeak -> p.show == PrintShow.Weak; PrintBend -> p.show == PrintShow.Bend; PrintSupports -> p.supports; PrintLayers -> p.layers; PrintBest -> p.best != null && p.chosen == p.best?.key; else -> p.show != PrintShow.Plain } }
             Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
             Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
             Where.Bar -> return this == Focus && work.focused || this == Lock && work.locked
@@ -257,7 +262,16 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Section -> work.toggleSection()
             Render -> work.openRender()
             Drawing -> work.openDrawing()
-            Print, Export -> work.openExport()
+            Print -> work.go(Mode.Print)
+            PrintForce, PrintHold, PrintLay -> { val pick = if (this == PrintForce) PrintPick.Loaded else if (this == PrintHold) PrintPick.Held else PrintPick.Lay; work.printPick(if (work.print?.pick == pick) null else pick) }
+            PrintSimulate -> work.printLook(if (work.print?.show == PrintShow.Plain) PrintShow.Stress else PrintShow.Plain)
+            PrintStress -> work.printLook(PrintShow.Stress)
+            PrintWeak -> work.printLook(PrintShow.Weak)
+            PrintBend -> work.printLook(PrintShow.Bend)
+            PrintBest -> work.print?.best?.let { work.printChoose(it.key) }
+            PrintSupports -> work.printSupports()
+            PrintLayers -> work.printLayers()
+            Export -> work.openExport()
             Picture -> work.openPicture()
             Undo -> work.undo()
             Redo -> work.redo()
@@ -297,6 +311,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
         const val CONSTRAIN = 12
         private val ON_PAPER = setOf(Undo, Redo, Save, NewFile, Open) // while a drawing or a picture is shown
         private val IN_STUDIO = ON_PAPER + setOf(Fit, Top, Front, Right, Clear, Section, RealSize) // in the Render mode
+        private val IN_PRINT = setOf(Save, NewFile, Open, Fit, Top, Front, Right, RealSize, Wireframe, Grid, Export) // in 3D Print the part must stay as it is
         val MATERIALS = entries.filter { it.name.startsWith("Material") }
         val BACKDROPS = entries.filter { it.name.startsWith("Backdrop") }
         val VIEWS = listOf(ViewFront, ViewTop, ViewLeft, ViewRight, ViewBottom, ViewBack, ViewIso)

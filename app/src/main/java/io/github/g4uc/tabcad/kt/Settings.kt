@@ -93,6 +93,8 @@ class Settings(context: Context) {
     var titleBlock by saved(store.getString("titleBlock", null).orEmpty()) { putString("titleBlock", it) }
 
     /** Colours of the Render mode that the user mixed, the newest first */
+    /** The last choices in 3D Print */
+    var print by saved(PrintSetup.read(store.getString("print", null))) { putString("print", it.toString()) }
     var colors by saved(store.getString("colors", null).orEmpty().split(',').mapNotNull { it.toIntOrNull(16) }.take(OWN_COLORS)) { list -> putString("colors", list.joinToString(",") { "%06x".format(it) }) }
 
     /** Pixels in a millimetre that the user measured, for every screen of the device */

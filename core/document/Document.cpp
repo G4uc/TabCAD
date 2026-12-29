@@ -1,4 +1,5 @@
 #include "Document.h"
+#include "core/print/Study.h"
 #include "core/sketch/Svg.h"
 #include "core/sketch/Bent.h"
 #include "core/kernel/TestPart.h"
@@ -1358,9 +1359,14 @@ std::vector<std::string> Document::labels() const {
 std::shared_ptr<const Mesh> Document::printed(Quality quality) {
     return meshOnly() ? m_scene->content().mesh : seen(body()).empty() ? nullptr : meshFor(seen(body()).shape, quality);
 }
-std::string Document::exportMesh(MeshFormat format, Quality quality) {
-    const auto m = printed(quality);
+std::string Document::exportMesh(MeshFormat format, Quality quality, bool laid) {
+    auto m = printed(quality);
     if (!m) return {};
+    if (laid && m_lay.size() == 9) {
+        std::array<double, 9> turn;
+        std::copy(m_lay.begin(), m_lay.end(), turn.begin());
+        m = layMesh(*m, turn);
+    }
     if (format != MeshFormat::Page || meshOnly()) return meshBytes(*m, format);
     Mesh colored = *m;
     colored.bodies = painted(*m, shownBodies());

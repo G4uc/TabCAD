@@ -124,6 +124,8 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     var sheet: Sheet? = null
     /** The same for its Render mode */
     var studio: Studio? = null
+    /** And for 3D Print */
+    var print: PrintStudio? = null
     /** The picture that was opened last, also when its tab is closed */
     var picture: Picture? = null
     var parameters by mutableStateOf(emptyList<ParameterInfo>())
@@ -191,7 +193,7 @@ private const val SELECTING_MS = 1500L // after the last tap, when nobody tells 
 private val FROM_SKETCHES = setOf(Kind.Sketch, Kind.Extrude, Kind.Revolve, Kind.Sweep, Kind.Loft)
 
 /** What the large button at the left chooses between */
-enum class Mode { Design, Assemble, Picture, Drawing, Render }
+enum class Mode { Design, Assemble, Picture, Drawing, Render, Print }
 
 class Workspace(private val context: Context, private val settings: Settings) {
     val scene = Scene3D()
@@ -209,6 +211,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
     var sheet by mutableStateOf<Sheet?>(null)
         private set
     /** The Render mode is on. */
+    var print by mutableStateOf<PrintStudio?>(null); private set
+    /** A mode that only looks at the part */
+    val looking get() = studio != null || print != null
     var studio by mutableStateOf<Studio?>(null)
         private set
     /** The Picture tab, in place of the 3D view */
@@ -231,10 +236,10 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** The toolbar is the one for putting parts together. */
     var assembling by mutableStateOf(false)
     /** What the large button at the left says; a sketch belongs to Design or Assemble. */
-    val mode get() = if (sheet != null) Mode.Drawing else if (picture != null) Mode.Picture else if (studio != null) Mode.Render else if (assembling) Mode.Assemble else Mode.Design
+    val mode get() = if (sheet != null) Mode.Drawing else if (picture != null) Mode.Picture else if (studio != null) Mode.Render else if (print != null) Mode.Print else if (assembling) Mode.Assemble else Mode.Design
     fun allows(mode: Mode): Boolean {
         val part = current ?: return false
-        return when (mode) { Mode.Design, Mode.Assemble -> true; Mode.Picture -> part.canEdit; Mode.Drawing -> part.canEdit && part.hasBody; Mode.Render -> !part.busy && part.hasBody }
+        return when (mode) { Mode.Design, Mode.Assemble -> true; Mode.Picture -> part.canEdit; Mode.Drawing -> part.canEdit && part.hasBody; Mode.Render, Mode.Print -> !part.busy && part.hasBody }
     }
     /** From any mode straight to another one. An open sketch is finished first, and stays open when that is not possible. */
     fun go(to: Mode) {
@@ -245,17 +250,28 @@ class Workspace(private val context: Context, private val settings: Settings) {
             closeDrawing()
             closePicture()
             closeRender()
+            closePrint()
             trace("mode $to")
             when (to) {
                 Mode.Design, Mode.Assemble -> assembling = to == Mode.Assemble
                 Mode.Picture -> openPicture()
                 Mode.Drawing -> openDrawing()
                 Mode.Render -> openRender()
+                Mode.Print -> openPrint()
             }
         }
     }
     /** The window for the files of the model opens over every mode; a sketch is finished first, because the files hold only bodies that are ready. */
-    fun openExport() { scope.launch { if (leaveSketch()) exportOpen = true } }
+    fun openExport() {
+        scope.launch {
+            val part = current
+            if (!leaveSketch() || part == null) return@launch
+            val p = print
+            val turn = p?.let { onPrint(it) { h -> Native.printTurn(h, it.chosen) } } ?: DoubleArray(0) // it lies in the file as it does there
+            onKernel(part, Unit) { Native.layForPrint(it, turn) }
+            if (part === current) exportOpen = true
+        }
+    }
     var bench by mutableStateOf<Bench?>(null); private set
     private var benchJob: Job? = null
     private var benchWanted = false
@@ -363,6 +379,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         current?.sheet = sheet
         sheet = part.sheet
         studio = part.studio
+        print = part.print
         picture = part.picture?.takeIf { it.open }
         resetPicking()
         scene.covered = sheet != null || picture != null
@@ -374,8 +391,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (part !in parts) return@launch
             if (current !== part) { rest(part); return@launch } // another tab was tapped meanwhile
             error?.let(part::tell)
-            scene.show(Native.scene(part.handle))
-            scene.setSection(part.section)
+            val p = part.print
+            scene.show(p?.let { onPrint(it, Native::printScene) } ?: Native.scene(part.handle))
+            scene.setSection(if (p == null) part.section else null)
             scene.setStudio(part.studio)
             refresh(part, now)
             val old = shown
@@ -403,6 +421,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (sheet?.part === part) closeDrawing()
         if (picture?.part === part) closePicture()
         if (studio?.part === part) closeRender()
+        part.print?.let(::freePrint)
+        if (print?.part === part) print = null
         parts.removeAt(index)
         scope.launch(kernel) { part.closed = true; Native.free(part.handle); File(sessionDir, part.id).delete() }
         if (shown === part) shown = null
@@ -416,7 +436,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
 
     /** Changes the part. [done] is the message, or null for the name of the current step. */
     private fun change(part: Part, done: String?, action: (Long) -> String?) {
-        if (!part.canEdit || sketch != null) return
+        if (!part.canEdit || sketch != null || print != null) return // 3D Print calculates with the part as it was
         part.busy = true
         launch {
             val result = onKernel(part, null) { action(it) to Snapshot(it) }
@@ -475,7 +495,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Selects the faces that a step of the tree has made. */
     fun lightUp(step: Int) {
         val part = current ?: return
-        if (form != null || sketch != null || sheet != null || picture != null || studio != null || bench != null || measuring || sectioning || part.isMesh) return
+        if (form != null || sketch != null || sheet != null || picture != null || looking || bench != null || measuring || sectioning || part.isMesh) return
         val id = part.steps.getOrNull(step)?.id ?: return
         launch {
             val ids = onKernel(part, null) { Native.idsOf(it, "s$id").toList() } ?: return@launch
@@ -504,7 +524,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun browse(item: BrowserItem) {
         val part = current ?: return
         if (sectioning && sketch == null && item.kind == "plane") { cutAlong(item); return }
-        if (sketch != null || sheet != null || picture != null || measuring || sectioning || part.isMesh || item.kind == "canvas" || studio != null && item.step >= 0) return
+        if (sketch != null || sheet != null || picture != null || measuring || sectioning || part.isMesh || item.kind == "canvas" || looking && item.step >= 0) return
         val at = part.browser.indexOf(item)
         val inside = part.browser.drop(at + 1).takeWhile { it.depth > item.depth }
         val entries = (if (item.kind == "body" || item.step >= 0) listOf(item) else inside.filter { it.kind == "body" }).filter { it.visible }.map { it.id }
@@ -559,7 +579,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         focusWanted = false
         closeMeasure()
         val part = current ?: return
-        if (!part.canEdit || !part.hasBody || sketch != null || sheet != null || studio != null) return
+        if (!part.canEdit || !part.hasBody || sketch != null || sheet != null || looking) return
         val closing = closeForm()
         sheet = Sheet(part)
         scene.covered = true
@@ -598,7 +618,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun openPicture() {
         focusWanted = false
         val part = current ?: return
-        if (!part.canEdit || sketch != null || sheet != null || studio != null || picture != null) return
+        if (!part.canEdit || sketch != null || sheet != null || looking || picture != null) return
         closeMeasure()
         closeSection()
         closeForm()
@@ -673,7 +693,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
 
     fun openRender() {
         val part = current ?: return
-        if (part.busy || !part.hasBody || sketch != null || sheet != null || studio != null) return
+        if (part.busy || !part.hasBody || sketch != null || sheet != null || looking) return
         closeMeasure()
         val closing = closeForm()
         val s = Studio(part)
@@ -696,6 +716,128 @@ class Workspace(private val context: Context, private val settings: Settings) {
         scene.select(emptyList())
         scene.setStudio(null)
     }
+
+    // ---- 3D Print ---------------------------------------------------------------------
+
+    private var printJob: Job? = null
+    private var printWanted = false
+    private suspend fun <T> onPrint(p: PrintStudio, block: (Long) -> T): T? = withContext(kernel) { if (p.closed) null else block(p.handle) }
+    private fun freePrint(p: PrintStudio) { p.part.print = null; scope.launch(kernel) { p.closed = true; Native.printFree(p.handle) } }
+
+    fun openPrint() {
+        val part = current ?: return
+        if (part.busy || !part.hasBody || sketch != null || sheet != null || looking) return
+        closeMeasure()
+        closeSection()
+        val closing = closeForm()
+        launch {
+            closing?.join()
+            val handle = onKernel(part, 0L) { Native.printOpen(it) }
+            if (handle == 0L) return@launch
+            val p = PrintStudio(part, handle, settings.print)
+            if (part !== current || part !in parts || sketch != null || sheet != null || looking) { freePrint(p); return@launch }
+            print = p
+            part.print = p
+            scene.select(emptyList())
+            resetPicking()
+            onPrint(p) { read(p, Native.printWays(it)); drawPrint(p) }
+            if (print !== p) return@launch
+            scene.setSection(null)
+            scene.show(Native.printScene(handle))
+            trace("print open")
+            printChanged()
+        }
+    }
+    fun closePrint() {
+        val p = print ?: return
+        print = null
+        printJob?.cancel()
+        freePrint(p)
+        scene.select(emptyList())
+        resetPicking()
+        if (shown === p.part) { scene.show(Native.scene(p.part.handle)); scene.setSection(p.part.section) }
+        trace("print closed")
+    }
+    private fun read(p: PrintStudio, v: DoubleArray) {
+        p.bend = v[0]
+        p.grams = v[1]
+        p.ways = v.drop(2).chunked(7).map { PrintWay(it[0].toInt(), it[1].toInt(), it[2], it[3], it[4], it[5], it[6]) }
+    }
+    /** On the kernel thread. While faces are chosen, the part shows which ones they are. */
+    private fun drawPrint(p: PrintStudio): Boolean =
+        Native.printShow(p.handle, p.chosen, if (p.pick != null || p.problem != null) 0 else p.show.ordinal, p.supports, p.layers, p.setup.values(), p.held.toIntArray(), p.loaded.toIntArray())
+    /** Calculates again, at once and with the newest values; what changes meanwhile comes right after it. */
+    private fun printChanged() {
+        val p = print ?: return
+        printWanted = true
+        if (printJob?.isActive == true) return
+        printJob = launch {
+            p.working = true
+            while (printWanted && print === p) {
+                printWanted = false
+                val from = System.nanoTime()
+                val (values, held, loaded) = Triple(p.setup.values(), p.held.toIntArray(), p.loaded.toIntArray())
+                val (error, ways) = onPrint(p) { Native.printSolve(it, values, held, loaded) to Native.printWays(it) } ?: break
+                if (print !== p) break
+                p.problem = error?.let(::core)
+                read(p, ways)
+                trace("print solved in ${(System.nanoTime() - from) / 1_000_000} ms holds ${p.now?.holds?.toInt()} N${error?.let { ": $it" } ?: ""}")
+                showPrintNow(p)
+            }
+            p.working = false
+        }
+    }
+    private suspend fun showPrintNow(p: PrintStudio) {
+        val moved = onPrint(p) { drawPrint(p) } ?: return
+        if (print !== p || shown !== p.part) return
+        if (moved) { scene.contentChanged(); scene.fit() } else scene.previewChanged(emptyList())
+    }
+    private fun showPrint() { val p = print ?: return; launch { showPrintNow(p) } }
+    fun printSetup(setup: PrintSetup) {
+        val p = print ?: return
+        if (setup == p.setup) return
+        p.setup = setup
+        settings.print = setup
+        printChanged()
+    }
+    fun printLook(show: PrintShow) { val p = print ?: return; p.pick = null; resetPicking(); p.show = show; trace("print shows $show"); showPrint() }
+    fun printSupports() { val p = print ?: return; p.supports = !p.supports; showPrint() }
+    fun printLayers() { val p = print ?: return; p.layers = !p.layers; if (p.layers && p.show == PrintShow.Bend) p.show = PrintShow.Plain; showPrint() }
+    fun printChoose(key: Int) {
+        val p = print ?: return
+        p.pick = null
+        resetPicking()
+        p.chosen = key
+        trace("print way $key ${p.now?.name}")
+        showPrint()
+    }
+    /** From now on a tap on a face says where the part is held, where the force is, or what it lies on; null ends that. */
+    fun printPick(pick: PrintPick?) {
+        val p = print ?: return
+        p.pick = pick
+        resetPicking()
+        scene.select(when (pick) { PrintPick.Held -> p.held; PrintPick.Loaded -> p.loaded; else -> emptyList() })
+        p.part.say(when (pick) { PrintPick.Held -> tr("Tap the faces that are held"); PrintPick.Loaded -> tr("Tap the faces that the force pushes on"); PrintPick.Lay -> tr("Tap the flat face that lies on the plate"); null -> "" })
+        showPrint()
+    }
+    fun printFaces(pick: PrintPick, faces: List<Int>) {
+        val p = print ?: return
+        if (pick == PrintPick.Held) p.held = faces else p.loaded = faces
+        if (p.pick == pick && faces.isEmpty()) scene.select(emptyList())
+        printChanged()
+    }
+    private fun printPicked(p: PrintStudio, ids: List<Int>) {
+        val pick = p.pick ?: return
+        val faces = ids.filter { kindOf(it) == Native.FACES }
+        if (pick != PrintPick.Lay) { if (faces != if (pick == PrintPick.Held) p.held else p.loaded) printFaces(pick, faces); return }
+        val face = faces.lastOrNull() ?: return
+        launch {
+            val key = onPrint(p) { h -> Native.printLay(h, face).also { if (it >= 0) read(p, Native.printWays(h)) } } ?: return@launch
+            if (print !== p) return@launch
+            if (key < 0) { p.part.say(tr("Only a flat face can lie on the plate")); scene.select(emptyList()) } else printChoose(key)
+        }
+    }
+
     fun showStudio() { if (studio?.part === shown) scene.setStudio(studio) }
     private fun chooseBodies(s: Studio, ids: List<Int>) {
         if (ids.isEmpty()) { s.bodies = emptySet(); return }
@@ -790,7 +932,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
 
     fun openMeasure() {
         val part = current ?: return
-        if (measuring || sketch != null || sheet != null || studio != null || part.busy) return
+        if (measuring || sketch != null || sheet != null || looking || part.busy) return
         val picked = scene.selected
         val closing = closeForm()
         launch {
@@ -1051,7 +1193,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun editStep(step: Int, offered: Boolean = false) {
         val part = current ?: return
         val kind = Kind.of(part.steps.getOrNull(step)?.kind ?: return) ?: return
-        if (!part.canEdit || sketch != null || studio != null) return
+        if (!part.canEdit || sketch != null || looking) return
         closeForm()
         part.busy = true
         launch {
@@ -1119,6 +1261,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (measuring) { measure(ids); return }
         if (sectioning) { ids.lastOrNull()?.let(::cutAlongFace); return }
         studio?.let { chooseBodies(it, ids); return }
+        print?.let { printPicked(it, ids); return }
         val f = form ?: return
         val role = f.active ?: return
         ids.firstNotNullOfOrNull(Native::originOf)?.let { trace("origin plane $it"); pickFixed(role, it); return }
@@ -1174,7 +1317,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (shown === part) { if (after != null) scene.contentChanged() else scene.previewChanged(emptyList()) }
         }
     }
-    private fun resetPicking() = scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING, boxes = studio == null)
+    private fun resetPicking() = print.let { if (it != null) scene.pickable(if (it.pick != null) Native.FACES else 0, adding = it.pick == PrintPick.Held || it.pick == PrintPick.Loaded, boxes = false) else scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING, boxes = studio == null) }
     private fun stopPreview() { wanted = false; onlySelection = false; previewJob?.cancel(); limitJob?.cancel(); waitJob?.cancel() }
 
     /**
@@ -1315,7 +1458,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun editSketch(step: Int) = openSketch(step) { doc, error -> Native.editSketch(doc, step, error) }
     private fun openSketch(step: Int, begin: (Long, Array<String?>) -> Long) {
         val part = current ?: return
-        if (!part.canEdit || sketch != null || studio != null) return
+        if (!part.canEdit || sketch != null || looking) return
         if (step >= 0) closeForm()
         closeMeasure()
         part.busy = true
@@ -1453,7 +1596,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val file = withTemp { temp -> withContext(Dispatchers.IO) { runCatching { copy(uri, temp); if (temp.length() > 20 shl 20) throw IOException("This SVG is too large."); temp.readBytes() } } }
         val part = current ?: return@launch
         val s = sketch
-        if (s == null && !part.canEdit || studio != null) return@launch
+        if (s == null && !part.canEdit || looking) return@launch
         val f = form
         // It lies where the open sketch does, which is finished first, or where a plane is selected
         val picked = if (s != null) s.on?.picks?.get("plane").orEmpty() else if (f != null && f.step >= 0) emptyList() else scene.selected.filter { kindOf(it) == Native.PLANES || kindOf(it) == Native.FACES }.take(1).map(Int::toString)
@@ -1509,7 +1652,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Puts the bodies of another file into the part in view; with a [step] in place of those that it inserted. */
     fun insert(uri: Uri, step: Int = -1) {
         val part = current ?: return
-        if (!part.canEdit || sketch != null || studio != null) return
+        if (!part.canEdit || sketch != null || looking) return
         val closing = closeForm()
         part.busy = true
         launch {
@@ -1525,7 +1668,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             part.busy = false
             part.say("")
             if (error != null) { problem = "$name: ${core(error)}"; return@launch }
-            if (current !== part || !part.canEdit || sketch != null || studio != null) { onKernel(part, Unit) { Native.withdraw(it) }; return@launch }
+            if (current !== part || !part.canEdit || sketch != null || looking) { onKernel(part, Unit) { Native.withdraw(it) }; return@launch }
             if (step >= 0) editStep(step, true) else { closeForm()?.join(); open(Form(Kind.Insert, offered = true).apply { values["x"] = Format.number(beside[0]) }) }
         }
     }

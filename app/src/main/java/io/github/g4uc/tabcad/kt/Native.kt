@@ -114,6 +114,22 @@ object Native {
     external fun partsList(doc: Long): Array<String>
     external fun explode(doc: Long, factor: Double)
     external fun studio(doc: Long): FloatArray
+    /** 3D Print, see core/print/Study.h: a study of the part as it is now, or 0. It belongs to the caller until printFree(). */
+    external fun printOpen(doc: Long): Long
+    external fun printFree(print: Long)
+    /** What it shows, for viewShow() */
+    external fun printScene(print: Long): Long
+    /** [values] as PrintSetup.values() gives them; returns what is wrong. */
+    external fun printSolve(print: Long, values: DoubleArray, held: IntArray, loaded: IntArray): String?
+    /** Adds the orientation with this face on the plate and returns its key, or -1 when the face is not flat. */
+    external fun printLay(print: Long, face: Int): Int
+    /** How far it bends, its grams, and seven numbers for each orientation, the best first: key, side, g of supports, mm² on the plate, height, N, score */
+    external fun printWays(print: Long): DoubleArray
+    external fun printTurn(print: Long, key: Int): DoubleArray
+    /** Fills the scene; true when the part lies in another way than before. */
+    external fun printShow(print: Long, key: Int, show: Int, supports: Boolean, layers: Boolean, values: DoubleArray, held: IntArray, loaded: IntArray): Boolean
+    /** The next files of the part are turned like that; an empty [turn] leaves it as it is. */
+    external fun layForPrint(doc: Long, turn: DoubleArray)
     external fun bodiesOf(doc: Long, ids: IntArray): Array<String>
     external fun pull(doc: Long): DoubleArray?
     /** The same of a step that makes a construction plane */

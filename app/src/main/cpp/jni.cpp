@@ -1,4 +1,5 @@
 // The bridge between Kotlin (Native.kt) and the C++ core.
+#include "core/print/Study.h"
 #include "core/sketch/Freehand.h"
 #include "core/sketch/Trace.h"
 #include "render/View.h"
@@ -174,12 +175,12 @@ FN(jlong, write)(JNIEnv*, jobject, jlong h, jint fd, jint kind, jint quality) {
         std::string data;
         switch (kind) {
         case 0: data = doc(h).save(); break;
-        case 1: data = doc(h).exportMesh(MeshFormat::Stl, q); break;
-        case 3: data = doc(h).exportMesh(MeshFormat::ThreeMf, q); break;
-        case 4: data = doc(h).exportMesh(MeshFormat::Obj, q); break;
+        case 1: data = doc(h).exportMesh(MeshFormat::Stl, q, true); break;
+        case 3: data = doc(h).exportMesh(MeshFormat::ThreeMf, q, true); break;
+        case 4: data = doc(h).exportMesh(MeshFormat::Obj, q, true); break;
         case 5: if (doc(h).hasDrawing()) data = dxf(doc(h).plot(false)); break;
         case 6: data = doc(h).partsCsv(); break;
-        case 7: data = doc(h).exportMesh(MeshFormat::Page, q); break;
+        case 7: data = doc(h).exportMesh(MeshFormat::Page, q, true); break;
         default: data = doc(h).backup();
         }
         if (!data.empty() && writeAll(fd, data)) sum = checksum(data);
@@ -497,6 +498,77 @@ FN(void, cancelSketch)(JNIEnv*, jobject, jlong h) { guarded([&] { doc(h).cancelS
 // ---- the 3D view, UI thread ------------------------------------------------------
 
 FN(jlong, viewCreate)(JNIEnv*, jobject) { return jlong(new View); }
+// ---- 3D Print: a study of the part as it is now, with a scene of its own. It does not know the part any more, so it stays valid without it.
+struct PrintRoom {
+    std::shared_ptr<const Mesh> mesh;
+    PrintStudy study;
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>();
+    int shown = -1; // the orientation in the scene
+    explicit PrintRoom(std::shared_ptr<const Mesh> m) : mesh(m), study(m) {}
+};
+static PrintRoom& room(jlong h) { return *reinterpret_cast<PrintRoom*>(h); }
+static jdoubleArray doubles(JNIEnv* env, const std::vector<double>& v) { jdoubleArray a = env->NewDoubleArray(jsize(v.size())); env->SetDoubleArrayRegion(a, 0, jsize(v.size()), v.data()); return a; }
+// material, infill, walls, layer in mm, density from 0 to 1, force in N and its direction
+static PrintSetup setupOf(JNIEnv* env, jdoubleArray values, jintArray fixed, jintArray loaded) {
+    double v[9] = {};
+    env->GetDoubleArrayRegion(values, 0, 9, v);
+    PrintSetup s;
+    s.material = std::clamp(int(v[0]), 0, int(printMaterials().size()) - 1);
+    s.infill = std::clamp(int(v[1]), 0, int(printInfills().size()) - 1);
+    s.walls = std::clamp(int(v[2]), 1, 50);
+    s.layer = v[3]; s.density = v[4]; s.force = v[5];
+    for (int k = 0; k < 3; ++k) s.way[k] = v[6 + k];
+    s.fixed = idList(env, fixed);
+    s.loaded = idList(env, loaded);
+    return s;
+}
+FN(jlong, printOpen)(JNIEnv*, jobject, jlong h) { // 0 when there is nothing to print
+    PrintRoom* r = nullptr;
+    guarded([&] {
+        const auto mesh = doc(h).scene()->content().mesh;
+        if (mesh && !mesh->triangles.empty()) r = new PrintRoom(mesh);
+        return std::string();
+    });
+    return jlong(r);
+}
+FN(void, printFree)(JNIEnv*, jobject, jlong p) { delete reinterpret_cast<PrintRoom*>(p); }
+FN(jlong, printScene)(JNIEnv*, jobject, jlong p) { return jlong(new std::shared_ptr<Scene>(room(p).scene)); }
+FN(jstring, printSolve)(JNIEnv* env, jobject, jlong p, jdoubleArray values, jintArray fixed, jintArray loaded) {
+    const PrintSetup s = setupOf(env, values, fixed, loaded);
+    return message(env, guarded([&] { return room(p).study.solve(s); }));
+}
+FN(jint, printLay)(JNIEnv*, jobject, jlong p, jint face) {
+    int key = -1;
+    guarded([&] { key = room(p).study.lay(std::uint32_t(face)); return std::string(); });
+    return key;
+}
+// First how far it bends in mm and what it weighs in g; then key, side, grams of supports, mm² on the plate, height, N that it holds, and score of every orientation, the best first
+FN(jdoubleArray, printWays)(JNIEnv* env, jobject, jlong p) {
+    const PrintStudy& s = room(p).study;
+    std::vector<double> v{s.bend(), s.grams()};
+    for (const auto& w : s.ways()) v.insert(v.end(), {double(w.key), double(w.side), s.supportGrams(w), w.contact, w.high, w.holds, w.score});
+    return doubles(env, v);
+}
+FN(jdoubleArray, printTurn)(JNIEnv* env, jobject, jlong p, jint key) { const PrintWay* w = room(p).study.way(key); return doubles(env, w ? std::vector<double>(w->turn.begin(), w->turn.end()) : std::vector<double>()); }
+// The next files of the part: turned like that, or as it is when `turn` is empty
+FN(void, layForPrint)(JNIEnv* env, jobject, jlong h, jdoubleArray turn) { std::vector<double> t(size_t(env->GetArrayLength(turn))); env->GetDoubleArrayRegion(turn, 0, jsize(t.size()), t.data()); doc(h).layForPrint(std::move(t)); }
+// Fills the scene. show: 0 = plain, 1 = stress, 2 = weak places, 3 = how it bends. True when the part lies in another way than before.
+FN(jboolean, printShow)(JNIEnv* env, jobject, jlong p, jint key, jint show, jboolean supports, jboolean layers, jdoubleArray values, jintArray fixed, jintArray loaded) {
+    PrintRoom& r = room(p);
+    const PrintSetup s = setupOf(env, values, fixed, loaded);
+    bool moved = false;
+    guarded([&] {
+        const PrintWay* w = r.study.way(key);
+        if (!w) return std::string();
+        r.study.look(s);
+        const auto picture = r.study.picture(*w, PrintShow(std::clamp(int(show), 0, 3)), supports, layers);
+        if (r.shown != key) { r.scene->setMesh(r.study.lying(*w), true); r.shown = key; moved = true; }
+        r.scene->setPreview(picture);
+        return std::string();
+    });
+    return moved;
+}
+
 FN(jint, viewShow)(JNIEnv*, jobject, jlong h, jlong scene) { // takes over what scene() returned
     std::unique_ptr<std::shared_ptr<Scene>> s(reinterpret_cast<std::shared_ptr<Scene>*>(scene));
     return jint(view(h).show(s ? *s : nullptr));

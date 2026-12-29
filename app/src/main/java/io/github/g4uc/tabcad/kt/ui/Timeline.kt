@@ -57,7 +57,7 @@ fun Timeline(work: Workspace) {
     val part = work.current
     val now = part?.step ?: 0
     val last = (part?.steps?.size ?: 1) - 1
-    val free = part?.canEdit == true && work.sketch == null && work.sheet == null && work.studio == null && work.picture == null
+    val free = part?.canEdit == true && work.sketch == null && work.sheet == null && !work.looking && work.picture == null
     Column(Modifier.fillMaxWidth().height(BOTTOM_HEIGHT.dp).background(c.panel)) {
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         if (treeStyle) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { // the steps are in the tree
@@ -150,7 +150,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
     val c = LocalPalette.current
     val part = work.current ?: return
     val now = part.step
-    val free = part.canEdit && work.sketch == null && work.studio == null
+    val free = part.canEdit && work.sketch == null && !work.looking
     val hidden = if (part.steps.firstOrNull()?.kind == "new") 1 else 0 // an empty file is no step of its own
     val list = rememberLazyListState()
     var opened by remember(part) { mutableStateOf(emptySet<Int>()) } // the steps that show their sketches
@@ -189,7 +189,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
     }
     Box(Modifier.dragged(list, { at -> rowAt(list, now2, at.y)?.takeIf { !it.below && at.x >= 20.dp.toPx() }?.let { steps.getOrNull(it.step) } }, { list.canScrollForward || list.canScrollBackward }, { s, at -> move(s, at) }, { s, at -> drop(s, at) })) {
     LazyColumn(Modifier.heightIn(max = most), list) {
-        items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && work.studio == null) }
+        items(PLANES) { (id, name) -> PlaneRow(work, id, name, part.canEdit && work.sketch == null && !work.looking) }
         itemsIndexed(rows, { _, row -> row.step }) { at, row ->
             val i = row.step
             val step = part.steps[i]

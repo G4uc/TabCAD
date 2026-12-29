@@ -7,7 +7,7 @@ import java.util.Locale
 enum class ToolTab(private val usual: String, val tree: Boolean? = null) {
     Solid("Design", false), Sketch("Sketch", false), Assemble("Assemble", false),
     TreeFeatures("Features", true), TreeSketch("Sketch", true), TreeEvaluate("Evaluate", true), TreeAssembly("Assembly", true),
-    Render("Render"), Drawing("Drawing"), Picture("Picture"),
+    Render("Render"), Printing("3D Print"), Drawing("Drawing"), Picture("Picture"),
     /** The small bar at the edge of the view, in every mode that has a view */
     View("View bar");
 
@@ -20,6 +20,7 @@ enum class ToolTab(private val usual: String, val tree: Boolean? = null) {
             work.sheet != null -> Drawing
             work.picture != null -> Picture
             work.studio != null -> Render
+            work.print != null -> Printing
             work.scene.sketch != null -> if (tree) TreeSketch else Sketch
             tree -> TreeFeatures
             else -> if (work.assembling) Assemble else Solid
@@ -76,6 +77,10 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     Backdrops("BACKGROUND", ToolTab.Render, Command.BACKDROPS),
     RenderInspect("INSPECT", ToolTab.Render, listOf(Command.Section, Command.RealSize)),
     RenderOutput("PICTURE", ToolTab.Render, listOf(Command.SavePicture, Command.SharePicture)),
+    PrintLoad("LOAD", ToolTab.Printing, listOf(Command.PrintHold, Command.PrintForce)),
+    PrintSimulation("SIMULATION", ToolTab.Printing, listOf(Command.PrintSimulate, Command.PrintStress, Command.PrintWeak, Command.PrintBend)),
+    PrintWays("ORIENTATION", ToolTab.Printing, listOf(Command.PrintBest, Command.PrintLay, Command.PrintSupports, Command.PrintLayers)),
+    PrintOutput("OUTPUT", ToolTab.Printing, listOf(Command.Export)),
     Annotate("ANNOTATE", ToolTab.Drawing, listOf(Command.PaperSelect, Command.PaperDimension, Command.PaperOverall, Command.PaperDelete)),
     Views("VIEWS", ToolTab.Drawing, Command.VIEWS + Command.ArrangeViews),
     DrawingOutput("OUTPUT", ToolTab.Drawing, listOf(Command.SavePdf, Command.SaveDxf, Command.SharePdf)),

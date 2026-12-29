@@ -1,0 +1,68 @@
+package io.github.g4uc.tabcad.kt
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** How a part is printed and what pushes on it; kept in the settings as text. The numbers of material and infill are places in the lists of core/print/Study.cpp. */
+data class PrintSetup(val material: Int = 0, val infill: Int = 0, val walls: Int = 3, val layer: Double = 0.2, val density: Int = 20, val force: String = "50", val unit: String = "N", val way: Int = 0) {
+    /** The force in N, or 0 when what is typed is no number above zero */
+    val newtons get() = (Form.number(force) ?: 0.0).coerceIn(0.0, 1e7) * (UNITS.first { it.first == unit }.second)
+    fun values() = doubleArrayOf(material.toDouble(), infill.toDouble(), walls.toDouble(), layer, density / 100.0, newtons) + WAYS[way].second
+    override fun toString() = "$material $infill $walls $layer $density $force $unit $way"
+    companion object {
+        val MATERIALS = listOf("PLA", "PETG", "ABS", "ASA", "PA-CF", "TPU")
+        val INFILLS = listOf("Gyroid", "Grid", "Cubic", "Honeycomb", "Triangles", "Lines")
+        val LAYERS = listOf(0.08, 0.12, 0.16, 0.2, 0.24, 0.28)
+        val WALLS = listOf(2, 3, 4, 6)
+        const val GRAVITY = 9.80665
+        val UNITS = listOf("N" to 1.0, "g" to GRAVITY / 1000, "kg" to GRAVITY)
+        /** Where the force comes from, as the part is modelled */
+        val WAYS = listOf("From above" to doubleArrayOf(0.0, 0.0, -1.0), "From below" to doubleArrayOf(0.0, 0.0, 1.0), "From the front" to doubleArrayOf(0.0, 1.0, 0.0), "From the back" to doubleArrayOf(0.0, -1.0, 0.0),
+            "From the left" to doubleArrayOf(1.0, 0.0, 0.0), "From the right" to doubleArrayOf(-1.0, 0.0, 0.0))
+        fun read(text: String?): PrintSetup {
+            val w = text?.split(' ')?.takeIf { it.size == 8 } ?: return PrintSetup()
+            return runCatching {
+                PrintSetup(w[0].toInt().also { MATERIALS[it] }, w[1].toInt().also { INFILLS[it] }, w[2].toInt().also { require(it in WALLS) }, w[3].toDouble().also { require(it in LAYERS) }, w[4].toInt().also { require(it in 5..100) },
+                    w[5], w[6].also { u -> UNITS.first { it.first == u } }, w[7].toInt().also { WAYS[it] }).also { require(it.newtons > 0) }
+            }.getOrDefault(PrintSetup())
+        }
+    }
+}
+
+/** One orientation: [side] is the one of the part that lies on the plate, or -1 for another face; [supports] in g, [contact] in mm², [holds] in N, [score] from 0 to 1. */
+class PrintWay(val key: Int, private val side: Int, val supports: Double, val contact: Double, val high: Double, val holds: Double, val score: Double) {
+    val name get() = if (side in SIDES.indices) tr(SIDES[side]) else tr("Face {0}", key - SIDES.size + 1)
+    private companion object { val SIDES = listOf("As modelled", "Upside down", "On the front", "On the back", "On the left side", "On the right side") }
+}
+
+/** What the picture of the part shows; the places are those of PrintShow in C++. */
+enum class PrintShow { Plain, Stress, Weak, Bend }
+/** What a tap on a face means at the moment */
+enum class PrintPick { Held, Loaded, Lay }
+
+/** The 3D Print mode of a part: what it bears when it is printed, and how it should lie. [handle] belongs to C++ and is only used on the kernel thread. */
+class PrintStudio(val part: Part, val handle: Long, first: PrintSetup) {
+    var setup by mutableStateOf(first)
+    /** Faces that are held and those that the force pushes on; none = the lowest and the highest ones */
+    var held by mutableStateOf(emptyList<Int>())
+    var loaded by mutableStateOf(emptyList<Int>())
+    var pick by mutableStateOf<PrintPick?>(null)
+    var show by mutableStateOf(PrintShow.Plain)
+    var supports by mutableStateOf(true)
+    var layers by mutableStateOf(false)
+    /** The best first */
+    var ways by mutableStateOf(emptyList<PrintWay>())
+    var chosen by mutableIntStateOf(0) // a key
+    var bend by mutableStateOf(0.0) // mm
+    var grams by mutableStateOf(0.0)
+    /** Why there is no result, in the language of the interface */
+    var problem by mutableStateOf<String?>(null)
+    var working by mutableStateOf(false)
+    /** There is room for the table of orientations below the part. */
+    var table by mutableStateOf(false)
+    var closed = false // kernel thread only
+    val now get() = ways.firstOrNull { it.key == chosen }
+    val best get() = ways.firstOrNull()
+}

@@ -25,6 +25,7 @@ struct PrintSetup {
 };
 
 struct PrintWay { // one orientation
+    int key = 0;                // stays the same when the order changes
     std::array<double, 9> turn; // rows: where the axes of the part go; the last row is the build direction in the part
     int side = -1;              // of the six sides of the part the one that is below: 0 bottom, 1 top, 2 front, 3 back, 4 left, 5 right; -1: another face
     double support = 0;         // cm³ of supports with the air in them
@@ -43,8 +44,13 @@ public:
     std::string solve(const PrintSetup& setup);
     const std::vector<PrintWay>& ways() const { return m_ways; } // the best first
     double bend() const { return m_bend; }                       // mm, of the place that moves most
-    double grams() const { return m_grams; }
+    double grams() const;
     double supportGrams(const PrintWay& w) const;
+    const PrintWay* way(int key) const;
+    // One more orientation, with this face on the plate: its key, or -1 when the face is not flat
+    int lay(std::uint32_t face);
+    // The next pictures show these faces and this force; the result stays as it is until solve()
+    void look(const PrintSetup& setup) { m_setup = setup; }
     int boxes() const;
     int rounds() const { return m_rounds; } // of the solver
     // The part as it lies in this orientation, in the middle of the plate; its triangles and edges keep their ids
@@ -55,6 +61,8 @@ public:
 private:
     struct Grid;
     void findWays();
+    void measure(PrintWay& way, const double down[3]) const;
+    std::vector<size_t> facesOf(const std::vector<std::uint32_t>& faces, bool top) const; // where their triangles begin
     void judge();
     std::vector<float> load(const PrintWay& way) const; // for every node, 1 = it gives
     void columns(const PrintWay& way, double cell, int& nx, int& ny, double low[3], std::vector<std::vector<std::pair<float, bool>>>& out) const;
@@ -67,5 +75,8 @@ private:
     int m_rounds = 0;
     bool m_solved = false;
 };
+
+// The mesh turned, in the middle of the plate and standing on it
+std::shared_ptr<const Mesh> layMesh(const Mesh& mesh, const std::array<double, 9>& turn);
 
 } // namespace tabcad

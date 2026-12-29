@@ -145,14 +145,14 @@ private enum class PanePage(val glyph: String, private val usual: String) { Feat
 @Composable
 fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier) -> Unit) {
     val c = LocalPalette.current
-    val busy = work.scene.sketch != null || work.sectioning || work.studio != null || work.measuring || work.bench != null || work.form != null
+    val busy = work.scene.sketch != null || work.sectioning || work.looking || work.measuring || work.bench != null || work.form != null
     var page by rememberSaveable { mutableStateOf(PanePage.Features) }
     val focus = LocalFocusManager.current
     LaunchedEffect(busy, work.form) { page = if (busy) PanePage.Properties else if (page == PanePage.Properties) PanePage.Features else page }
     Row(modifier.fillMaxHeight().background(c.panel)) {
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth().height(36.dp).background(c.bar)) {
-                for (p in PanePage.entries) IconButton(p.glyph, p.hint, { focus.clearFocus(); page = p }, enabled = p != PanePage.Properties || busy, lit = p == page, size = 36.dp)
+                for (p in PanePage.entries) IconButton(p.glyph, p.hint, { focus.clearFocus(); page = p }, enabled = (p != PanePage.Properties || busy) && (work.print == null || p == page), lit = p == page, size = 36.dp)
             }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             CompositionLocalProvider(LocalDocked provides true) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

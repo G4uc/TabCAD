@@ -916,18 +916,26 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             std::vector<gp_Ax1> at;
             if (const auto why = holesAt(f, before, count, x, y, at, out.pulls); !why.empty()) return stop(why);
             called = format("M%g", size->nominal);
+            const auto threads = [&](Outcome made, bool bored) -> Outcome {
+                if (!made.ok()) return made;
+                std::vector<TopoDS_Face> round; // one wall for every wall of the body that a hole goes through
+                TopTools_IndexedMapOfShape faces;
+                TopExp::MapShapes(made.body.shape, TopAbs_FACE, faces);
+                for (int i = 1; i <= faces.Extent(); ++i) if (const std::string& n = made.body.names[size_t(i - 1)]; n.compare(0, step.size() + 2, step + ":h") == 0 && n.find("wall") != std::string::npos) round.push_back(TopoDS::Face(faces(i)));
+                ThreadSpec t;
+                t.nominal = size->nominal;
+                t.bored = bored;
+                std::string text;
+                return thread(made.body, round, t, step, text);
+            };
+            const bool tapped = type == "tap" && f.value("thread", "1") == "1";
+            if (tapped && all) { // straight through: at once as wide as the thread needs it
+                HoleShape wide = h;
+                wide.radius = threadBore(size->nominal);
+                if (Outcome quick = threads(drill(before, at, wide, step), true); quick.ok()) return quick;
+            }
             Outcome made = drill(before, at, h, step);
-            if (!made.ok() || type != "tap" || f.value("thread", "1") != "1") return made;
-            std::vector<std::pair<std::string, gp_Pnt>> walls; // one for every wall that a hole goes through
-            TopTools_IndexedMapOfShape all_;
-            TopExp::MapShapes(made.body.shape, TopAbs_FACE, all_);
-            for (int i = 1; i <= all_.Extent(); ++i) if (const std::string& n = made.body.names[size_t(i - 1)]; n.compare(0, step.size() + 2, step + ":h") == 0 && n.find("wall") != std::string::npos) walls.push_back({n, middle(TopoDS::Face(all_(i)))});
-            std::vector<TopoDS_Face> round;
-            for (const auto& [name, near] : walls) round.push_back(findFace(made.body, name, near));
-            ThreadSpec t;
-            t.nominal = size->nominal;
-            std::string text;
-            return thread(made.body, round, t, step, text);
+            return tapped ? threads(std::move(made), false) : made;
         }
         if (f.kind == "fillet" || f.kind == "chamfer") {
             const char* key = f.kind == "fillet" ? "radius" : "distance";

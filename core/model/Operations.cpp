@@ -571,6 +571,11 @@ Outcome extrudeUntil(const Body& in, const std::vector<ProfileFace>& profiles, c
     });
 }
 
+double threadBore(double nominal) {
+    const ThreadSize size{nominal, coarsePitch(nominal), 0};
+    return size.major() + 0.05 * std::min(size.pitch, size.depth() / 0.541265877);
+}
+
 Outcome drill(const Body& in, const std::vector<gp_Ax1>& at, const HoleShape& h, const std::string& step) {
     if (in.empty()) return failed("There is no body yet.");
     if (at.empty()) return failed("Select where the hole goes.");
@@ -894,6 +899,9 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
     std::vector<TopoDS_Shape> flats;
     std::vector<std::pair<TopoDS_Shape, TopoDS_Shape>> walls; // and the threads
     BRep_Builder builder;
+    // Equal threads are one shape at several places, which is checked, measured and shown much sooner.
+    struct Kept { const ThreadPlace* like; TopoDS_Shape skin; TopTools_ListOfShape ends[2]; };
+    std::vector<Kept> kept;
     for (const auto& p : places) {
         const ThreadSides sides = threadSides(p.big, p.small, p.flat, p.pitch, p.length, left);
         if (!sides.ok()) return {};
@@ -907,7 +915,16 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
         if (old.IsNull()) return {};
         gp_Trsf t;
         t.SetTransformation(gp_Ax3(p.at), gp_Ax3());
-        BRepBuilderAPI_Transform there(sides.shell, t, Standard_True);
+        auto same = std::find_if(kept.begin(), kept.end(), [&](const Kept& k) { return k.like->big == p.big && k.like->small == p.small && k.like->flat == p.flat && k.like->pitch == p.pitch && k.like->length == p.length; });
+        if (same == kept.end()) {
+            BRepBuilderAPI_Transform there(sides.shell, t, Standard_True);
+            Kept k{&p, there.Shape(), {}};
+            for (int end : {0, 1}) for (TopExp_Explorer o(sides.ends[end], TopAbs_EDGE); o.More(); o.Next()) k.ends[end].Append(there.ModifiedShape(o.Current()));
+            same = kept.insert(kept.end(), std::move(k));
+        }
+        gp_Trsf first;
+        first.SetTransformation(gp_Ax3(same->like->at), gp_Ax3());
+        const TopLoc_Location by = same->like == &p ? TopLoc_Location() : TopLoc_Location(t * first.Inverted());
         TopoDS_Shape ends[2];
         int found = 0;
         for (TopExp_Explorer e(old, TopAbs_EDGE); e.More(); e.Next()) {
@@ -919,7 +936,7 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
             if (flat.IsNull() || BRepAdaptor_Surface(TopoDS::Face(flat)).GetType() != GeomAbs_Plane || circles.Contains(e.Current())) return {};
             const int end = c.Circle().Location().Distance(p.at.Location()) > p.length / 2;
             TopTools_ListOfShape edges;
-            for (TopExp_Explorer o(sides.ends[end], TopAbs_EDGE); o.More(); o.Next()) edges.Append(there.ModifiedShape(o.Current()));
+            for (const auto& o : same->ends[end]) edges.Append(o.Moved(by));
             BRepBuilderAPI_MakeWire outline;
             outline.Add(edges);
             if (!outline.IsDone()) return {};
@@ -929,7 +946,7 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
             if (std::none_of(flats.begin(), flats.end(), [&](const TopoDS_Shape& f) { return f.IsSame(flat); })) flats.push_back(flat);
         }
         if (found != 2 || ends[0].IsSame(ends[1])) return {};
-        TopoDS_Shape skin = there.Shape();
+        TopoDS_Shape skin = same->skin.Moved(by);
         if (p.hole) skin.Reverse();
         walls.push_back({old, skin});
     }
@@ -1268,16 +1285,17 @@ Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const Thre
         if (!hole && big > radius - hair && big < radius + hair) { flat += 2 * (big - radius + hair) / std::sqrt(3.); big = radius - hair; }
         if (hole && small < radius + hair && radius + hair < (small + big) / 2) small = radius + hair;
         // A hole of the nominal size or a larger one is filled up to the inner diameter first, a shaft that is too thin as well.
-        const bool thicker = !hole && small - air > radius - hair, fill = thicker || (hole && small < radius && big < radius + 2 * hair);
+        const bool thicker = !hole && small - air > radius - hair, fill = thicker || (hole && !spec.bored && small < radius && big < radius + 2 * hair);
         if (hole && fill && big > radius - hair) { flat += 2 * (big - radius + hair) / std::sqrt(3.); big = radius - hair; }
         if (length < size.pitch * (1 - 1e-9)) return failed("The thread is shorter than one turn.");
         if (length / size.pitch > 200) return failed("This thread has too many turns. Take fewer, or a shorter length.");
         // The zone around the face is taken out, and a ring with the thread is put in its place.
-        const double smooth = thicker ? std::max(small - air, radius + hair) : fill ? small : hole ? std::max(big, radius) + air : small - air, free = fill ? radius : hole ? std::min(radius, small) - air : radius + air;
+        const double smooth = spec.bored ? radius : thicker ? std::max(small - air, radius + hair) : fill ? small : hole ? std::max(big, radius) + air : small - air, free = fill ? radius : hole ? std::min(radius, small) - air : radius + air;
         if (smooth <= 0.02 * big || free <= 0) return failed("The pitch is too large for this diameter.");
+        if (spec.bored && std::abs(radius - (size.major() + air)) > 1e-7) return failed(sorry);
         const gp_Ax2 place(round.Axis().Location().Translated(gp_Vec(way) * (from + start)), way, round.XAxis().Direction());
         const auto cylinder = [&](double r) { return BRepPrimAPI_MakeCylinder(place, r, length).Shape(); };
-        zones[fill].push_back({BRepAlgoAPI_Cut(cylinder(std::max(smooth, free)), cylinder(std::min(smooth, free))).Shape(), {}});
+        if (!spec.bored) zones[fill].push_back({BRepAlgoAPI_Cut(cylinder(std::max(smooth, free)), cylinder(std::min(smooth, free))).Shape(), {}});
         const double flank = (big - small) / std::sqrt(3.), root = size.pitch - flat - 2 * flank;
         const double area = kPi * ((big * big * flat + small * small * root + 2 * flank * (big * big + big * small + small * small) / 3) / size.pitch - smooth * smooth);
         places.push_back({place, big, small, flat, smooth, size.pitch, std::round(length * 1e9) / 1e9, (hole ? -area : area) * length, kPi * std::abs(smooth * smooth - radius * radius) * length * (fill ? 1 : -1), hole, fill});
@@ -1307,7 +1325,7 @@ Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const Thre
       for (const auto& p : places) {
           if (!threadSides(p.big, p.small, p.flat, p.pitch, p.length, asked.left).ok()) return failed(sorry);
           if (Body quick = threaded(body, {p}, asked.left, step, made); right(quick, p.area)) { body = std::move(quick); expected = volumeOf(body.shape); continue; }
-          if (p.fill) return failed(sorry);
+          if (p.fill || asked.bored) return failed(sorry);
           gp_Trsf t;
           t.SetTransformation(gp_Ax3(p.at), gp_Ax3());
           const TopoDS_Shape ring = threadRing(p.big, p.small, p.flat, p.smooth, p.pitch, p.length, asked.left);

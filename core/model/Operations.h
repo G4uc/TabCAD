@@ -83,8 +83,10 @@ struct ThreadSpec {
     bool fine = false;                   // the finer one of the usual pitches
     bool left = false, otherEnd = false; // a part of the length starts at one end or at the other one
     double length = 0, offset = 0;       // 0 = everything
+    bool bored = false;                  // the holes have the radius threadBore() already
     double gap = 0;                      // taken from the material, so that printed parts turn easily
 };
+double threadBore(double nominal); // the radius of a hole that needs no more cutting for its thread: `bored` below
 // Cuts real threads into round shafts or holes. `name` tells the size of the last one.
 Outcome thread(const Body& in, const std::vector<TopoDS_Face>& faces, const ThreadSpec& spec, const std::string& step, std::string& name);
 

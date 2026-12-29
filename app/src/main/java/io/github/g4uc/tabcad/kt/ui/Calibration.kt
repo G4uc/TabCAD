@@ -38,9 +38,9 @@ import io.github.g4uc.tabcad.kt.trace
 
 internal val CALIBRATE get() = tr("Hold a ruler or a bank card against the screen, with its edge at 0. Drag the scale until it matches, or use - and +. Then Real Size can show a part as large as it is.")
 
-/** A ruler on the glass that the user pulls until it is right */
+/** A ruler on the glass that the user pulls until it is right. With [saves] a scale that is right from the start can be kept here; the instructions have Confirm for it. */
 @Composable
-internal fun Calibration(settings: Settings) {
+internal fun Calibration(settings: Settings, saves: Boolean) {
     val c = LocalPalette.current
     val context = LocalContext.current
     val glass = remember(LocalConfiguration.current) { Glass.of(context) }
@@ -81,10 +81,10 @@ internal fun Calibration(settings: Settings) {
                 })
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Label(if (settings.isMeasured(glass)) tr("Calibrated") else tr("Not calibrated yet"), Modifier.weight(1f), 12, c.dim)
+            Label(if (settings.isMeasured(glass)) tr("Calibrated") else tr("Not calibrated yet"), Modifier.weight(1f), 12, c.dim, lines = 2)
             IconButton("minus", tr("Shorter scale"), { keep(now * 0.997f) })
             IconButton("plus", tr("Longer scale"), { keep(now * 1.003f) })
-            DialogButton(tr("Reset"), { keep(null) }, enabled = settings.isMeasured(glass))
+            if (settings.isMeasured(glass)) DialogButton(tr("Reset"), { keep(null) }) else if (saves) DialogButton(tr("Save"), { keep(now) }, primary = true)
         }
     }
 }

@@ -81,6 +81,10 @@ def main():
             if re.search(r'(trace|Suppress|SuppressLint)\($', s[max(0, a - 14):a]): continue
             wrong.append(f'{file}:{s.count(chr(10), 0, a) + 1}: has no translation: {line(text)}')
 
+    version = re.search(r'versionName = "([^"]+)"', read(ROOT + '/app/build.gradle.kts'))[1]
+    if f'"{version}" to listOf(' not in read(ROOT + '/app/src/main/java/io/github/g4uc/tabcad/kt/News.kt'):
+        wrong.append(f'News.kt: does not say what is new in version {version}')
+
     whole = '\n'.join(said)
     for path in sorted(glob.glob(ROOT + '/core/**/*.cpp', recursive=True)):
         s, file = read(path), os.path.basename(path)

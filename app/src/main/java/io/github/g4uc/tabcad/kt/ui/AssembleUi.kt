@@ -54,6 +54,7 @@ fun BenchWindow(work: Workspace, bench: Bench, actions: Actions, modifier: Modif
 @Composable
 private fun Note(text: String) = Label(text, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 11, LocalPalette.current.dim, lines = 4)
 
+private fun Workspace.nameOf(made: String) = current?.nameOf(made) ?: made
 /** The names of the steps with joints, as the timeline or the tree shows them */
 private fun Workspace.nameOf(joint: JointInfo) = (if (treeStyle) current?.steps?.let(::treeNames)?.getOrNull(joint.step) else null) ?: joint.label
 private fun choice(work: Workspace, key: String, label: String, joints: List<JointInfo>) = Choice(key, label, joints.map { "${it.step}" to work.nameOf(it) })
@@ -116,7 +117,7 @@ private fun ColumnScope.Interference(work: Workspace, bench: Bench) {
     val c = LocalPalette.current
     Scrolled(430.dp) {
         for (r in bench.rows) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp), Arrangement.SpaceBetween) {
-            Label(tr("{0} and {1}", core(r[0]), core(r[1])), Modifier.weight(1f), lines = 2)
+            Label(tr("{0} and {1}", work.nameOf(r[0]), work.nameOf(r[1])), Modifier.weight(1f), lines = 2)
             Label(Texts.typed("${Format.number(r[2].toDoubleOrNull() ?: 0.0)} mm³"), Modifier.padding(start = 8.dp), color = c.warning, bold = true)
         }
         Note(if (bench.rows.isEmpty()) tr("No parts are in each other.") else tr("What these parts have in common is marked in the view."))
@@ -138,7 +139,7 @@ private fun ColumnScope.PartsList(work: Workspace, bench: Bench, actions: Action
             Row(Modifier.fillMaxWidth().padding(start = if (inside) 28.dp else 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(r[0], Modifier.width(if (inside) 36.dp else 24.dp), color = c.dim)
                 Column(Modifier.weight(1f)) {
-                    Label(core(r[1]), bold = !inside)
+                    Label(part?.nameOf(r[1]) ?: r[1], bold = !inside)
                     Label(Texts.typed("${Format.number(r[3].toDoubleOrNull() ?: 0.0)} mm³") + if (r[4].isEmpty()) "" else ", ${core(r[4])}", size = 11, color = c.dim)
                 }
                 Label(r[2], Modifier.width(40.dp), bold = true, align = TextAlign.End)

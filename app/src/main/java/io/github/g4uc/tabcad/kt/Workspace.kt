@@ -52,8 +52,8 @@ class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, 
     val isConstruction get() = Kind.of(kind)?.constructs == true
     val isJoint get() = kind == Kind.Joint.id || kind == Kind.AsBuilt.id
 }
-/** A line of the browser. [step] is where a sketch, plane or axis is in the timeline. */
-class BrowserItem(val kind: String, val id: String, val depth: Int, val visible: Boolean, val step: Int, val paint: String, private val given: String) { val name get() = core(given) }
+/** A line of the browser. [step] is where a sketch, plane or axis is in the timeline. [named]: somebody gave it the name [made]. */
+class BrowserItem(val kind: String, val id: String, val depth: Int, val visible: Boolean, val step: Int, val paint: String, val named: Boolean, val made: String) { val name get() = if (named) made else core(made) }
 /** What Measure found: labels with their values, titles without one, and lines for the view. */
 class Measured(answer: Array<String>) {
     val rows = answer.filter { !it.startsWith("@") }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
@@ -129,8 +129,12 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     val canUndo get() = !busy && undo
     val canRedo get() = !busy && redo
     val canEdit get() = !busy && !isMesh
-    /** Also what the core says, in English */
-    fun say(text: String) { message = core(text); trace("message $text") }
+    /** [text] is in the language of the interface */
+    fun say(text: String) { message = text; trace("message $text") }
+    /** What the core says, in English */
+    fun tell(text: String) = say(core(text))
+    /** What a list of the core calls [made], as the browser shows it */
+    fun nameOf(made: String) = browser.firstOrNull { it.made == made }?.name ?: made
 }
 
 /** The freehand pen of the sketch, which stays as it was set in the next sketch too */
@@ -176,6 +180,12 @@ private const val SELECTING_MS = 1500L // after the last tap, when nobody tells 
  * The open parts, files and automatic backup. Call it from the UI thread; the slow
  * work happens on one background thread, because the geometry kernel wants it so.
  */
+/** Their windows open with an oblique view. */
+private val FROM_SKETCHES = setOf(Kind.Sketch, Kind.Extrude, Kind.Revolve, Kind.Sweep, Kind.Loft)
+
+/** What the large button at the left chooses between */
+enum class Mode { Design, Assemble, Picture, Drawing, Render }
+
 class Workspace(private val context: Context, private val settings: Settings) {
     val scene = Scene3D()
     val parts = mutableStateListOf<Part>()
@@ -213,6 +223,32 @@ class Workspace(private val context: Context, private val settings: Settings) {
     var measuring by mutableStateOf(false); private set
     /** The toolbar is the one for putting parts together. */
     var assembling by mutableStateOf(false)
+    /** What the large button at the left says; a sketch belongs to Design or Assemble. */
+    val mode get() = if (sheet != null) Mode.Drawing else if (picture != null) Mode.Picture else if (studio != null) Mode.Render else if (assembling) Mode.Assemble else Mode.Design
+    fun allows(mode: Mode): Boolean {
+        val part = current ?: return false
+        return when (mode) { Mode.Design, Mode.Assemble -> true; Mode.Picture -> part.canEdit; Mode.Drawing -> part.canEdit && part.hasBody; Mode.Render -> !part.busy && part.hasBody }
+    }
+    /** From any mode straight to another one. An open sketch is finished first, and stays open when that is not possible. */
+    fun go(to: Mode) {
+        if (to == mode || !allows(to)) return
+        scope.launch {
+            val part = current
+            if (!leaveSketch() || current !== part || to == mode || !allows(to)) return@launch
+            closeDrawing()
+            closePicture()
+            closeRender()
+            trace("mode $to")
+            when (to) {
+                Mode.Design, Mode.Assemble -> assembling = to == Mode.Assemble
+                Mode.Picture -> openPicture()
+                Mode.Drawing -> openDrawing()
+                Mode.Render -> openRender()
+            }
+        }
+    }
+    /** The window for 3D printing opens over every mode; a sketch is finished first, because the files hold only bodies that are ready. */
+    fun print() { scope.launch { if (leaveSketch()) exportOpen = true } }
     var bench by mutableStateOf<Bench?>(null); private set
     private var benchJob: Job? = null
     private var benchWanted = false
@@ -280,7 +316,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private class Snapshot(handle: Long) {
         val steps = Native.steps(handle).map { line -> line.split('\t', limit = 8).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6], it[7]) } }
         val state: IntArray = Native.state(handle)
-        val browser = Native.browser(handle).map { line -> line.split('\t', limit = 7).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6]) } }
+        val browser = Native.browser(handle).map { line -> line.split('\t', limit = 8).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6] == "1", it[7]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
     }
     private fun refresh(part: Part, s: Snapshot) {
@@ -366,7 +402,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val result = onKernel(part, null) { action(it) to Snapshot(it) }
             part.busy = false
             val (error, after) = result ?: return@launch
-            if (error != null) { part.say(error); return@launch }
+            if (error != null) { part.tell(error); return@launch }
             changed(part, after, done)
             closeForm(false)
         }
@@ -495,14 +531,13 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sheet ?: return
         launch {
             val (error, paper, after) = onKernel(s.part, null) { h -> Triple(command?.let { Native.draw(h, if (it.startsWith("open ")) it else it.replace('\n', ' ')) }, Paper.read(h, true), Snapshot(h)) } ?: return@launch
-            if (sheet !== s) return@launch
             error?.let(s.part::say)
             val had = s.part.hasDrawing
             refresh(s.part, after)
-            if (paper == null) { closeDrawing(); return@launch } // its creation was undone, or there is no body
+            if (paper == null) { if (sheet === s) closeDrawing(); return@launch } // its creation was undone, or there is no body
             val before = s.paper
             s.paper = paper
-            if (command != null && (if (before == null) !had else before.text != paper.text)) touch(s.part)
+            if (command != null && (if (before == null) !had else before.text != paper.text)) touch(s.part) // also when the mode or the tab was changed meanwhile
             trace("sheet scale ${paper.scale} picks ${paper.picks} view ${paper.view} dimension ${paper.dimension} dimensions ${paper.held.count { it.dimension }}")
         }
     }
@@ -628,7 +663,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val result = onKernel(part, null) { Native.render(it, "paint $bodies $paint") to Snapshot(it) }
             part.busy = false
             val (error, after) = result ?: return@launch
-            if (error != null) { part.say(error); return@launch }
+            if (error != null) { part.tell(error); return@launch }
             s.own = paint
             refresh(part, after)
             if (!part.isMesh) touch(part)
@@ -961,7 +996,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val result = onKernel(part, null) { (Native.edit(it, step) to Native.describe(it, step)) to Snapshot(it) }
             part.busy = false
             val (answer, after) = result ?: return@launch
-            answer.first?.let { part.say(it); return@launch }
+            answer.first?.let { part.tell(it); return@launch }
             refresh(part, after)
             if (current !== part) { onKernel(part, Unit) { Native.endEdit(it) }; return@launch }
             scene.contentChanged()
@@ -977,6 +1012,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         scene.watched = next.kind.pulls
         trace("form ${next.kind.id} ${next.step}")
         use(next.active)
+        if (next.kind in FROM_SKETCHES) scene.overview()
     }
     /** Taps in the view go into this field from now on. */
     fun use(role: Role?) {
@@ -1220,7 +1256,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             part.busy = false
             val (opened, after) = result ?: return@launch
             if (opened == 0L) {
-                part.say(error[0].orEmpty())
+                part.tell(error[0].orEmpty())
                 form?.let { it.active?.let { role -> it.picks[role.key] = emptyList(); use(role) } }
                 return@launch
             }
@@ -1263,7 +1299,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         s.finishing = false
         if (result == null || sketch !== s) return true
         val (error, after) = result
-        if (error != null) { s.part.say(error); return false }
+        if (error != null) { s.part.tell(error); return false }
         sketch = null
         scene.closeSketch()
         if (drop) { refresh(s.part, after); s.part.say(if (s.step < 0) tr("The empty sketch was left out") else tr("Sketch unchanged")); scene.contentChanged() }
@@ -1277,7 +1313,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         scope.launch {
             val error = onKernel(s.part, null) { Native.project(it, ids.toIntArray(), revision, drawing) }
             if (sketch !== s) return@launch
-            if (error == null) drawing[0]?.let(scene::replaceDrawing) else s.part.say(error)
+            if (error == null) drawing[0]?.let(scene::replaceDrawing) else s.part.tell(error)
             if (scene.projecting) scene.select(emptyList())
         }
     }

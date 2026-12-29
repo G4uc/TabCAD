@@ -57,6 +57,7 @@ import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Tools
+import io.github.g4uc.tabcad.kt.News
 import io.github.g4uc.tabcad.kt.Updates
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.byName
@@ -154,7 +155,7 @@ private fun General(settings: Settings, work: Workspace) {
     val c = LocalPalette.current
     Title(tr("LANGUAGE"))
     var choosing by remember { mutableStateOf(false) }
-    val languages = listOf("" to tr("Like the device ({0})", Texts.ofDevice.title)) + Language.entries.map { it.code to it.title }
+    val languages = listOf("" to tr("Same as device ({0})", Texts.ofDevice.title)) + Language.entries.map { it.code to it.title }
     Box {
         val now = languages.firstOrNull { it.first == settings.language } ?: languages[0]
         Pressable({ choosing = true }, Modifier.widthIn(max = 340.dp).fillMaxWidth().height(40.dp), idle = c.raised, border = if (choosing) c.accent else c.line, hint = "${tr("Language")}: ${now.second}") {
@@ -169,12 +170,12 @@ private fun General(settings: Settings, work: Workspace) {
     Label(tr("Saves changes to the part's file. Parts that have no file yet are kept by the automatic backup."), Modifier.padding(top = 4.dp), 12, c.dim, lines = 3)
     Title(tr("SCREEN"))
     Label(tr("Calibration"), size = 14)
-    Label(CALIBRATE, Modifier.padding(top = 2.dp, bottom = 8.dp), 12, c.dim, lines = 5)
-    Calibration(settings)
+    Label("$CALIBRATE ${tr("If it matches already, press Save.")}", Modifier.padding(top = 2.dp, bottom = 8.dp), 12, c.dim, lines = 7)
+    Calibration(settings, saves = true)
     val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    val version = remember { News.version(context) }
     Title(tr("ABOUT"))
-    Label(tr("TabCAD, version {0}").replace("{0}", version), Modifier.padding(top = 4.dp), 13)
+    Label(tr("TabCAD, version {0}", version), Modifier.padding(top = 4.dp), 13)
     UpdateRow(version)
 }
 

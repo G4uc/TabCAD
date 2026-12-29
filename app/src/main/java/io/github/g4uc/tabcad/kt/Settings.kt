@@ -48,6 +48,8 @@ class Settings(context: Context) {
     var autosave by saved(store.getInt("autosave", 0)) { putInt("autosave", it) }
     /** Whether the instructions of the first start were seen or skipped */
     var introduced by saved(store.getBoolean("introduced", false)) { putBoolean("introduced", it) }
+    /** The version whose news were shown, or that was installed first; null: one before 6.1 */
+    var newsOf by saved(store.getString("news", null)) { putString("news", it) }
     /** Off: there is no pen, so its button must not be needed for anything. */
     var penMode by saved(store.getBoolean("penMode", hasPen())) { putBoolean("penMode", it) }
     /** The pen that was used last, null = none yet */

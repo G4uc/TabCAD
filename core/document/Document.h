@@ -98,7 +98,8 @@ public:
     bool visible(int step) const;
 
     // The tree at the side. Bodies are b1, b2 ..., sketches s and the id of their step, folders and components g1, g2 ...
-    struct Entry { std::string kind, id, name; int depth = 0; bool visible = true; int step = -1; std::string paint; };
+    // `given`: the name comes from the user or from a file, so it is the same in every language
+    struct Entry { std::string kind, id, name; int depth = 0; bool visible = true; int step = -1; std::string paint; bool given = false; };
     std::vector<Entry> browser() const;
     // "hide b1 1", "name s4 Outline", "new folder", "new component b1 b2" (with these in it), "in b1 g1" ("in b1 -": out of it), "delete g1"
     std::string arrange(const std::string& command);

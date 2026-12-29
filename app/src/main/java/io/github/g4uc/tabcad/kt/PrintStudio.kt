@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Job
 
 /** How a part is printed and what pushes on it; kept in the settings as text. The numbers of material and infill are places in the lists of core/print/Study.cpp. */
 data class PrintSetup(val material: Int = 0, val infill: Int = 0, val walls: Int = 3, val layer: Double = 0.2, val density: Int = 20, val force: String = "50", val unit: String = "N", val way: Int = 0) {
@@ -63,6 +64,9 @@ class PrintStudio(val part: Part, val handle: Long, first: PrintSetup) {
     /** There is room for the table of orientations below the part. */
     var table by mutableStateOf(false)
     var closed = false // kernel thread only
+    /** The calculation that runs, and whether something has changed since it began */
+    var job: Job? = null
+    var wanted = false
     val now get() = ways.firstOrNull { it.key == chosen }
     val best get() = ways.firstOrNull()
 }

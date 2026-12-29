@@ -111,7 +111,7 @@ fun PrintWindow(work: Workspace, print: PrintStudio, ways: Boolean, modifier: Mo
             Label(tr("Infill density: {0} %", density), Modifier.padding(start = 12.dp, top = 8.dp))
             Slider(density.toFloat(), 5f..100f, tr("Infill density"), { work.printSetup(print.setup.copy(density = density)) }) { density = (it / 5).roundToInt() * 5 }
             Title(tr("LOAD"))
-            var force by remember { mutableStateOf(s.force) }
+            var force by remember(print) { mutableStateOf(s.force) }
             fun enter() { val next = print.setup.copy(force = force.trim().replace(',', '.')); if (next.newtons > 0) work.printSetup(next) else force = print.setup.force }
             Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Label(tr("Force"), Modifier.width(78.dp), fit = true)
@@ -199,6 +199,8 @@ fun PrintTable(work: Workspace, print: PrintStudio, modifier: Modifier) {
         if (open) Column(Modifier.heightIn(max = 152.dp).verticalScroll(rememberScrollState())) { WayRows(work, print, false) }
     }
 }
+/** Whether the strength is there and belongs to the load that is entered */
+private fun held(print: PrintStudio, w: PrintWay) = print.problem == null && w.holds > 0
 @Composable
 private fun WayRows(work: Workspace, print: PrintStudio, narrow: Boolean) {
     val c = LocalPalette.current
@@ -207,11 +209,11 @@ private fun WayRows(work: Workspace, print: PrintStudio, narrow: Boolean) {
         Pressable({ work.printChoose(w.key) }, Modifier.fillMaxWidth().height(if (narrow) 54.dp else 38.dp), lit = lit, hint = w.name) {
             if (narrow) Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { WayName(print, w, Modifier.weight(1f)); Rating(w, Modifier.width(64.dp)) }
-                Label("${tr("Supports")} ${rough(w.supports)} g, ${newtons(w.holds)}", size = 12, color = c.dim, fit = true)
+                Label("${tr("Supports")} ${rough(w.supports)} g${if (held(print, w)) ", ${newtons(w.holds)}" else ""}", size = 12, color = c.dim, fit = true)
             } else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 WayName(print, w, Modifier.weight(1.5f))
                 Label("${rough(w.supports)} g", Modifier.weight(1f), align = TextAlign.End)
-                Label(if (w.holds > 0) newtons(w.holds) else "", Modifier.weight(1f), align = TextAlign.End)
+                Label(if (held(print, w)) newtons(w.holds) else "", Modifier.weight(1f), align = TextAlign.End)
                 Rating(w, Modifier.weight(1.2f).padding(start = 16.dp, end = 26.dp))
             }
         }

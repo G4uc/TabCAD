@@ -21,6 +21,7 @@ const std::vector<PrintInfill>& printInfills() {
 namespace {
 constexpr double kNu = 0.35;
 constexpr int kBoxes = 9000;       // about so many boxes hold the part: finer ones hardly change the result
+constexpr size_t kMostBoxes = 2'000'000; // with the empty ones around it
 constexpr float kSteep = 0.7072f;  // what leans over by more than 45° needs a support
 constexpr double kAir = 0.15;      // so much of a support is plastic
 using M24 = std::array<float, 576>; // by columns
@@ -196,26 +197,45 @@ template <class F> void spots(const TriVertex* t, double size, F f) { // points 
 
 PrintStudy::PrintStudy(std::shared_ptr<const Mesh> mesh) : m_mesh(std::move(mesh)) {
     if (!m_mesh || m_mesh->triangles.empty()) return;
-    const auto& t = m_mesh->triangles;
     double area = 0;
-    for (size_t i = 0; i + 2 < t.size(); i += 3) {
+    const auto weigh = [&] { const auto& t = m_mesh->triangles; m_volume = area = 0; for (size_t i = 0; i + 2 < t.size(); i += 3) {
         const float *a = t[i].p, *b = t[i + 1].p, *c = t[i + 2].p;
         const double x = double(b[1] - a[1]) * (c[2] - a[2]) - double(b[2] - a[2]) * (c[1] - a[1]), y = double(b[2] - a[2]) * (c[0] - a[0]) - double(b[0] - a[0]) * (c[2] - a[2]), z = double(b[0] - a[0]) * (c[1] - a[1]) - double(b[1] - a[1]) * (c[0] - a[0]);
         area += std::sqrt(x * x + y * y + z * z) / 2;
         m_volume += (x * (a[0] - m_mesh->min[0]) + y * (a[1] - m_mesh->min[1]) + z * (a[2] - m_mesh->min[2])) / 6;
+    } };
+    weigh();
+    if (m_volume < 0) { // some files have the outside inside
+        auto other = std::make_shared<Mesh>(*m_mesh);
+        for (size_t i = 0; i + 2 < other->triangles.size(); i += 3) std::swap(other->triangles[i + 1], other->triangles[i + 2]);
+        for (auto& v : other->triangles) for (float& x : v.n) x = -x;
+        m_mesh = std::move(other);
+        weigh();
     }
-    if (!(m_volume > 0)) return;
+    const auto& t = m_mesh->triangles;
     auto g = std::make_unique<Grid>();
+    const double around = std::max({double(m_mesh->max[0]) - m_mesh->min[0], double(m_mesh->max[1]) - m_mesh->min[1], double(m_mesh->max[2]) - m_mesh->min[2], 1e-3});
+    if (!(m_volume > area * around * 1e-7)) { // only a sheet: it can be laid down and looked at
+        m_volume = 0;
+        for (int k = 0; k < 3; ++k) { g->low[k] = m_mesh->min[k]; g->h[k] = around; }
+        m_grid = std::move(g);
+        findWays();
+        return;
+    }
     double h = std::cbrt(m_volume / kBoxes);
     // many boxes of a thin part are cut by its surface and count, too
     h = std::max(h, std::cbrt(m_volume / kBoxes) * std::min(1.6, 1 + 0.12 * area * h / m_volume));
-    for (int k = 0; k < 3; ++k) {
-        const double size = std::max(double(m_mesh->max[k]) - m_mesh->min[k], 1e-3);
-        g->n[k] = std::clamp(int(std::lround(size / h)), 1, 400);
-        g->h[k] = size / g->n[k];
-        g->low[k] = m_mesh->min[k];
+    size_t all = 0;
+    for (;; h *= 1.1) { // little material in a wide space would need far too many boxes, most of them empty
+        for (int k = 0; k < 3; ++k) {
+            const double size = std::max(double(m_mesh->max[k]) - m_mesh->min[k], 1e-3);
+            g->n[k] = std::clamp(int(std::lround(size / h)), 1, 400);
+            g->h[k] = size / g->n[k];
+            g->low[k] = m_mesh->min[k];
+        }
+        all = size_t(g->n[0]) * size_t(g->n[1]) * size_t(g->n[2]);
+        if (all <= kMostBoxes) break;
     }
-    const size_t all = size_t(g->n[0]) * size_t(g->n[1]) * size_t(g->n[2]);
     g->filled.assign(all, 0);
     g->area.assign(all, 0);
     // 3 x 3 lines through every column of boxes
@@ -276,7 +296,7 @@ int PrintStudy::boxes() const { return m_grid ? int(m_grid->boxes.size()) : 0; }
 double PrintStudy::supportGrams(const PrintWay& w) const { return w.support * kAir * printMaterials()[size_t(m_setup.material)].weight; }
 
 std::string PrintStudy::solve(const PrintSetup& setup) {
-    if (!m_grid) return "This part cannot be simulated.";
+    if (!m_grid || !(m_volume > 0)) return "This part cannot be simulated.";
     Grid& g = *m_grid;
     m_setup = setup;
     const auto& infill = printInfills()[size_t(setup.infill)];
@@ -741,7 +761,7 @@ void PrintStudy::findWays() {
     for (auto& c : crew) c.join();
 }
 void PrintStudy::measure(PrintWay& w, const double down[3]) const {
-    const double cell = std::max(std::cbrt(double(m_mesh->max[0] - m_mesh->min[0] + 1e-3f) * (m_mesh->max[1] - m_mesh->min[1] + 1e-3f) * (m_mesh->max[2] - m_mesh->min[2] + 1e-3f)) / 60, 0.05);
+    const double cell = std::max(std::cbrt(double(m_mesh->max[0] - m_mesh->min[0] + 1e-3f) * (m_mesh->max[1] - m_mesh->min[1] + 1e-3f) * (m_mesh->max[2] - m_mesh->min[2] + 1e-3f)) / 60, std::max(0.05, double(std::max({m_mesh->max[0] - m_mesh->min[0], m_mesh->max[1] - m_mesh->min[1], m_mesh->max[2] - m_mesh->min[2]})) / 600)); // a sheet has nearly no volume
     w.turn = turnFor(down);
     double shift[3], low[3], sum = 0, foot = 0;
     w.high = shiftOf(w, shift);

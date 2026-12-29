@@ -9,6 +9,7 @@ namespace tabcad {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr size_t kMostCurves = 2900; // an SVG with more is not drawn, see Svg.cpp
+constexpr size_t kMostPoints = 400'000; // of all outlines; a picture with more is only texture, and would take hundreds of MB
 
 struct Field { // the ink of every pixel, with an empty border
     int w, h;
@@ -513,6 +514,7 @@ Traced trace(const std::uint8_t* rgba, int width, int height, const TraceOptions
     const double smooth = std::clamp(o.smooth, 0.3, 20.);
     std::vector<Shaper> shapes;
     size_t about = 0;
+    bool crowded = false;
     double way = -1;
     // Tightly at first. A staircase needs more room, but one with all its lines level and upright is really made of steps.
     const bool steps = stepped(f, float(out.level));
@@ -526,8 +528,12 @@ Traced trace(const std::uint8_t* rgba, int width, int height, const TraceOptions
         std::sort(order.begin(), order.end());
         shapes.clear();
         about = 0;
+        size_t points = 0;
+        crowded = false;
         for (const auto& [a, i] : order) {
             if (about > kMostCurves) break; // these are already too many
+            if (points + rings[i].size() > kMostPoints) { crowded = true; continue; }
+            points += rings[i].size();
             const double own = std::clamp(roomOf(f, rings[i], float(out.level), 5 * smooth) / 5, std::min(0.5, smooth), smooth);
             shapes.emplace_back(rings[i], own, std::max(0.15, own * loose));
             shapes.back().find(false);
@@ -538,7 +544,7 @@ Traced trace(const std::uint8_t* rgba, int width, int height, const TraceOptions
         if (share > 0.6) for (auto& one : shapes) one.find(true);
         if (!steps || (way == 0 && share > 0.6)) break;
     }
-    out.full = about > kMostCurves;
+    out.full = crowded || about > kMostCurves;
     for (const Shaper& s : shapes) {
         FreePath path = s.path(way);
         if (path.pieces.empty()) continue;

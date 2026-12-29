@@ -393,8 +393,11 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (current !== part) { rest(part); return@launch } // another tab was tapped meanwhile
             error?.let(part::tell)
             val p = part.print
-            scene.show(p?.let { onPrint(it, Native::printScene) } ?: Native.scene(part.handle))
-            scene.setSection(if (p == null) part.section else null)
+            val made = p?.let { onPrint(it, Native::printScene) }
+            if (current !== part) { rest(part); return@launch }
+            val printed = made?.takeIf { part.print === p } // it may have been closed meanwhile
+            scene.show(printed ?: Native.scene(part.handle))
+            scene.setSection(if (part.print == null) part.section else null)
             scene.setStudio(part.studio)
             refresh(part, now)
             val old = shown
@@ -720,10 +723,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
 
     // ---- 3D Print ---------------------------------------------------------------------
 
-    private var printJob: Job? = null
-    private var printWanted = false
     private suspend fun <T> onPrint(p: PrintStudio, block: (Long) -> T): T? = withContext(kernel) { if (p.closed) null else block(p.handle) }
-    private fun freePrint(p: PrintStudio) { p.part.print = null; scope.launch(kernel) { p.closed = true; Native.printFree(p.handle) } }
+    private fun freePrint(p: PrintStudio) { p.part.print = null; p.job?.cancel(); scope.launch(kernel) { p.closed = true; Native.printFree(p.handle) } }
 
     fun openPrint() {
         val part = current ?: return
@@ -742,17 +743,15 @@ class Workspace(private val context: Context, private val settings: Settings) {
             scene.select(emptyList())
             resetPicking()
             onPrint(p) { read(p, Native.printWays(it)); drawPrint(p) }
-            if (print !== p) return@launch
-            scene.setSection(null)
-            scene.show(Native.printScene(handle))
+            if (part.print !== p) return@launch
+            if (print === p && shown === part) { scene.setSection(null); scene.show(Native.printScene(handle)) } // else the change of tabs does it
             trace("print open")
-            printChanged()
+            printChanged(p)
         }
     }
     fun closePrint() {
         val p = print ?: return
         print = null
-        printJob?.cancel()
         freePrint(p)
         scene.select(emptyList())
         resetPicking()
@@ -768,18 +767,17 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun drawPrint(p: PrintStudio): Boolean =
         Native.printShow(p.handle, p.chosen, if (p.pick != null || p.problem != null) 0 else p.show.ordinal, p.supports, p.layers, p.setup.values(), p.held.toIntArray(), p.loaded.toIntArray())
     /** Calculates again, at once and with the newest values; what changes meanwhile comes right after it. */
-    private fun printChanged() {
-        val p = print ?: return
-        printWanted = true
-        if (printJob?.isActive == true) return
-        printJob = launch {
+    private fun printChanged(p: PrintStudio) { // also while another part is in view
+        p.wanted = true
+        if (p.job?.isActive == true) return
+        p.job = launch {
             p.working = true
-            while (printWanted && print === p) {
-                printWanted = false
+            while (p.wanted) {
+                p.wanted = false
                 val from = System.nanoTime()
                 val (values, held, loaded) = Triple(p.setup.values(), p.held.toIntArray(), p.loaded.toIntArray())
                 val (error, ways) = onPrint(p) { Native.printSolve(it, values, held, loaded) to Native.printWays(it) } ?: break
-                if (print !== p) break
+                if (p.part.print !== p) break
                 p.problem = error?.let(::core)
                 read(p, ways)
                 trace("print solved in ${(System.nanoTime() - from) / 1_000_000} ms holds ${p.now?.holds?.toInt()} N${error?.let { ": $it" } ?: ""}")
@@ -799,7 +797,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (setup == p.setup) return
         p.setup = setup
         settings.print = setup
-        printChanged()
+        printChanged(p)
     }
     fun printLook(show: PrintShow) { val p = print ?: return; p.pick = null; resetPicking(); p.show = show; trace("print shows $show"); showPrint() }
     fun printSupports() { val p = print ?: return; p.supports = !p.supports; showPrint() }
@@ -825,7 +823,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val p = print ?: return
         if (pick == PrintPick.Held) p.held = faces else p.loaded = faces
         if (p.pick == pick && faces.isEmpty()) scene.select(emptyList())
-        printChanged()
+        printChanged(p)
     }
     private fun printPicked(p: PrintStudio, ids: List<Int>) {
         val pick = p.pick ?: return
@@ -1612,7 +1610,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         trace("svg $name: ${read ?: "${Format.number(size[0])} x ${Format.number(size[1])}"}")
         if (read != null) { problem = "$name: ${core(read)}"; return }
         if (s != null && !leaveSketch() || current !== part) { onKernel(part, Unit) { Native.withdraw(it) }; return }
-        if (sketch != null || form != null) return
+        if (sketch != null || form != null || looking) { onKernel(part, Unit) { Native.withdraw(it) }; return }
         open(Form(Kind.Svg, offered = true).apply {
             values["width"] = Format.number(size[0])
             s?.on?.values?.get("offset")?.let { values["offset"] = it }

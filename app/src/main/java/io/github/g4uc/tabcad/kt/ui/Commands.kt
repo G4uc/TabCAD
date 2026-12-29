@@ -172,7 +172,7 @@ private fun PickRow(work: Workspace, form: Form, role: Role) {
     }
     Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(treeRole(form.kind, role), Modifier.width(LABEL), fit = true)
-        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${tr(role.label)}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12, lines = 2, align = TextAlign.Center, fit = true) }
+        Pressable({ work.use(role) }, Modifier.weight(1f).height(34.dp), idle = if (picks.isEmpty()) c.raised else c.hover, border = if (active) c.accent else c.line, hint = "${treeRole(form.kind, role)}: $text") { Label(text, Modifier.padding(horizontal = 6.dp), 12, lines = 2, align = TextAlign.Center, fit = true) }
     }
     if (role.fixed.isNotEmpty()) Row(Modifier.padding(start = 12.dp + LABEL, end = 12.dp, top = 6.dp), Arrangement.spacedBy(6.dp)) {
         for ((id, title) in role.fixed.map { it.first to treePlane(it.first, it.second) }) Pressable({ work.pickFixed(role, id) }, Modifier.weight(1f).height(34.dp), idle = c.raised, lit = picks.firstOrNull() == id, border = c.line, hint = if (role.fixed.first().first.startsWith("a")) (if (role.optional) "${tr(role.label)}: ${tr("{0} axis", title)}" else tr("{0} axis", title)) else tr("{0} plane", title)) { Label(title, bold = true) }
@@ -187,7 +187,7 @@ internal fun ChoiceRow(field: Choice, now: String, options: List<Pair<String, St
         Label(treeNote(treeWord(field, field.label)), Modifier.width(LABEL), fit = true)
         Box(Modifier.weight(1f)) {
             val title = options.firstOrNull { it.first == now }?.second?.let { treeWord(field, it) } ?: if (field.key == "pitch") Texts.typed("$now mm") else now
-            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${tr(field.label)}: $title") {
+            Pressable({ open = true }, Modifier.fillMaxWidth().height(34.dp), idle = c.raised, border = if (open) c.accent else c.line, hint = "${treeNote(treeWord(field, field.label))}: $title") {
                 Label(title, Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 30.dp))
                 Glyph("down", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-6).dp, 0.dp)))
             }

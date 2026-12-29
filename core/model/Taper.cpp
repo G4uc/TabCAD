@@ -26,6 +26,7 @@
 #include <TColStd_Array2OfReal.hxx>
 #include <TColgp_Array2OfPnt.hxx>
 #include <TColgp_HArray1OfPnt.hxx>
+#include <ShapeFix_Face.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Shell.hxx>
@@ -388,6 +389,9 @@ bool thinned(const ProfileFace& profile, double out, double in, std::vector<Prof
     std::vector<Outline> all;
     bool twice = false;
     if (!outlinesOf(profile, frame, all, twice)) return false;
+    std::vector<TopoDS_Wire> own; // in the order of the outlines
+    const TopoDS_Wire outer = BRepTools::OuterWire(profile.face);
+    for (TopExp_Explorer w(profile.face, TopAbs_WIRE); w.More(); w.Next()) own.insert(w.Current().IsSame(outer) ? own.begin() : own.end(), TopoDS::Wire(w.Current()));
     for (size_t i = 0; i < all.size(); ++i) { // each closed line gets a wall of its own
         Outline away = all[i], into = all[i];
         std::vector<char> sharp;
@@ -397,10 +401,22 @@ bool thinned(const ProfileFace& profile, double out, double in, std::vector<Prof
         for (Outline* o : {&turn, &hole}) if ((areaOf(*o) > 0) != (o == &turn)) { std::reverse(o->begin(), o->end()); for (auto& k : *o) k = reversed(k); }
         ProfileFace ring;
         ring.up = profile.up;
-        BRepBuilderAPI_MakeFace face(gp_Pln(frame), wireOf(turn, frame, i ? "i" : "", ring.edges), Standard_True);
-        face.Add(wireOf(hole, frame, i ? "" : "i", ring.edges));
+        // A side that does not move keeps its own edges. Lines that are only nearly the same as those of the part take the kernel very long.
+        const auto side = [&](const Outline& o) {
+            const std::string mark = &o == &into ? "i" : "";
+            bool again = (&o == &away ? out : in) > 0;
+            // The kernel measures a ring badly when one side is an ellipse and the other is not.
+            for (TopExp_Explorer e(own[i], TopAbs_EDGE); e.More(); e.Next()) again = again || BRepAdaptor_Curve(TopoDS::Edge(e.Current())).GetType() == GeomAbs_Ellipse;
+            if (again) return wireOf(o, frame, mark, ring.edges);
+            for (TopExp_Explorer e(own[i], TopAbs_EDGE); e.More(); e.Next()) for (const auto& [edge, name] : profile.edges) if (edge.IsSame(e.Current())) { ring.edges.push_back({e.Current(), name + mark}); break; }
+            return own[i];
+        };
+        BRepBuilderAPI_MakeFace face(gp_Pln(frame), side(turn), Standard_True);
+        face.Add(side(hole));
         if (!face.IsDone()) return false;
-        ring.face = face.Face();
+        ShapeFix_Face right(face.Face());
+        right.FixOrientation();
+        ring.face = right.Face();
         rings.push_back(std::move(ring));
     }
     return true;

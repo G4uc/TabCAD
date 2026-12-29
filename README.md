@@ -122,6 +122,10 @@ The app shows the same with moving pictures when it starts for the first time, a
 | `.pdf`, `.dxf` of the drawing | | yes |
 | `.png` of the Render mode | | yes |
 
+## Known issues
+
+- **Android 10:** a start of the app sometimes crashes or leaves an empty screen. Close the app and start it again. Seen in about 4 of 100 starts on an emulator, in v6.1 as often as in v6.2; the crashes come from libraries of Android. It has not been tried on a real device with Android 10.
+
 ## Ideas and problems
 
 Ideas and problems are

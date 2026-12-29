@@ -44,8 +44,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-/** One step of the timeline. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
-class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, private val wrong: String, private val made: String) {
+/** One step of the timeline. [id] stays the same when it is moved. [user] is the first step that is made of this sketch, or -1. [named]: somebody gave it the name [label]. */
+class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, val cuts: Boolean, val user: Int, val named: Boolean, val id: Int, private val wrong: String, private val made: String) {
     val error get() = core(wrong)
     val label get() = if (named) made else core(made)
     val isSketch get() = kind == Kind.Sketch.id
@@ -286,6 +286,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** Entries of the browser whose items are selected in the view */
     var browsed by mutableStateOf(emptySet<String>()); private set
     private var browsing = false
+    /** Steps that made what is selected in the view, for the tree */
+    var makers by mutableStateOf(emptySet<Int>()); private set
     private var shown: Part? = null
     private val restored = scope.launch { restore() }
 
@@ -314,7 +316,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
 
     private class Snapshot(handle: Long) {
-        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 8).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6], it[7]) } }
+        val steps = Native.steps(handle).map { line -> line.split('\t', limit = 9).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6].toInt(), it[7], it[8]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 8).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6] == "1", it[7]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
@@ -442,6 +444,36 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** An SVG becomes a sketch, whose curves can be changed one by one. */
     fun loosen(step: Int) = history(Native.LOOSEN, step, tr("The SVG is a sketch now"))
     fun showSketch(step: Int, on: Boolean) = history(if (on) Native.SHOW else Native.HIDE, step, tr(if (on) "{0} shown" else "{0} hidden", current?.steps?.getOrNull(step)?.label ?: tr("Sketch")))
+
+    /** [before] is the step that comes after it then, or the number of steps. */
+    fun reorder(step: Int, before: Int, name: String) {
+        val part = current ?: return
+        if (form != null) closeForm()
+        change(part, tr("{0} moved", name)) { Native.reorder(it, step, before) }
+        trace("reorder $step $before")
+    }
+    /** Between which places a step can be moved, as [reorder] counts them */
+    suspend fun roomOf(step: Int): IntRange? = current?.let { part -> onKernel(part, null) { Native.room(it, step).let { r -> r[0]..r[1] } } }
+    /** Selects the faces that a step of the tree has made. */
+    fun lightUp(step: Int) {
+        val part = current ?: return
+        if (form != null || sketch != null || sheet != null || picture != null || studio != null || bench != null || measuring || sectioning || part.isMesh) return
+        val id = part.steps.getOrNull(step)?.id ?: return
+        launch {
+            val ids = onKernel(part, null) { Native.idsOf(it, "s$id").toList() } ?: return@launch
+            if (part === current && form == null && sketch == null && ids.isNotEmpty()) { scene.select(ids); trace("lit step $step items ${ids.size}") }
+        }
+    }
+    private fun findMakers(ids: List<Int>) {
+        val part = current
+        if (!treeStyle || part == null || ids.isEmpty() || part.isMesh || sketch != null) { makers = emptySet(); return }
+        launch {
+            val found = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() } ?: return@launch
+            if (part !== current || scene.selected != ids || found == makers) return@launch
+            makers = found
+            trace("makers ${found.sorted().joinToString(" ")}")
+        }
+    }
 
     /** Folders, names and hidden bodies; see Document::arrange() in C++. */
     fun arrange(command: String, done: String) {
@@ -1046,6 +1078,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     private fun picked(ids: List<Int>) {
         if (!browsing) browsed = emptySet()
+        findMakers(ids)
         if (scene.projecting) { if (ids.isNotEmpty()) project(ids); return }
         if (measuring) { measure(ids); return }
         if (sectioning) { ids.lastOrNull()?.let(::cutAlongFace); return }

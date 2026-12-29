@@ -653,6 +653,14 @@ void SceneRenderer::drawMarks(const Frame& f, float density, const Marks& marks,
         }
         else if (id & kPointBit) { if (const int i = int(id & 0xFFFFF); i >= 1 && i <= m_pointBuffer.count) line(f, edge, 9 * density, bias + 0.001f, m_pointBuffer, {i - 1, 1}, own); }
         else if (isPlaneId(id)) drawFlat(f, fill, m_planeBuffer, range(m_planeRanges, id), 0.35f);
+        else if (id && !m_preview && style.wire) { // seen through, like everything else then
+            glEnable(GL_BLEND);
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+            glDepthMask(GL_FALSE);
+            drawFaces(f, fill, m_faceBuffer, range(m_faceRanges, id), 0.35f);
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
+        }
         else if (id && !m_preview) drawFaces(f, face, m_faceBuffer, range(m_faceRanges, id)); // the previewed body has other faces
     };
     const float thick = l.width * 2.4f;
@@ -737,7 +745,9 @@ void SceneRenderer::draw(const Camera& cam, Vec2 px, float density, const Marks&
     begin(f);
     if (style.body) {
         const bool other = m_preview && !m_previewOfModel;
-        drawBody(cam, f, l.face, l.edge, l.width * density, other ? m_previewFaces : m_faceBuffer, other ? m_previewLines : m_lineBuffer, m_preview ? m_previewBodies : m_bodies);
+        const Buffer& lines = other ? m_previewLines : m_lineBuffer;
+        if (style.wire) drawLines(f, l.edge, l.width * density, 0.0008f, lines, {0, lines.count});
+        else drawBody(cam, f, l.face, l.edge, l.width * density, other ? m_previewFaces : m_faceBuffer, lines, m_preview ? m_previewBodies : m_bodies);
     }
     drawCanvases(f, m_canvases);
     drawCanvases(f, m_previewCanvases);
@@ -877,6 +887,7 @@ std::uint32_t SceneRenderer::pick(const Camera& cam, Vec2 px, Vec2 at, int radiu
         }
         if (over) { begin(f); if (style.body) drawWalls(cam, f, {}, m_faceBuffer, m_bodies); }
     }
+    if (style.wire) begin(f); // no wall hides a line
     if (kinds & PickEdges) drawLines(f, {}, 2.f * density, 0.0008f, m_lineBuffer, {0, m_lineBuffer.count});
     if (kinds & PickCurves) drawLines(whole(f), {}, 2.f * density, 0.001f, m_curveBuffer, {0, m_curveBuffer.count});
     if (kinds & (PickCurves | PickPlanes) && !flat) drawLines(whole(f), {}, 2.f * density, 0.001f, m_frameBuffer, {0, m_frameBuffer.count});

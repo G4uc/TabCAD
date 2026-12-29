@@ -93,6 +93,9 @@ public:
     bool canUndo() const { return m_now > 0; }
     bool canRedo() const { return m_now + 1 < m_history.size(); }
     std::string remove(int step);
+    std::string reorder(int step, int before); // see Model::reorder()
+    std::pair<int, int> room(int step) const;
+    std::vector<int> stepsOf(const std::vector<std::uint32_t>& ids) const; // that made these faces, edges, areas ... of the view
     std::string suppress(int step, bool on);
     std::string show(int step, bool visible); // a sketch
     bool visible(int step) const;
@@ -138,7 +141,7 @@ public:
     std::vector<std::uint32_t> areaIds(int step, const std::string& text); // shows the sketch when it was hidden, until darken()
     bool darken();
     std::uint32_t centreOf(const std::vector<std::uint32_t>& areas) const; // the only centreline in the sketch of these areas, or 0
-    std::vector<std::uint32_t> idsOf(const std::string& entry) const; // what of a body or sketch of the browser can be selected in the view
+    std::vector<std::uint32_t> idsOf(const std::string& entry) const; // what of a body or of a step can be selected in the view
     // Sizes and distances of items in the view
     // The outward direction of a flat face of the view and how far along it the face lies; false for other faces
     bool facePlane(std::uint32_t id, int revision, gp_Dir& up, double& at) const;

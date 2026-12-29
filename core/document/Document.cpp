@@ -148,7 +148,7 @@ std::vector<std::string> Document::hiddenBodies() const {
 }
 std::string Document::title(int step) const {
     const auto& s = *steps()[size_t(step)];
-    const std::string name = s.isSketch() || s.isConstruction() ? look("name.s" + std::to_string(s.feature->id)) : "";
+    const std::string name = step ? look("name.s" + std::to_string(s.feature->id)) : "";
     return name.empty() ? s.label : name;
 }
 // Is this kept name one that somebody gave? New folders keep the name that they get here, and so do the bodies of an inserted part.
@@ -220,6 +220,13 @@ std::string Document::arrange(const std::string& command) {
     }
     const auto all = browser();
     const auto it = std::find_if(all.begin(), all.end(), [&](const Entry& e) { return e.id == id; });
+    if (it == all.end() && what == "name" && id[0] == 's' && model().find(std::atoi(id.c_str() + 1)) > 0) { // a step that makes a body
+        if (rest.empty()) return "Type a name.";
+        if (rest.size() > 100) return "This name is too long.";
+        setLook(next, {{"name." + id, rest}});
+        record(std::move(next));
+        return {};
+    }
     if (it == all.end()) return "It does not exist any more.";
     const bool group = id[0] == 'g';
     if (what == "hide") { // like the eye of a sketch, this is no step to undo
@@ -604,6 +611,10 @@ std::vector<std::uint32_t> Document::idsOf(const std::string& entry) const {
         const std::string id = entry.substr(1) + ":";
         for (const auto* all : {&m_areas, &m_curves, &m_planes}) for (size_t i = 0; i < all->size(); ++i)
             if ((*all)[i].name.compare(2, id.size(), id) == 0) ids.push_back((all == &m_areas ? kAreaBit : all == &m_planes ? kPlaneBit : kCurveBit) | std::uint32_t(i + 1));
+        const int at = model().find(std::atoi(entry.c_str() + 1));
+        if (at < 0 || steps()[size_t(at)]->isSketch() || steps()[size_t(at)]->isConstruction()) return ids;
+        const Body& b = shown(); // the faces that it made
+        for (size_t i = 0; i < b.names.size(); ++i) if (b.names[i].compare(0, id.size(), id) == 0) ids.push_back(std::uint32_t(i + 1));
         return ids;
     }
     const auto hidden = hiddenBodies();
@@ -615,6 +626,21 @@ std::vector<std::uint32_t> Document::idsOf(const std::string& entry) const {
     for (int i = 1; i <= solids.Extent() && size_t(i) <= keys.size(); ++i) if (keys[size_t(i - 1)] == entry)
         for (TopExp_Explorer f(solids(i), TopAbs_FACE); f.More(); f.Next()) ids.push_back(std::uint32_t(faces.FindIndex(f.Current())));
     return ids;
+}
+
+std::vector<int> Document::stepsOf(const std::vector<std::uint32_t>& ids) const {
+    std::set<int> found;
+    if (!meshOnly()) for (const auto id : ids) {
+        Item on;
+        if (!item(id, on) || on.name.size() < 3 || on.name[0] == 'p' || on.name[0] == 'a') continue;
+        int last = -1; // an edge belongs to the later one of its two faces
+        for (size_t at = 2; at < on.name.size(); ++at) {
+            if (on.name[at] >= '0' && on.name[at] <= '9') last = std::max(last, model().find(std::atoi(on.name.c_str() + at)));
+            if (on.name[0] != 'e' || (at = on.name.find('|', at)) == std::string::npos) break;
+        }
+        if (last >= 0) found.insert(last);
+    }
+    return {found.begin(), found.end()};
 }
 
 std::vector<std::string> Document::shownBodies() const { return meshOnly() ? std::vector<std::string>{"b0"} : shown().empty() ? std::vector<std::string>() : keysOf(steps()[base() - 1]->body, hiddenBodies()); }
@@ -1040,6 +1066,28 @@ std::string Document::remove(int step) {
     s.model.steps.erase(s.model.steps.begin() + step);
     if (s.at >= step) --s.at;
     s.model.computeFrom(size_t(step), true);
+    commit(std::move(s));
+    return {};
+}
+std::pair<int, int> Document::room(int step) const {
+    if (meshOnly() || step < 1 || step >= int(steps().size())) return {step, step};
+    size_t first = 0, last = 0;
+    model().room(size_t(step), first, last);
+    return {int(first), int(last)};
+}
+std::string Document::reorder(int step, int before) {
+    if (meshOnly() || step < 1 || step >= int(steps().size()) || before < 1) return "This step cannot be moved.";
+    State s = m_history[m_now];
+    const int last = s.at;
+    std::set<int> done; // which steps are built; what goes over the marker changes its side
+    for (int i = 0; i <= last; ++i) done.insert(steps()[size_t(i)]->feature->id);
+    std::string error;
+    const int at = s.model.reorder(size_t(step), size_t(before), error);
+    if (at < 0) return error;
+    if (step <= last && before > last + 1) done.erase(steps()[size_t(step)]->feature->id);
+    s.at = 0;
+    if (step > last && before <= last) s.at = at;
+    for (int i = 0; i < int(s.model.steps.size()); ++i) if (done.count(s.model.steps[size_t(i)]->feature->id)) s.at = std::max(s.at, i);
     commit(std::move(s));
     return {};
 }

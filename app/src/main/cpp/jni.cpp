@@ -265,12 +265,12 @@ FN(jstring, history)(JNIEnv* env, jobject, jlong h, jint what, jint step) {
         }
     }));
 }
-// kind, suppressed, visible, whether it cuts, the first step made of this sketch or -1, whether the label is a name that somebody gave, error, label of every step, separated by tabs
+// kind, suppressed, visible, whether it cuts, the first step made of this sketch or -1, whether the label is a name that somebody gave, id, error, label of every step, separated by tabs
 FN(jobjectArray, steps)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
     if (!doc(h).meshOnly()) for (size_t i = 0; i < doc(h).steps().size(); ++i) {
         const Step& s = *doc(h).steps()[i];
-        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + (s.feature->value("operation") == "cut" ? "1\t" : "0\t") + std::to_string(doc(h).userOf(i)) + (s.feature->kind == "insert" || s.feature->kind == "svg" || doc(h).title(int(i)) != s.label ? "\t1\t" : "\t0\t") + s.error + "\t" + doc(h).title(int(i)));
+        l.push_back(s.feature->kind + (s.feature->suppressed ? "\t1" : "\t0") + (doc(h).visible(int(i)) ? "\t1\t" : "\t0\t") + (s.feature->value("operation") == "cut" ? "1\t" : "0\t") + std::to_string(doc(h).userOf(i)) + (s.feature->kind == "insert" || s.feature->kind == "svg" || doc(h).title(int(i)) != s.label ? "\t1\t" : "\t0\t") + std::to_string(s.feature->id) + "\t" + s.error + "\t" + doc(h).title(int(i)));
     }
     return strings(env, l);
 }
@@ -292,6 +292,13 @@ FN(jfloatArray, studio)(JNIEnv* env, jobject, jlong h) {
     env->SetFloatArrayRegion(a, 0, 4, v);
     return a;
 }
+FN(jstring, reorder)(JNIEnv* env, jobject, jlong h, jint step, jint before) { return message(env, guarded([&] { return doc(h).reorder(step, before); })); }
+// between which places it can go: the first and the last value for `before`
+FN(jintArray, room)(JNIEnv* env, jobject, jlong h, jint step) {
+    const auto [first, last] = doc(h).room(step);
+    return ints(env, std::vector<std::uint32_t>{std::uint32_t(first), std::uint32_t(last)});
+}
+FN(jintArray, stepsOf)(JNIEnv* env, jobject, jlong h, jintArray ids) { const auto s = doc(h).stepsOf(idList(env, ids)); return ints(env, std::vector<std::uint32_t>(s.begin(), s.end())); }
 FN(jobjectArray, bodiesOf)(JNIEnv* env, jobject, jlong h, jintArray ids) { return strings(env, doc(h).bodiesOf(idList(env, ids))); }
 FN(jstring, arrange)(JNIEnv* env, jobject, jlong h, jstring command) {
     const std::string c = str(env, command);
@@ -495,9 +502,10 @@ FN(jint, viewShow)(JNIEnv*, jobject, jlong h, jlong scene) { // takes over what 
 }
 FN(jint, viewContentChanged)(JNIEnv*, jobject, jlong h) { return jint(view(h).contentChanged()); }
 FN(jint, viewPreviewChanged)(JNIEnv* env, jobject, jlong h, jintArray failed) { return jint(view(h).previewChanged(idList(env, failed))); }
-FN(jint, viewStyle)(JNIEnv* env, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast, jboolean axes, jintArray colors) {
+FN(jint, viewStyle)(JNIEnv* env, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast, jboolean axes, jboolean wire, jintArray colors) {
     SceneStyle s{bool(dark), bool(body), bool(grid), bool(endless), bool(contrast)};
     s.axes = axes;
+    s.wire = wire;
     jint c[6]; // as in OwnColors
     if (colors && env->GetArrayLength(colors) == 6) { env->GetIntArrayRegion(colors, 0, 6, c); s.own = {c[0], c[1], c[2], c[3], c[4], c[5]}; }
     return jint(view(h).setStyle(s));

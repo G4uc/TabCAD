@@ -78,6 +78,11 @@ struct Model {
     void computeFrom(size_t first, bool changed); // later steps; `changed` = something before them did
     void restore(); // sketches and numbers after reading a file; the bodies are kept
     bool uses(size_t step, int id) const; // the sketch, construction plane or axis
+    bool leans(size_t step, int id) const; // the same, and faces and edges that the other step made, also while it is suppressed
+    // Puts a step with the sketches and planes that only it needs right before the one at `before`; where it stands then, or -1
+    int reorder(size_t step, size_t before, std::string& error);
+    // How far up and down that is possible, as values of `before`
+    void room(size_t step, size_t& first, size_t& last) const;
     // A new name in every expression that uses the parameter
     void rename(const std::string& from, const std::string& to);
     bool mentions(const std::string& name) const;
@@ -93,8 +98,10 @@ struct Model {
     std::string placeSvg(const Feature& f, const Body& body, size_t count, Step& out) const; // without its areas
 
 private:
+    std::vector<size_t> withStep(size_t step, size_t before, size_t& first) const; // what has to go up with it, and how far that can go
+    void relabel(); // the numbers in their names
     std::vector<double> numbers(const Feature& f) const;
-    std::string label(const Feature& f, size_t count, const std::map<std::string, double>& numbers) const;
+    std::string label(const Feature& f, const std::map<std::string, double>& numbers) const;
     std::string planeOf(const Item& item, const Body& body, size_t count, gp_Ax3& plane) const; // of a plane, a flat face or a line of a sketch
     const Step* construction(const std::string& name, size_t count) const; // null when it is gone
     std::string mountOf(const Item& item, const Body& body, size_t count, Mount& mount) const;

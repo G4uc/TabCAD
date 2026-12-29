@@ -139,6 +139,70 @@ bool Model::uses(size_t step, int sketchId) const {
     return !f.suppressed && std::any_of(f.items.begin(), f.items.end(), [&](const Item& i) { int id = 0; std::string rest; return (i.name[0] == 'r' || i.name[0] == 'c' || i.name[0] == 'w' || i.name[0] == 'x') && split(i.name, id, rest) && id == sketchId; });
 }
 
+bool Model::leans(size_t step, int id) const {
+    const auto& f = *steps[step]->feature;
+    if (f.value("link") == std::to_string(id)) return true; // a joint that follows another one
+    const auto on = [&](const Item& i) {
+        const std::string& n = i.name;
+        if (n.size() < 3) return false;
+        if (n[0] == 'r' || n[0] == 'c' || n[0] == 'w' || n[0] == 'x') return std::atoi(n.c_str() + 2) == id;
+        if (n[0] != 'f' && n[0] != 'e') return false;
+        for (size_t at = 2; at != std::string::npos; at = n.find('|', at)) { // of an edge the faces beside it
+            if (n[at] == '|') ++at;
+            if (at < n.size() && n[at] >= '0' && n[at] <= '9' && std::atoi(n.c_str() + at) == id) return true;
+        }
+        return false;
+    };
+    return std::any_of(f.items.begin(), f.items.end(), on) || std::any_of(f.projections.begin(), f.projections.end(), [&](const Projection& p) { return on(p.edge); });
+}
+namespace { bool free(const Step& s) { return s.isSketch() || s.isConstruction(); } } // it does not touch the bodies
+std::vector<size_t> Model::withStep(size_t step, size_t before, size_t& first) const {
+    std::vector<size_t> all{step};
+    first = std::max<size_t>(1, before);
+    for (size_t i = step; i-- > first;) {
+        const Step& s = *steps[i];
+        if (s.feature->kind == "box" && !free(*steps[step])) { first = i + 1; break; } // it is always the first body
+        if (std::none_of(all.begin(), all.end(), [&](size_t k) { return leans(k, s.feature->id); })) continue;
+        if (!free(s)) { first = i + 1; break; }
+        all.insert(all.begin(), i);
+    }
+    return all;
+}
+void Model::room(size_t step, size_t& first, size_t& last) const {
+    withStep(step, 1, first);
+    const bool block = steps[step]->feature->kind == "box";
+    for (last = step + 1; last < steps.size() && !leans(last, steps[step]->feature->id) && (!block || free(*steps[last]));) ++last;
+}
+int Model::reorder(size_t step, size_t before, std::string& error) {
+    if (step < 1 || step >= steps.size() || before < 1 || before > steps.size()) { error = "This step cannot be moved."; return -1; }
+    if (before == step || before == step + 1) { error = "Nothing to change."; return -1; }
+    size_t first = 0, last = 0;
+    room(step, first, last);
+    if (before < first) { error = "This step needs something that a step above it makes, so it cannot go up there."; return -1; }
+    if (before > last) { error = "A step above that place needs this one, so it cannot go down there."; return -1; }
+    const auto moving = before < step ? withStep(step, before, first) : std::vector<size_t>{step};
+    const bool still = std::all_of(moving.begin(), moving.end(), [&](size_t i) { return steps[i]->body.shape.IsSame(steps[i - 1]->body.shape); });
+    std::vector<StepPtr> next, some;
+    for (const size_t i : moving) some.push_back(steps[i]);
+    for (size_t i = 0; i <= steps.size(); ++i) {
+        if (i == before) next.insert(next.end(), some.begin(), some.end());
+        if (i < steps.size() && std::find(moving.begin(), moving.end(), i) == moving.end()) next.push_back(steps[i]);
+    }
+    std::vector<int> broken; // before that already
+    for (const auto& s : steps) if (!s->error.empty()) broken.push_back(s->feature->id);
+    const int id = steps[step]->feature->id;
+    const size_t low = std::min(before, moving.front()), high = std::max(before, step + 1);
+    steps = std::move(next);
+    bool same = still; // what makes no change to the body leaves all others as they are
+    if (same) for (size_t i = low; i < high; ++i) if (std::any_of(some.begin(), some.end(), [&](const StepPtr& s) { return s->feature == steps[i]->feature; })) {
+        steps[i] = std::make_shared<const Step>(compute(steps[i]->feature, i));
+        same = same && steps[i]->body.shape.IsSame(steps[i - 1]->body.shape);
+    }
+    if (same) relabel(); else computeFrom(low, true);
+    for (const auto& s : steps) if (!s->error.empty() && std::find(broken.begin(), broken.end(), s->feature->id) == broken.end()) { error = "In that order a step could not be done: " + s->error; return -1; }
+    return find(id);
+}
+
 gp_Ax3 facePlane(const gp_Pnt& on, const gp_Dir& up) {
     // X is horizontal and Y points up; the origin of the part is the origin of the sketch.
     const gp_Dir x = std::abs(up.Z()) > 0.9999 ? gp_Dir(1, 0, 0) : gp_Dir(gp_Vec(0, 0, 1).Crossed(gp_Vec(up)));
@@ -265,14 +329,14 @@ std::string Model::profiles(const Feature& f, const Body& body, size_t count, bo
     return out.empty() ? "Select a closed area of a sketch, or a flat face." : "";
 }
 
-std::string Model::label(const Feature& f, size_t count, const std::map<std::string, double>& n) const {
+std::string Model::label(const Feature& f, const std::map<std::string, double>& n) const {
     const auto number = [&](const char* k) { const auto v = n.find(k); return v == n.end() ? 0. : v->second; };
     if (f.kind == "new") return "New file";
     if (f.kind == "body") return f.value("name", "Body");
     if (f.kind == "box") return format("Box %g x %g x %g mm", number("length"), number("width"), number("height"));
     if (f.kind == "sketch") {
         int k = 1;
-        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += steps[i]->feature->kind == "sketch";
+        for (const auto& s : steps) k += s->feature->kind == "sketch" && s->feature->id < f.id; // it keeps its number when it is moved
         return "Sketch " + std::to_string(k);
     }
     if (f.kind == "extrude") return f.value("extent") == "all" ? "Extrude through all" : format("Extrude %g mm", number("distance"));
@@ -282,7 +346,7 @@ std::string Model::label(const Feature& f, size_t count, const std::map<std::str
     if (f.kind == "align") return "Align";
     if (f.kind == "joint" || f.kind == "asbuilt") {
         int k = 1;
-        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += steps[i]->isJoint() && steps[i]->feature->value("type") == f.value("type");
+        for (const auto& o : steps) k += o->isJoint() && o->feature->id < f.id && o->feature->value("type") == f.value("type");
         return jointName(jointKind(f.value("type", "rigid"))) + std::string(" ") + std::to_string(k);
     }
     if (f.kind == "rigidgroup") return "Rigid Group";
@@ -299,7 +363,7 @@ std::string Model::label(const Feature& f, size_t count, const std::map<std::str
     if (f.kind == "loft") return "Loft";
     if (Step s; s.feature = std::make_shared<const Feature>(f), s.isConstruction()) {
         int k = 1;
-        for (size_t i = 0; i < std::min(count, steps.size()); ++i) k += s.isPlane() ? steps[i]->isPlane() : s.isOrigin() ? steps[i]->isOrigin() : s.isAxis() ? steps[i]->isAxis() && !steps[i]->isOrigin() : steps[i]->isCanvas();
+        for (const auto& o : steps) if (o->feature->id < f.id) k += s.isPlane() ? o->isPlane() : s.isOrigin() ? o->isOrigin() : s.isAxis() ? o->isAxis() && !o->isOrigin() : o->isCanvas();
         return (s.isPlane() ? "Plane " : s.isOrigin() ? "Joint Origin " : s.isAxis() ? "Axis " : "Canvas ") + std::to_string(k);
     }
     if (f.kind == "shell") return format("Shell %g mm", number("thickness"));
@@ -773,7 +837,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         if (r.ok()) out.body = together(r.body, apart);
         else { out.error = r.error; out.sketch = nullptr; out.regions = nullptr; out.together.clear(); out.marked.clear(); }
     } else for (const auto& [k, v] : f.values) n[k] = parameters.value(v).number;
-    out.label = label(f, count, n);
+    out.label = label(f, n);
     if (!called.empty()) out.label += " " + called;
     out.bodies = count && out.body.shape.IsSame(steps[count - 1]->body.shape) ? steps[count - 1]->bodies : solidsOf(out.body);
     return out;
@@ -796,6 +860,16 @@ void Model::computeFrom(size_t first, bool changed) {
         auto next = std::make_shared<const Step>(compute(old.feature, i));
         changed = changed || !next->body.shape.IsSame(old.body.shape) || next->isSketch() || next->isConstruction() || next->isAssembly();
         steps[i] = next;
+    }
+    relabel();
+}
+void Model::relabel() {
+    for (auto& s : steps) if ((s->isSketch() && !s->isSvg()) || s->isConstruction() || s->isJoint()) {
+        std::string l = label(*s->feature, {});
+        if (l == s->label) continue;
+        auto next = std::make_shared<Step>(*s);
+        next->label = std::move(l);
+        s = std::move(next);
     }
 }
 

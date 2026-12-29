@@ -23,6 +23,7 @@ struct SceneStyle {
     StudioLook studio = {};
     OwnColors own = {};
     bool axes = false;     // the origin with a short piece of each axis
+    bool wire = false;     // only the edges of the bodies, also those behind; a face is still found by a tap on it
 };
 struct GridPlane { Vec3 origin, x{1, 0, 0}, y{0, 1, 0}; bool sketch = false; }; // the ground, or an open sketch
 // What a tap may find

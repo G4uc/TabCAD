@@ -3,6 +3,7 @@
 # commands
 Empty | Prázdne | Prázdné | Leer | Vide
 Create Sketch | Vytvoriť skicu | Vytvořit skicu | Skizze erstellen | Créer une esquisse
+Wireframe | Drôtový model | Drátový model | Drahtmodell | Filaire
 Extrude | Vysunutie | Vysunutí | Extrusion | Extrusion
 Revolve | Rotácia | Rotace | Drehen | Révolution
 Revolve@tree | Pridanie rotáciou | Přidání rotací | Rotation | Révolution
@@ -514,7 +515,6 @@ The picture could not be made. | Obrázok sa nepodarilo vytvoriť. | Obrázek se
 Component added | Komponent pridaný | Komponenta přidána | Komponente hinzugefügt | Composant ajouté
 No joint here can move | Žiadny spoj sa tu nemôže hýbať | Žádný spoj se tu nemůže hýbat | Hier kann sich kein Gelenk bewegen | Aucune liaison ne peut bouger ici
 No joint here can move@tree | Žiadna väzba sa tu nemôže hýbať | Žádná vazba se tu nemůže hýbat | Hier kann sich keine Verknüpfung bewegen | Aucune contrainte ne peut bouger ici
-{0} moved | Presunuté: {0} | Přesunuto: {0} | Verschoben: {0} | Déplacé : {0}
 Motion link removed | Prepojenie pohybu zrušené | Propojení pohybu zrušeno | Bewegungsverknüpfung entfernt | Lien de mouvement supprimé
 Joints linked | Spoje prepojené | Spoje propojeny | Gelenke gekoppelt | Liaisons reliées
 Joints linked@tree | Väzby prepojené | Vazby propojeny | Verknüpfungen gekoppelt | Contraintes reliées
@@ -585,6 +585,7 @@ New Folder | Nový priečinok | Nová složka | Neuer Ordner | Nouveau dossier
 Folder added | Priečinok pridaný | Složka přidána | Ordner hinzugefügt | Dossier ajouté
 Mesh1 | Sieť1 | Síť1 | Netz1 | Maillage1
 Make a folder first, with the button above | Najprv vytvorte priečinok tlačidlom hore | Nejdřív vytvořte složku tlačítkem nahoře | Erstellen Sie zuerst einen Ordner mit der Taste oben | Créez d'abord un dossier avec le bouton du haut
+{0} moved | {0}: presunuté | {0}: přesunuto | {0} verschoben | {0} : déplacé
 {0} moved to the top | {0}: presunuté navrch | {0}: přesunuto nahoru | {0} nach oben verschoben | {0} : déplacé en haut
 {0} moved to {1} | {0}: presunuté do {1} | {0}: přesunuto do {1} | {0} nach {1} verschoben | {0} : déplacé dans {1}
 Renamed | Premenované | Přejmenováno | Umbenannt | Renommé
@@ -1346,6 +1347,10 @@ The result cannot be displayed. The part is unchanged. | Výsledok sa nedá zobr
 The timeline is full. | Časová os je plná. | Časová osa je plná. | Die Zeitachse ist voll. | La chronologie est pleine.
 Only an extrusion with a distance can be shown soon. | Rýchly náhľad má iba vysunutie so vzdialenosťou. | Rychlý náhled má jen vysunutí se vzdáleností. | Nur eine Extrusion mit Abstand hat eine schnelle Vorschau. | Seule une extrusion avec une distance a un aperçu rapide.
 Enter a distance. | Zadajte vzdialenosť. | Zadejte vzdálenost. | Geben Sie einen Abstand ein. | Entrez une distance.
+This step cannot be moved. | Tento krok sa nedá presunúť. | Tento krok nelze přesunout. | Dieser Schritt kann nicht verschoben werden. | Cette étape ne peut pas être déplacée.
+This step needs something that a step above it makes, so it cannot go up there. | Tento krok potrebuje niečo, čo vytvára krok nad ním, preto tam hore nemôže ísť. | Tento krok potřebuje něco, co vytváří krok nad ním, proto tam nahoru nemůže. | Dieser Schritt braucht etwas, das ein Schritt darüber erzeugt, deshalb kann er nicht so weit nach oben. | Cette étape a besoin de ce que crée une étape au-dessus, elle ne peut donc pas monter là.
+A step above that place needs this one, so it cannot go down there. | Krok nad tým miestom potrebuje tento krok, preto tam dole nemôže ísť. | Krok nad tím místem potřebuje tento krok, proto tam dolů nemůže. | Ein Schritt über dieser Stelle braucht diesen, deshalb kann er nicht so weit nach unten. | Une étape au-dessus de cet endroit a besoin de celle-ci, elle ne peut donc pas descendre là.
+In that order a step could not be done: {0} | V tomto poradí by sa jeden krok nedal urobiť: {0} | V tomto pořadí by se jeden krok nedal provést: {0} | In dieser Reihenfolge ginge ein Schritt nicht: {0} | Dans cet ordre, une étape serait impossible : {0}
 Nothing to change. | Nie je čo zmeniť. | Není co změnit. | Nichts zu ändern. | Rien à changer.
 This step is damaged and cannot be shown. | Tento krok je poškodený a nedá sa zobraziť. | Tento krok je poškozený a nelze ho zobrazit. | Dieser Schritt ist beschädigt und kann nicht angezeigt werden. | Cette étape est abîmée et ne peut pas être affichée.
 This step is damaged. | Tento krok je poškodený. | Tento krok je poškozený. | Dieser Schritt ist beschädigt. | Cette étape est abîmée.

@@ -35,13 +35,16 @@ internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Rectangular
 /** Boss-Extrude1, Cut-Extrude1, Sketch1: every kind is counted for itself. What somebody named keeps its name, and parts are counted by theirs: Bolt<1>. */
 fun treeNames(steps: List<StepInfo>): List<String> {
     val count = HashMap<String, Int>()
-    return steps.map { s ->
-        val kind = Kind.of(s.kind) ?: return@map s.label
-        if (kind == Kind.Insert) return@map s.label + "<${count.merge("<" + s.label, 1, Int::plus)}>"
+    val names = steps.map { it.label }.toTypedArray()
+    for (i in steps.indices.sortedBy { steps[it].id }) { // in the order in which they were made, so that a step keeps its number when it is moved
+        val s = steps[i]
+        val kind = Kind.of(s.kind) ?: continue
+        if (kind == Kind.Insert) { names[i] = s.label + "<${count.merge("<" + s.label, 1, Int::plus)}>"; continue }
         val name = tr(if (s.cuts && kind in Kind.Extrude..Kind.Loft) "Cut-" + kind.plain.removePrefix("Boss-") else kind.plain)
         val number = count.merge(name, 1, Int::plus) // also when it is not shown, so that a new name never changes those of the others
-        if (s.named) s.label else name + number
+        if (!s.named) names[i] = name + number
     }
+    return names.asList()
 }
 /** A line of the tree. [below] another one stands a sketch that it is made of, and [sketches] tells that there are such ones. */
 class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean)

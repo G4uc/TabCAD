@@ -106,6 +106,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Right("Right", "cube"),
     Grid("Grid", "grid", Where.Both),
     Body("Body", "eye", Where.Both),
+    Wireframe("Wireframe", "wireframe", Where.Both),
     Save("Save", "save", Where.Both),
     NewFile("New File", "file"),
     Open("Open", "folder"),
@@ -200,7 +201,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Where.Studio -> { val s = work.studio ?: return false; return if (this == SavePicture) s.making else if (backdrop >= 0) s.backdrop == nr else material != null && s.paint()?.material == material }
             Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
             Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
-            else -> if (this == RealSize) return work.scene.real
+            else -> if (this == RealSize) return work.scene.real else if (this == Wireframe) return work.scene.wireframe
         }
         val s = work.scene.sketch ?: return if (this == Section) work.current?.section != null else if (this == Measure) work.measuring else if (work.bench != null) work.bench?.tool == this else kind != null && work.form?.kind == kind && (kind != Kind.Extrude || !treeStyle || (this == Cut) == (work.form?.values?.get("operation") == "cut"))
         return when {
@@ -252,6 +253,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Right -> scene.turnTo(0f, 0f)
             Grid -> scene.toggleGrid()
             Body -> scene.toggleBody()
+            Wireframe -> scene.toggleWireframe()
             Save -> work.current?.let(actions::save)
             NewFile -> work.newFile()
             Open -> actions.open()

@@ -83,11 +83,20 @@ val Rounded = RoundedCornerShape(4.dp)
 
 /** With [fit] a text that is too long gets up to a quarter smaller before it is cut off: some languages need more room than English. */
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null, fit: Boolean = false) {
+fun Label(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, align: TextAlign = TextAlign.Start, font: FontFamily? = null, fit: Boolean = false, onCut: ((Boolean) -> Unit)? = null) {
     var part by remember(text, size) { mutableFloatStateOf(1f) }
     if (debug) remember(text) { Texts.missed(text) }
     BasicText(text, modifier, TextStyle(color = color, fontSize = (size * part).sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, fontFamily = font, textAlign = align),
-        onTextLayout = if (fit || debug) { l -> if (l.hasVisualOverflow) { if (fit && part > 0.78f) part -= 0.06f else trace("cut off: $text") } } else null, overflow = TextOverflow.Ellipsis, maxLines = lines)
+        onTextLayout = if (fit || debug || onCut != null) { l -> onCut?.invoke(l.hasVisualOverflow); if (l.hasVisualOverflow) { if (fit && part > 0.78f) part -= 0.06f else trace("cut off: $text") } } else null, overflow = TextOverflow.Ellipsis, maxLines = lines)
+}
+
+/** A text that may not have room for all of itself: then a tap shows it in a window. */
+@Composable
+fun LongLabel(text: String, modifier: Modifier = Modifier, size: Int = 13, color: Color = LocalPalette.current.text, bold: Boolean = false, lines: Int = 1, fit: Boolean = false) {
+    var cut by remember(text) { mutableStateOf(false) }
+    var open by remember(text) { mutableStateOf(false) }
+    Label(text, if (cut) Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { open = true }.then(modifier) else modifier, size, color, bold, lines, fit = fit, onCut = { cut = it })
+    if (open) MessageBox(text, { open = false }) { DialogButton(tr("Close"), { open = false }, primary = true) }
 }
 
 /** Something to press, with the state colours all controls share. */

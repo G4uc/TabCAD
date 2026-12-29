@@ -148,7 +148,7 @@ object Native {
     external fun viewShow(view: Long, scene: Long): Int
     external fun viewContentChanged(view: Long): Int
     external fun viewPreviewChanged(view: Long, failed: IntArray): Int
-    external fun viewStyle(view: Long, dark: Boolean, body: Boolean, grid: Boolean, endless: Boolean, contrast: Boolean, axes: Boolean, colors: IntArray): Int
+    external fun viewStyle(view: Long, dark: Boolean, body: Boolean, grid: Boolean, endless: Boolean, contrast: Boolean, axes: Boolean, wire: Boolean, colors: IntArray): Int
     external fun viewStudio(view: Long, on: Boolean, backdrop: Int, light: Float, bright: Float, floor: Boolean): Int
     external fun viewSection(view: Long, on: Boolean, x: Float, y: Float, z: Float, at: Float): Int
     external fun viewExtent(view: Long, x: Float, y: Float, z: Float, out: FloatArray)
@@ -187,6 +187,9 @@ object Native {
     external fun centreOf(doc: Long, areas: IntArray): Int
     external fun darken(doc: Long): Boolean
     external fun areaIds(doc: Long, step: Int, areas: String): IntArray
+    external fun reorder(doc: Long, step: Int, before: Int): String?
+    external fun room(doc: Long, step: Int): IntArray
+    external fun stepsOf(doc: Long, ids: IntArray): IntArray
     external fun idsOf(doc: Long, entry: String): IntArray
     external fun sketchHint(view: Long): String
     external fun sketchMessage(view: Long): String?

@@ -1301,6 +1301,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (fitting.isEmpty() && role.kinds and Native.AREAS != 0 && part.areas == 1) fitting = listOf(Native.AREA_BIT or 1) // there is no other
             if (fitting.isEmpty() && role.key == "body" && part.browser.count { it.kind == "body" } == 1) fitting = listOf(1) // any face stands for the only body
             next.picks[role.key] = fitting.map(Int::toString)
+            if (kind.roles.any { it.key == "feature" }) next.picks["feature"] = picked.filter { kindOf(it) == Native.FACES }.map(Int::toString) // for when the choice goes from bodies to features
             val other = kind.roles.getOrNull(1)
             if (fitting.size == 2 && (other?.key == "plane2" || other?.key == "to")) { next.picks[role.key] = listOf("${fitting[0]}"); next.picks[other.key] = listOf("${fitting[1]}") }
         }

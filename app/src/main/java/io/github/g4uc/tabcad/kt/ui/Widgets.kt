@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -124,7 +125,7 @@ fun Pressable(
     if (hintOnHold) LaunchedEffect(pressed) { if (!pressed) held = false }
     Box(
         modifier.background(if (pressed) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, shape).border(1.dp, border, shape)
-            .hoverable(source).then(if (hintOnHold) Modifier.combinedClickable(source, null, enabled, role = Role.Button, onLongClick = { held = true }, onClick = onClick) else Modifier.clickable(source, null, enabled, role = Role.Button, onClick = onClick))
+            .hoverable(source).then(if (hintOnHold) Modifier.combinedClickable(source, null, role = Role.Button, onLongClick = { held = true }) { if (enabled) onClick() }.semantics { if (!enabled) disabled() } /* also a grey one says its name */ else Modifier.clickable(source, null, enabled, role = Role.Button, onClick = onClick))
             .then(if (hint != null) Modifier.semantics { contentDescription = hint } else Modifier),
         Alignment.Center,
     ) {

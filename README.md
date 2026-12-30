@@ -51,6 +51,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 **Sketch**
 - Line, rectangle, circle, arc, ellipse, polygon, slot, point; trim, fillet, mirror; edges of the body can be projected
+- A point divides a line, and trim and offset go only up to it
 - Splines through points that can be dragged and dimensioned, open or closed
 - Offset: a copy on one side of a curve or a whole outline, or on both, held at its distance by a dimension
 - SVG files stay in the browser with their plane, size, place and angle, which can be changed later, or become a sketch
@@ -60,7 +61,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Construction shapes and centrelines; Revolve takes the centreline of a sketch as its axis
 - Freehand with a thin or a thick pen: what you draw becomes smooth lines and arcs, thick lines that touch become one
   shape that can be extruded, and an eraser takes any part of it away again without touching the rest of the sketch
-- Constraints, and dimensions with numbers or expressions; closed areas are found automatically
+- Constraints that are seen as icons, selected and deleted, and dimensions with numbers or expressions; closed areas are found automatically
 
 **Solid**
 - Extrude with taper, as a thin wall, or up to a face or plane; revolve, sweep, loft, box; join, cut, intersect or new body
@@ -73,6 +74,8 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Construction planes (offset, at an angle, in the middle, tangent) and axes, for sketches, mirrors and patterns
 - Several bodies, with folders and components in the browser that bodies can be dragged into
 - Measure, with lengths, diameters and angles written on the part and the perpendicular distance, and a section analysis that looks inside from either side, also along your own planes
+- Show Sizes keeps the lengths, radii, areas and angles of what you select on the part, also in focus mode
+- Five display styles, from shaded with edges to a wireframe
 
 **Assemble**
 - Insert parts from other files and align them by their faces, edges and holes; a changed part can be replaced
@@ -91,7 +94,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 **3D Print**
 - Simulates a load on the part, in N, g or kg and from any side: the stress, the weak spots and how the part bends
-- Counts with the material, the infill and its percentage, the layer height and the walls
+- Counts with the material, the infill and its percentage, the walls, and nozzles from 0.2 to 0.8 mm with their layer heights
 - Compares ways to lay the part, with the supports that each needs and the force that it holds
 - It is an estimate; do not rely on it where safety depends on the part
 

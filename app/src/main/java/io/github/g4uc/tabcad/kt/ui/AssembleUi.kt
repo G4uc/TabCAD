@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -45,6 +50,8 @@ fun BenchWindow(work: Workspace, bench: Bench, actions: Actions, modifier: Modif
                 Command.MotionLink -> Link(work, bench)
                 Command.Interference -> Interference(work, bench)
                 Command.PartsList -> PartsList(work, bench, actions)
+                Command.MassProperties -> Mass(work, bench)
+                Command.Configurations -> Configurations(work, bench)
                 else -> Exploded(work, bench)
             }
         }
@@ -151,6 +158,59 @@ private fun ColumnScope.PartsList(work: Workspace, bench: Bench, actions: Action
         DialogButton(tr("Save CSV…"), { part?.let { actions.export(it, Output.Csv) } }, enabled = bench.rows.isNotEmpty() && part?.busy == false)
         DialogButton(tr("Close"), { work.closeBench() }, primary = true)
     }
+}
+
+/** Grams for a cubic centimetre */
+private val DENSITIES = listOf("1.24" to "PLA", "1.27" to "PETG", "1.04" to "ABS", "1.21" to "TPU", "1.14" to "Nylon", "2.7" to "Aluminium", "7.85" to "Steel", "8.5" to "Brass", "8.96" to "Copper", "0.65" to "Wood", "own" to "Own Density")
+
+@Composable
+private fun ColumnScope.Mass(work: Workspace, bench: Bench) {
+    val focus = LocalFocusManager.current
+    val m = bench.mass
+    val material = bench.values["material"] ?: DENSITIES[0].first
+    val own = bench.values["density"] ?: "1"
+    val density = if (material == "own") Form.number(own)?.takeIf { it > 0 } else material.toDouble()
+    @Composable fun Line(name: String, value: String) = Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp), Arrangement.SpaceBetween) {
+        Label(name, color = LocalPalette.current.dim)
+        Label(value, Modifier.weight(1f).padding(start = 8.dp), bold = true, align = TextAlign.End)
+    }
+    Scrolled(480.dp) {
+        if (m.isEmpty()) { Note(tr("Nothing is shown.")); return@Scrolled }
+        ChoiceRow(Choice("material", "Material", DENSITIES), material) { focus.clearFocus(); bench.values["material"] = it }
+        if (material == "own") ValueRow(Size("density", "Density", "1", 0.1, "g/cm³"), own, emptyList(), null, density == null, { focus.clearFocus() }) { bench.values["density"] = it }
+        fun number(v: Double) = Texts.typed(Format.number(v))
+        if (density != null) (m[0] / 1000 * density).let { Line(tr("Mass"), if (it < 1000) "${number(it)} g" else "${number(it / 1000)} kg") }
+        Line(tr("Volume"), if (m[0] < 1e6) "${number(m[0])} mm³" else "${number(m[0] / 1000)} cm³")
+        Line(tr("Surface"), "${number(m[1])} mm²")
+        Line(tr("Center of mass"), listOf(m[2], m[3], m[4]).joinToString("; ", transform = ::number) + " mm")
+        Line(tr("Size"), listOf(m[5], m[6], m[7]).joinToString(" × ", transform = ::number) + " mm")
+        if (density != null) Line(tr("Moments of inertia"), listOf(m[8], m[9], m[10]).joinToString("; ") { number(it / 1000 * density / 100) } + " g·cm²")
+        Note(if (bench.of) tr("Of the selected bodies.") else tr("Of all bodies that are shown. Select faces first to weigh only their bodies."))
+    }
+    Buttons { DialogButton(tr("Close"), { work.closeBench() }, primary = true) }
+}
+
+@Composable
+private fun ColumnScope.Configurations(work: Workspace, bench: Bench) {
+    val c = LocalPalette.current
+    val part = work.current ?: return
+    var naming by remember { mutableStateOf<Int?>(null) } // 0 is a new one
+    Scrolled(430.dp) {
+        for (config in part.configs) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pressable({ if (!config.used) work.configure("use ${config.nr}", tr("{0} is used", config.name)) }, Modifier.weight(1f).height(36.dp), part.canEdit, config.used, tr("Use {0}", config.name), border = if (config.used) c.accent else c.line) {
+                Label(config.name, Modifier.fillMaxWidth().padding(horizontal = 10.dp), bold = config.used)
+            }
+            IconButton("edit", tr("Rename {0}", config.name), { naming = config.nr }, enabled = part.canEdit, size = 34.dp)
+            IconButton("delete", tr("Delete {0}", config.name), { work.configure("delete ${config.nr}", tr("Configuration deleted")) }, enabled = part.canEdit && !config.used, size = 34.dp)
+        }
+        bench.error?.let { Label(core(it), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), 12, c.warning, lines = 4) }
+        Note(tr("Each configuration keeps its own values of the parameters and its own suppressed steps. Add one, then change them: the others stay as they are."))
+    }
+    Buttons {
+        DialogButton(tr("Add…"), { naming = 0 }, enabled = part.canEdit)
+        DialogButton(tr("Close"), { work.closeBench() }, primary = true)
+    }
+    naming?.let { nr -> Rename(part.configs.firstOrNull { it.nr == nr }?.name.orEmpty(), { naming = null }) { naming = null; work.configure(if (nr == 0) "add $it" else "name $nr $it", if (nr == 0) tr("{0} is used", it) else tr("Renamed")) } }
 }
 
 @Composable

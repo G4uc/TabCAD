@@ -97,6 +97,12 @@ private class Icon {
                 accent.addArc(Rect(2f, 13f, 20f, 21f), 200f, -190f); accent.points(floatArrayOf(16.6f, 15.6f, 19.8f, 16.4f, 21.6f, 19.6f), false)
             }
             "fillet" -> { ink.moveTo(4f, 20f); ink.lineTo(4f, 12f); ink.arc(12f, 12f, 8f, 180f, 90f, false); ink.lineTo(20f, 4f); accent.arc(12f, 12f, 8f, 180f, 90f, true) }
+            "draft" -> { line(3f, 20f, 21f, 20f); shape(5f, 20f, 8f, 5f, 16f, 5f, 19f, 20f, filled = true); accent.points(floatArrayOf(5f, 20f, 5f, 4f), false) }
+            "rib" -> { line(4f, 3f, 4f, 20f, 21f, 20f); shape(4f, 8f, 4f, 20f, 17f, 20f, filled = true) }
+            "mass" -> { shape(3f, 20f, 6f, 9f, 18f, 9f, 21f, 20f, filled = true); circle(12f, 6f, 3f); line(9f, 15f, 15f, 15f) }
+            "configs" -> { shape(3f, 4f, 13f, 4f, 13f, 11f, 3f, 11f, filled = true); shape(3f, 14f, 9f, 14f, 9f, 20f, 3f, 20f); shape(13f, 14f, 21f, 14f, 21f, 20f, 13f, 20f); line(16f, 7.5f, 21f, 7.5f) }
+            "items" -> { shape(2f, 13f, 7f, 5f, 21f, 5f, 16f, 13f, filled = true); line(5f, 20f, 9f, 17f, 13f, 20f, 19f, 16f) }
+            "search" -> { circle(10f, 10f, 6f); accent.points(floatArrayOf(14.5f, 14.5f, 21f, 21f), false) }
             "shell" -> { shape(4f, 6f, 20f, 6f, 20f, 20f, 4f, 20f, filled = true); shape(8f, 6f, 16f, 6f, 16f, 16f, 8f, 16f) }
             "drawing" -> { shape(3f, 5f, 21f, 5f, 21f, 19f, 3f, 19f, filled = true); line(12f, 19f, 12f, 15f, 21f, 15f); line(6f, 8f, 13f, 8f, 13f, 12f, 6f, 12f, 6f, 8f); circle(17f, 10f, 2f) }
             "render" -> { circle(11f, 13f, 7.5f); circle(11f, 13f, 7.5f, fill); circle(8.5f, 10.5f, 1.8f, solid); accent.points(floatArrayOf(18f, 3f, 18f, 7f), false); accent.points(floatArrayOf(16f, 5f, 20f, 5f), false) }

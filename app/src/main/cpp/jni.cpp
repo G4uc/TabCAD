@@ -323,6 +323,22 @@ FN(jstring, link)(JNIEnv* env, jobject, jlong h, jint first, jint second, jstrin
     const std::string x = str(env, a), y = str(env, b);
     return message(env, guarded([&] { return doc(h).link(first, second, x, y); }));
 }
+FN(jstring, configure)(JNIEnv* env, jobject, jlong h, jstring command) { const std::string c = str(env, command); return message(env, guarded([&] { return doc(h).configure(c); })); }
+FN(jstring, fold)(JNIEnv* env, jobject, jlong h, jstring command) { const std::string c = str(env, command); return message(env, guarded([&] { return doc(h).fold(c); })); }
+FN(jstring, showAll)(JNIEnv* env, jobject, jlong h, jstring kind, jboolean on) { const std::string k = str(env, kind); return message(env, guarded([&] { return doc(h).showAll(k, on); })); }
+FN(jobjectArray, configurations)(JNIEnv* env, jobject, jlong h) { return strings(env, doc(h).configurations()); }
+FN(jobjectArray, stepFolders)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l;
+    for (const auto& f : doc(h).stepFolders()) l.push_back(f.id + "\t" + std::to_string(f.first) + "\t" + std::to_string(f.last) + "\t" + f.name);
+    return strings(env, l);
+}
+FN(jdoubleArray, mass)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
+    std::vector<double> m;
+    guarded([&] { m = doc(h).mass(idList(env, ids), revision); return std::string(); });
+    jdoubleArray out = env->NewDoubleArray(jsize(m.size()));
+    if (out && !m.empty()) env->SetDoubleArrayRegion(out, 0, jsize(m.size()), m.data());
+    return out;
+}
 FN(jobjectArray, interference)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
     guarded([&] { l = doc(h).interference(); return std::string(); });

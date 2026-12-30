@@ -98,6 +98,7 @@ public:
     std::vector<int> stepsOf(const std::vector<std::uint32_t>& ids) const; // that made these faces, edges, areas ... of the view
     std::string suppress(int step, bool on);
     std::string show(int step, bool visible); // a sketch
+    std::string showAll(const std::string& kind, bool on); // every "sketch", "plane" or "axis"
     bool visible(int step) const;
 
     // The tree at the side. Bodies are b1, b2 ..., sketches s and the id of their step, folders and components g1, g2 ...

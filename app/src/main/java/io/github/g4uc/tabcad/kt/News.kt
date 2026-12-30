@@ -8,6 +8,14 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.4" to listOf(
+            tr("Rectangular Pattern, Circular Pattern and Mirror also copy features: tap a hole or an extrusion instead of a body."),
+            tr("New: Draft leans faces by an angle, and Rib makes a supporting wall from one line of a sketch."),
+            tr("New: Mass Properties shows the mass, the volume, the surface and the center of mass for a material."),
+            tr("New: Configurations keep several sizes of one part, each with its own parameters and suppressed steps."),
+            tr("In the layout Feature tree, a tapped face has a small menu: edit, suppress, sketch on it, look straight at it."),
+            tr("The tree has a search and folders, and its marker can be dragged."),
+            tr("The view bar hides or shows all planes, axes and sketches at once.")),
         "6.3.1" to listOf(
             tr("The pane of the layout Feature tree can be hidden and made wider or narrower."),
             tr("The menu around the pen has icons. Rest the pen above one, or hold a finger on it, to read its name."),

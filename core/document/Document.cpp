@@ -1116,6 +1116,11 @@ std::string Document::reorder(int step, int before) {
     if (step <= last && before > last + 1) done.erase(steps()[size_t(step)]->feature->id);
     s.at = 0;
     if (step > last && before <= last) s.at = at;
+    // Between two steps of a folder it goes into that folder, and away from its own one it leaves it
+    const auto in = [&](int i) { return i < 1 || i >= int(s.model.steps.size()) ? std::string() : look("stepin." + std::to_string(s.model.steps[size_t(i)]->feature->id)); };
+    const std::string own = in(at), over = in(at - 1), under = in(at + 1);
+    const std::string to = !over.empty() && over == under ? over : own == over || own == under ? own : "";
+    if (to != own) setLook(s, {{"stepin." + std::to_string(s.model.steps[size_t(at)]->feature->id), to}});
     for (int i = 0; i < int(s.model.steps.size()); ++i) if (done.count(s.model.steps[size_t(i)]->feature->id)) s.at = std::max(s.at, i);
     commit(std::move(s));
     return {};
@@ -1134,6 +1139,19 @@ std::string Document::show(int step, bool on) {
     f->values["visible"] = on ? "1" : "0";
     s->feature = f;
     m_history[m_now].model.steps[size_t(step)] = s;
+    refresh();
+    return {};
+}
+
+std::string Document::showAll(const std::string& kind, bool on) {
+    if (meshOnly()) return kNoMesh;
+    for (auto& p : m_history[m_now].model.steps) if (kind == "sketch" ? p->isSketch() : kind == "plane" ? p->isPlane() : p->isAxis()) {
+        auto s = std::make_shared<Step>(*p);
+        auto f = std::make_shared<Feature>(*s->feature);
+        f->values["visible"] = on ? "1" : "0";
+        s->feature = f;
+        p = s;
+    }
     refresh();
     return {};
 }
@@ -1289,33 +1307,37 @@ std::string Document::fold(const std::string& command) {
     const auto folders = stepFolders();
     const auto folder = [&](const std::string& f) { return std::find_if(folders.begin(), folders.end(), [&](const StepFolder& k) { return k.id == f; }); };
     if (what == "new" || what == "in") {
-        const int step = std::atoi(id.c_str());
-        if (step < 1 || step >= int(steps().size())) return "This step does not exist any more.";
-        const std::string key = "stepin." + std::to_string(steps()[size_t(step)]->feature->id);
-        const auto around = std::find_if(folders.begin(), folders.end(), [&](const StepFolder& f) { return f.first <= step && step <= f.last; });
+        int step = 0, upto = 0; // "4" or "3-4": a feature goes with the sketches right before it
+        const int read = std::sscanf(id.c_str(), "%d-%d", &step, &upto);
+        if (read < 2) upto = step;
+        if (read < 1 || step < 1 || upto < step || upto >= int(steps().size())) return "This step does not exist any more.";
+        std::map<std::string, std::string> values;
+        const auto put = [&](const std::string& f) { for (int i = step; i <= upto; ++i) values["stepin." + std::to_string(steps()[size_t(i)]->feature->id)] = f; };
+        const auto around = std::find_if(folders.begin(), folders.end(), [&](const StepFolder& f) { return f.first <= upto && step <= f.last; });
         if (what == "in" && rest == "-") {
             if (around == folders.end()) return "This step is in no folder.";
-            if (step != around->first && step != around->last) return "Only the first or the last step can leave a folder.";
-            std::map<std::string, std::string> gone{{key, ""}};
-            if (around->first == around->last) gone["stepfolder." + around->id] = "";
-            setLook(next, gone);
+            step = std::max(step, around->first);
+            upto = std::min(upto, around->last);
+            if (step != around->first && upto != around->last) return "Only the first or the last step can leave a folder.";
+            put("");
+            if (step == around->first && upto == around->last) values["stepfolder." + around->id] = "";
+        } else if (around != folders.end()) return "This step is in a folder already.";
+        else if (what == "in") {
+            const auto to = folder(rest);
+            if (to == folders.end()) return "This folder does not exist any more.";
+            if (upto != to->first - 1 && step != to->last + 1) return "Only a step right beside a folder can go into it.";
+            put(rest);
         } else {
-            if (around != folders.end()) return "This step is in a folder already.";
-            if (what == "in") {
-                const auto to = folder(rest);
-                if (to == folders.end()) return "This folder does not exist any more.";
-                if (step != to->first - 1 && step != to->last + 1) return "Only a step right beside a folder can go into it.";
-                setLook(next, {{key, rest}});
-            } else {
-                if (rest.empty()) return "Type a name.";
-                if (rest.size() > 100) return "This name is too long.";
-                int n = 1;
-                while (!look("stepfolder.f" + std::to_string(n)).empty()) ++n;
-                std::map<std::string, std::string> values{{key, "f" + std::to_string(n)}, {"stepfolder.f" + std::to_string(n), rest}};
-                for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("stepin.", 0) == 0 && v == "f" + std::to_string(n) && k != key) values[k] = ""; // of a folder that is gone
-                setLook(next, values);
-            }
+            if (rest.empty()) return "Type a name.";
+            if (rest.size() > 100) return "This name is too long.";
+            int n = 1;
+            while (!look("stepfolder.f" + std::to_string(n)).empty()) ++n;
+            const std::string f = "f" + std::to_string(n);
+            for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("stepin.", 0) == 0 && v == f) values[k] = ""; // of a folder that is gone
+            put(f);
+            values["stepfolder." + f] = rest;
         }
+        setLook(next, values);
     } else {
         if (folder(id) == folders.end()) return "This folder does not exist any more.";
         if (what == "name") {

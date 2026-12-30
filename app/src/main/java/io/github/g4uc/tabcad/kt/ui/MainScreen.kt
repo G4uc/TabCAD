@@ -84,6 +84,7 @@ import io.github.g4uc.tabcad.kt.Texts
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Where
+import io.github.g4uc.tabcad.kt.StepInfo
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.byName
 import io.github.g4uc.tabcad.kt.inside
@@ -193,6 +194,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     if (!focused) CubeAndCommand(work, actions, place, pane > 0, tight) // over the others, because its window can be moved
                     Refused(work, Modifier.align(Alignment.Center))
                     FadingNotice(work, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 64.dp).widthIn(max = 420.dp))
+                    if (!focused) FaceTools(work, maxWidth.value, maxHeight.value)
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }
@@ -516,13 +518,14 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
     val settings = actions.settings
     val tools = settings.shownTools[ToolGroup.ViewBar] ?: ToolGroup.ViewBar.first
     // As long as nobody has changed the bar, the round menu has no button where the one of the pen opens it. A closed lock is always there.
-    val shown = tools.shown.filter { it != Command.RoundMenu || settings.menuButton || tools != ToolGroup.ViewBar.first }.let { if (work.locked && Command.Lock !in it) it + Command.Lock else it }
+    val shown = tools.shown.filter { it != Command.RoundMenu || settings.menuButton || tools != ToolGroup.ViewBar.first }.filter { it != Command.Items || treeStyle || tools != ToolGroup.ViewBar.first }.let { if (work.locked && Command.Lock !in it) it + Command.Lock else it }
     if (shown.isEmpty()) return
     Panel(modifier) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp)) {
             for (t in shown) key(t) {
                 if (t == Command.Lock) LockButton(work, actions)
                 else if (t == Command.Display) DisplayButton(work)
+                else if (t == Command.Items) ItemsButton(work)
                 else IconButton(t.glyph, if (t == Command.Section) tr("Section view") else t.title, { t.run(work, actions) }, enabled = t.enabled(work), lit = t.lit(work))
             }
         }
@@ -537,6 +540,50 @@ private fun DisplayButton(work: Workspace) {
     Box {
         IconButton(scene.shows.glyph, "${Command.Display.title}: ${scene.shows.title}", { open = true }, enabled = Command.Display.enabled(work))
         MenuPopup(open, { open = false }) { for (s in Shows.entries) PictureItem(s.title, true, s.glyph, picked = s == scene.shows) { open = false; scene.showAs(s) } }
+    }
+}
+
+/** Shows or hides all planes, axes or sketches at once. */
+@Composable
+private fun ItemsButton(work: Workspace) {
+    val scene = work.scene
+    val part = work.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton("items", Command.Items.title, { open = true }, enabled = Command.Items.enabled(work))
+        MenuPopup(open, { open = false }) {
+            PictureItem(if (scene.originVisible) tr("Hide Origin") else tr("Show Origin"), true, if (scene.originVisible) "eyeoff" else "eye") { open = false; scene.toggleOrigin() }
+            @Composable fun all(kind: String, steps: List<StepInfo>, hide: String, show: String) {
+                val seen = steps.any { it.visible }
+                PictureItem(tr(if (seen) hide else show), steps.isNotEmpty() && part?.canEdit == true && work.sketch == null && work.print == null, if (seen) "eyeoff" else "eye") { open = false; work.showAll(kind, !seen, tr(if (seen) "Hidden" else "Shown")) }
+            }
+            val steps = part?.steps.orEmpty()
+            all("sketch", steps.filter { it.isSketch }, "Hide Sketches", "Show Sketches")
+            all("plane", steps.filter { Kind.of(it.kind) in Kind.OffsetPlane..Kind.TangentPlane }, "Hide Planes", "Show Planes")
+            all("axis", steps.filter { Kind.of(it.kind).let { k -> k == Kind.Axis || k == Kind.CrossAxis || k == Kind.NormalAxis || k == Kind.JointOrigin } }, "Hide Axes", "Show Axes")
+        }
+    }
+}
+
+/** Beside a tapped face: what most often follows, without the way to the tree. */
+@Composable
+private fun FaceTools(work: Workspace, wide: Float, high: Float) {
+    val menu = work.faceMenu ?: return
+    val part = work.current ?: return
+    val step = part.steps.getOrNull(menu.step) ?: return
+    if (menu.part !== part || work.form != null || work.sketch != null || work.bench != null || work.measuring || work.sectioning || work.looking || work.print != null || work.scene.selected != listOf(menu.id)) return
+    fun run(action: () -> Unit) = { work.faceMenu = null; action() }
+    val size = 5 * 40f + 10f
+    val x = (menu.at.x + 24f).coerceIn(4f, maxOf(4f, wide - size - 4f))
+    val y = (if (menu.at.y > 116f) menu.at.y - 72f else menu.at.y + 32f).coerceIn(56f, maxOf(56f, high - 112f)) // not under the finger, the view bar or the line of text
+    Panel(Modifier.at(x.dp, y.dp)) {
+        Row(Modifier.padding(4.dp, 2.dp)) {
+            IconButton("edit", tr("Edit Feature…"), run { work.editStep(menu.step) }, enabled = Kind.of(step.kind) != null)
+            IconButton("sketch", tr("Edit Sketch"), run { work.editSketch(menu.sketch) }, enabled = menu.sketch >= 0)
+            IconButton("eyeoff", tr("Suppress"), run { work.suppress(menu.step, true) }, enabled = menu.step > 0)
+            IconButton("plane", tr("Sketch on This Face"), run { work.start(Kind.Sketch) }, enabled = menu.normal != null)
+            IconButton("lookat", Command.LookAt.title, run { menu.normal?.let(work.scene::lookOnto) }, enabled = menu.normal != null)
+        }
     }
 }
 

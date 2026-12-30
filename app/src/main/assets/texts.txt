@@ -1211,6 +1211,60 @@ You find this again in Settings, Tutorial. | Nájdete to aj v Nastaveniach, Náv
 Tutorial {0} | Návod: {0} | Návod: {0} | Anleitung: {0} | Guide : {0}
 It describes how your pen, hand and menu are set now. | Popisuje, ako máte teraz nastavené pero, ruku a ponuku. | Popisuje, jak máte teď nastavené pero, ruku a nabídku. | Es beschreibt, wie Stift, Hand und Menü gerade eingestellt sind. | Il décrit vos réglages actuels de stylet, de main et de menu.
 Step {0} of {1} | Krok {0} z {1} | Krok {0} z {1} | Schritt {0} von {1} | Étape {0} sur {1}
+# version 6.4
+Rib | Rebro | Žebro | Rippe | Nervure
+Mass Properties | Hmotnostné vlastnosti | Hmotnostní vlastnosti | Masseneigenschaften | Propriétés de masse
+Configurations | Konfigurácie | Konfigurace | Konfigurationen | Configurations
+Configs | Konfig. | Konfig. | Konfig. | Config.
+Hide/Show Items | Skryť/zobraziť prvky | Skrýt/zobrazit prvky | Elemente ein-/ausblenden | Masquer/afficher les éléments
+Tap a hole or an extrusion | Ťuknite na otvor alebo vysunutie | Klepněte na otvor nebo vysunutí | Bohrung oder Extrusion antippen | Touchez un perçage ou une extrusion
+Copies | Kopíruje | Kopíruje | Kopiert | Copie
+Faces | Plochy | Plochy | Flächen | Faces
+Tap the faces to lean | Ťuknite na plochy, ktoré sa majú skloniť | Klepněte na plochy, které se mají sklonit | Flächen antippen, die geneigt werden | Touchez les faces à incliner
+Neutral Plane | Neutrálna rovina | Neutrální rovina | Neutrale Ebene | Plan neutre
+Usual§side | Obvyklá | Obvyklá | Üblich | Habituel
+An open line of a sketch | Otvorená čiara skice | Otevřená čára skici | Offene Linie einer Skizze | Une ligne ouverte d'une esquisse
+First Side | Prvá strana | První strana | Erste Seite | Premier côté
+Second Side | Druhá strana | Druhá strana | Zweite Seite | Second côté
+To the Body | K telesu | K tělesu | Zum Körper | Vers le corps
+Nylon | Nylon | Nylon | Nylon | Nylon
+Own Density | Vlastná hustota | Vlastní hustota | Eigene Dichte | Densité personnalisée
+Density | Hustota | Hustota | Dichte | Densité
+Volume | Objem | Objem | Volumen | Volume
+Surface | Povrch | Povrch | Oberfläche | Surface
+Center of mass | Ťažisko | Těžiště | Schwerpunkt | Centre de gravité
+Moments of inertia | Momenty zotrvačnosti | Momenty setrvačnosti | Trägheitsmomente | Moments d'inertie
+Of the selected bodies. | Za vybrané telesá. | Za vybraná tělesa. | Für die gewählten Körper. | Pour les corps sélectionnés.
+Of all bodies that are shown. Select faces first to weigh only their bodies. | Za všetky zobrazené telesá. Ak najprv vyberiete plochy, počítajú sa iba ich telesá. | Za všechna zobrazená tělesa. Když nejdřív vyberete plochy, počítají se jen jejich tělesa. | Für alle sichtbaren Körper. Wählen Sie zuerst Flächen, um nur deren Körper zu wiegen. | Pour tous les corps affichés. Sélectionnez d'abord des faces pour ne peser que leurs corps.
+{0} is used | Používa sa {0} | Používá se {0} | {0} wird verwendet | {0} est utilisée
+Use {0} | Použiť: {0} | Použít: {0} | {0} verwenden | Utiliser {0}
+Configuration deleted | Konfigurácia vymazaná | Konfigurace smazána | Konfiguration gelöscht | Configuration supprimée
+Each configuration keeps its own values of the parameters and its own suppressed steps. Add one, then change them: the others stay as they are. | Každá konfigurácia má vlastné hodnoty parametrov a vlastné potlačené kroky. Pridajte ju a potom ich zmeňte, ostatné ostanú, ako sú. | Každá konfigurace má vlastní hodnoty parametrů a vlastní potlačené kroky. Přidejte ji a pak je změňte, ostatní zůstanou, jak jsou. | Jede Konfiguration hat eigene Werte der Parameter und eigene unterdrückte Schritte. Fügen Sie eine hinzu und ändern Sie sie dann, die anderen bleiben, wie sie sind. | Chaque configuration garde ses propres valeurs de paramètres et ses étapes désactivées. Ajoutez-en une, puis modifiez-les : les autres ne changent pas.
+Add… | Pridať… | Přidat… | Hinzufügen… | Ajouter…
+Hide Origin | Skryť počiatok | Skrýt počátek | Ursprung ausblenden | Masquer l'origine
+Show Origin | Zobraziť počiatok | Zobrazit počátek | Ursprung einblenden | Afficher l'origine
+Hidden | Skryté | Skryto | Ausgeblendet | Masqué
+Shown | Zobrazené | Zobrazeno | Eingeblendet | Affiché
+Hide Sketches | Skryť skice | Skrýt skici | Skizzen ausblenden | Masquer les esquisses
+Show Sketches | Zobraziť skice | Zobrazit skici | Skizzen einblenden | Afficher les esquisses
+Hide Planes | Skryť roviny | Skrýt roviny | Ebenen ausblenden | Masquer les plans
+Show Planes | Zobraziť roviny | Zobrazit roviny | Ebenen einblenden | Afficher les plans
+Hide Axes | Skryť osi | Skrýt osy | Achsen ausblenden | Masquer les axes
+Show Axes | Zobraziť osi | Zobrazit osy | Achsen einblenden | Afficher les axes
+Sketch on This Face | Skica na tejto ploche | Skica na této ploše | Skizze auf dieser Fläche | Esquisse sur cette face
+Take Out of {0} | Vybrať z: {0} | Vyjmout z: {0} | Aus {0} herausnehmen | Retirer de {0}
+Into {0} | Vložiť do: {0} | Vložit do: {0} | In {0} verschieben | Mettre dans {0}
+New Folder… | Nový priečinok… | Nová složka… | Neuer Ordner… | Nouveau dossier…
+Search the tree | Hľadať v strome | Hledat ve stromu | Baum durchsuchen | Rechercher dans l'arbre
+Close the search | Zavrieť hľadanie | Zavřít hledání | Suche schließen | Fermer la recherche
+Marker: what is below it is not built. Drag it. | Značka: čo je pod ňou, sa nezostaví. Potiahnite ju. | Značka: co je pod ní, se nesestaví. Přetáhněte ji. | Marke: Was darunter steht, wird nicht gebaut. Ziehen Sie sie. | Repère : ce qui est dessous n'est pas construit. Faites-le glisser.
+Rectangular Pattern, Circular Pattern and Mirror also copy features: tap a hole or an extrusion instead of a body. | Obdĺžnikové pole, Kruhové pole a Zrkadlenie kopírujú aj prvky: namiesto telesa ťuknite na otvor alebo vysunutie. | Obdélníkové pole, Kruhové pole a Zrcadlení kopírují i prvky: místo tělesa klepněte na otvor nebo vysunutí. | Rechteckige und kreisförmige Anordnung sowie Spiegeln kopieren auch Features: Tippen Sie statt auf einen Körper auf eine Bohrung oder Extrusion. | Les réseaux et la symétrie copient aussi des fonctions : touchez un perçage ou une extrusion au lieu d'un corps.
+New: Draft leans faces by an angle, and Rib makes a supporting wall from one line of a sketch. | Nové: Úkos skloní plochy o uhol a Rebro spraví výstužnú stenu z jednej čiary skice. | Nové: Úkos skloní plochy o úhel a Žebro udělá výztužnou stěnu z jedné čáry skici. | Neu: Formschräge neigt Flächen um einen Winkel, und Rippe macht aus einer Skizzenlinie eine Stützwand. | Nouveau : Dépouille incline des faces d'un angle et Nervure fait une paroi de renfort à partir d'une ligne d'esquisse.
+New: Mass Properties shows the mass, the volume, the surface and the center of mass for a material. | Nové: Hmotnostné vlastnosti ukážu hmotnosť, objem, povrch a ťažisko pre zvolený materiál. | Nové: Hmotnostní vlastnosti ukážou hmotnost, objem, povrch a těžiště pro zvolený materiál. | Neu: Masseneigenschaften zeigt Masse, Volumen, Oberfläche und Schwerpunkt für ein Material. | Nouveau : Propriétés de masse affiche la masse, le volume, la surface et le centre de gravité pour un matériau.
+New: Configurations keep several sizes of one part, each with its own parameters and suppressed steps. | Nové: Konfigurácie držia viac veľkostí jedného dielu, každú s vlastnými parametrami a potlačenými krokmi. | Nové: Konfigurace drží více velikostí jednoho dílu, každou s vlastními parametry a potlačenými kroky. | Neu: Konfigurationen halten mehrere Größen eines Teils, jede mit eigenen Parametern und unterdrückten Schritten. | Nouveau : les configurations gardent plusieurs tailles d'une pièce, chacune avec ses paramètres et ses étapes désactivées.
+In the layout Feature tree, a tapped face has a small menu: edit, suppress, sketch on it, look straight at it. | V rozložení Strom prvkov má ťuknutá plocha malé menu: úprava, potlačenie, skica na nej a pohľad priamo na ňu. | V rozložení Strom prvků má klepnutá plocha malou nabídku: úprava, potlačení, skica na ní a pohled přímo na ni. | In der Anordnung Feature-Baum hat eine angetippte Fläche ein kleines Menü: bearbeiten, unterdrücken, darauf skizzieren, gerade darauf schauen. | Dans la disposition Arbre de création, une face touchée a un petit menu : modifier, désactiver, esquisser dessus, la voir de face.
+The tree has a search and folders, and its marker can be dragged. | Strom má hľadanie a priečinky a jeho značka sa dá ťahať. | Strom má hledání a složky a jeho značku lze přetáhnout. | Der Baum hat eine Suche und Ordner, und seine Marke lässt sich ziehen. | L'arbre a une recherche et des dossiers, et son repère se fait glisser.
+The view bar hides or shows all planes, axes and sketches at once. | Lišta pohľadu skryje alebo zobrazí naraz všetky roviny, osi a skice. | Lišta pohledu skryje nebo zobrazí naráz všechny roviny, osy a skici. | Die Ansichtsleiste blendet alle Ebenen, Achsen und Skizzen auf einmal ein oder aus. | La barre de vue masque ou affiche d'un coup tous les plans, axes et esquisses.
 # news after an update
 New: Hole, for screws from M3 to M12, clear, tapped, counterbored or countersunk. | Nové: Otvor pre skrutky M3 až M12, priechodný, so závitom alebo so zahĺbením. | Nové: Otvor pro šrouby M3 až M12, průchozí, se závitem nebo se zahloubením. | Neu: Bohrung für Schrauben von M3 bis M12, als Durchgang, mit Gewinde oder mit Senkung. | Nouveau : Perçage pour les vis de M3 à M12, de passage, taraudé, avec lamage ou fraisage.
 Extrude goes up to a face or a plane, and can make a thin wall along the outline. | Vysunutie ide až po plochu alebo rovinu a vie spraviť tenkú stenu pozdĺž obrysu. | Vysunutí jde až po plochu nebo rovinu a umí udělat tenkou stěnu podél obrysu. | Extrusion geht bis zu einer Fläche oder Ebene und kann eine dünne Wand entlang des Umrisses machen. | L'extrusion va jusqu'à une face ou un plan et peut faire une paroi mince le long du contour.
@@ -1337,6 +1391,8 @@ Rectangular Pattern | Obdĺžnikové pole | Obdélníkové pole | Rechteckige An
 Circular Pattern | Kruhové pole | Kruhové pole | Runde Anordnung | Réseau circulaire
 Loft | Šablónovanie | Šablonování | Erhebung | Lissage
 Unknown step | Neznámy krok | Neznámý krok | Unbekannter Schritt | Étape inconnue
+Draft {0} deg | Úkos {0}° | Úkos {0}° | Formschräge {0}° | Dépouille {0}°
+Rib {0} mm | Rebro {0} mm | Žebro {0} mm | Rippe {0} mm | Nervure {0} mm
 # core: names of values
 width | šírka | šířka | Breite | largeur
 length | dĺžka | délka | Länge | longueur
@@ -1690,6 +1746,28 @@ The groove is too deep for this diameter. Make it narrower. | Drážka je na ten
 This thread has too many turns. Take fewer, or a shorter length. | Tento závit má priveľa otáčok. Dajte menej alebo kratšiu dĺžku. | Tento závit má příliš mnoho otáček. Dejte méně, nebo kratší délku. | Dieses Gewinde hat zu viele Windungen. Nehmen Sie weniger oder eine kürzere Länge. | Ce filetage a trop de tours. Prenez-en moins, ou une longueur plus courte.
 The wall around the hole is too thin, or something is in the way of the thread. | Stena okolo diery je príliš tenká alebo závitu niečo prekáža. | Stěna kolem díry je příliš tenká, nebo závitu něco překáží. | Die Wand um das Loch ist zu dünn, oder etwas ist dem Gewinde im Weg. | La paroi autour du trou est trop mince, ou quelque chose gêne le filetage.
 The shaft is too thin inside, or something is in the way of the thread. | Hriadeľ je vnútri príliš tenký alebo závitu niečo prekáža. | Hřídel je uvnitř příliš tenká, nebo závitu něco překáží. | Die Welle ist innen zu dünn, oder etwas ist dem Gewinde im Weg. | L'arbre est trop mince à l'intérieur, ou quelque chose gêne le filetage.
+There is already a configuration with this name. | Konfigurácia s týmto názvom už existuje. | Konfigurace s tímto názvem už existuje. | Es gibt schon eine Konfiguration mit diesem Namen. | Il existe déjà une configuration de ce nom.
+Default | Predvolená | Výchozí | Standard | Par défaut
+This configuration does not exist any more. | Táto konfigurácia už neexistuje. | Tato konfigurace už neexistuje. | Diese Konfiguration existiert nicht mehr. | Cette configuration n'existe plus.
+This configuration is used now. Switch to another one first. | Táto konfigurácia sa práve používa. Najprv prepnite na inú. | Tato konfigurace se právě používá. Nejdřív přepněte na jinou. | Diese Konfiguration wird gerade verwendet. Wechseln Sie zuerst zu einer anderen. | Cette configuration est utilisée. Passez d'abord à une autre.
+This step does not exist any more. | Tento krok už neexistuje. | Tento krok už neexistuje. | Dieser Schritt existiert nicht mehr. | Cette étape n'existe plus.
+This step is in no folder. | Tento krok nie je v žiadnom priečinku. | Tento krok není v žádné složce. | Dieser Schritt ist in keinem Ordner. | Cette étape n'est dans aucun dossier.
+Only the first or the last step can leave a folder. | Z priečinka sa dá vybrať iba prvý alebo posledný krok. | Ze složky lze vyjmout jen první nebo poslední krok. | Nur der erste oder letzte Schritt kann einen Ordner verlassen. | Seule la première ou la dernière étape peut quitter un dossier.
+This step is in a folder already. | Tento krok už je v priečinku. | Tento krok už je ve složce. | Dieser Schritt ist schon in einem Ordner. | Cette étape est déjà dans un dossier.
+Only a step right beside a folder can go into it. | Do priečinka sa dá vložiť iba krok hneď vedľa neho. | Do složky lze vložit jen krok hned vedle ní. | Nur ein Schritt direkt neben einem Ordner kann hinein. | Seule une étape juste à côté d'un dossier peut y entrer.
+The step that this one repeats does not exist any more. | Krok, ktorý sa tu opakuje, už neexistuje. | Krok, který se tu opakuje, už neexistuje. | Der Schritt, der hier wiederholt wird, existiert nicht mehr. | L'étape répétée ici n'existe plus.
+Select a face of a hole or an extrusion. | Vyberte plochu otvoru alebo vysunutia. | Vyberte plochu otvoru nebo vysunutí. | Wählen Sie eine Fläche einer Bohrung oder Extrusion. | Choisissez une face d'un perçage ou d'une extrusion.
+Only an extrusion, a revolution, a sweep, a loft or a hole can be repeated. For anything else copy the body. | Opakovať sa dá iba vysunutie, rotácia, ťahanie, spojenie profilov alebo otvor. Pri ostatnom kopírujte teleso. | Opakovat lze jen vysunutí, rotaci, tažení, spojení profilů nebo otvor. U ostatního kopírujte těleso. | Wiederholt werden können nur Extrusion, Drehung, Sweep, Loft und Bohrung. Kopieren Sie sonst den Körper. | Seuls une extrusion, une révolution, un balayage, un lissage ou un perçage se répètent. Sinon, copiez le corps.
+Select a line of a sketch. | Vyberte čiaru skice. | Vyberte čáru skici. | Wählen Sie eine Skizzenlinie. | Choisissez une ligne d'une esquisse.
+Select the faces to lean. | Vyberte plochy, ktoré sa majú skloniť. | Vyberte plochy, které se mají sklonit. | Wählen Sie die Flächen, die geneigt werden sollen. | Choisissez les faces à incliner.
+The angle is zero. | Uhol je nula. | Úhel je nula. | Der Winkel ist null. | L'angle est nul.
+These faces cannot lean this much. Try a smaller angle, or fewer faces. | Tieto plochy sa nedajú až tak skloniť. Skúste menší uhol alebo menej plôch. | Tyto plochy nelze tolik sklonit. Zkuste menší úhel nebo méně ploch. | Diese Flächen lassen sich nicht so weit neigen. Versuchen Sie einen kleineren Winkel oder weniger Flächen. | Ces faces ne peuvent pas s'incliner autant. Essayez un angle plus petit ou moins de faces.
+Only flat and round faces can lean. | Skloniť sa dajú iba rovné a oblé plochy. | Sklonit lze jen rovné a oblé plochy. | Nur ebene und runde Flächen lassen sich neigen. | Seules les faces planes et rondes peuvent s'incliner.
+A face that lies along the neutral plane cannot lean. | Plocha rovnobežná s neutrálnou rovinou sa nedá skloniť. | Plochu rovnoběžnou s neutrální rovinou nelze sklonit. | Eine Fläche parallel zur neutralen Ebene lässt sich nicht neigen. | Une face parallèle au plan neutre ne peut pas s'incliner.
+The rib does not meet the body on every side. Move the line, or choose the other side. | Rebro sa nedotýka telesa na každej strane. Posuňte čiaru alebo vyberte druhú stranu. | Žebro se nedotýká tělesa na každé straně. Posuňte čáru nebo vyberte druhou stranu. | Die Rippe trifft den Körper nicht auf jeder Seite. Verschieben Sie die Linie oder wählen Sie die andere Seite. | La nervure ne touche pas le corps de chaque côté. Déplacez la ligne ou choisissez l'autre côté.
+The lines are not connected. | Čiary nie sú spojené. | Čáry nejsou spojené. | Die Linien hängen nicht zusammen. | Les lignes ne sont pas reliées.
+The line of a rib must be open and have no branches. | Čiara rebra musí byť otvorená a bez odbočiek. | Čára žebra musí být otevřená a bez odboček. | Die Linie einer Rippe muss offen und ohne Verzweigungen sein. | La ligne d'une nervure doit être ouverte et sans branches.
+The line of the rib lies inside the body. Draw it where the rib should end. | Čiara rebra leží vnútri telesa. Nakreslite ju tam, kde má rebro končiť. | Čára žebra leží uvnitř tělesa. Nakreslete ji tam, kde má žebro končit. | Die Linie der Rippe liegt im Körper. Zeichnen Sie sie dort, wo die Rippe enden soll. | La ligne de la nervure est dans le corps. Tracez-la là où la nervure doit finir.
 # core: drawings
 Drawings need a body. Meshes cannot be used yet. | Výkres potrebuje teleso. Siete sa zatiaľ nedajú použiť. | Výkres potřebuje těleso. Sítě zatím nelze použít. | Zeichnungen brauchen einen Körper. Netze gehen noch nicht. | Une mise en plan demande un corps. Les maillages ne marchent pas encore.
 There is no body to draw yet. | Ešte tu nie je teleso na výkres. | Ještě tu není těleso na výkres. | Es gibt noch keinen Körper zum Zeichnen. | Il n'y a pas encore de corps à dessiner.

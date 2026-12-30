@@ -65,15 +65,18 @@ fun treeNames(steps: List<StepInfo>): List<String> {
     return names.asList()
 }
 /** A line of the tree. [below] another one stands a sketch that it is made of, and [sketches] tells that there are such ones. */
-class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean)
+class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean, /** Its heading; [step] is the first one in it then. */ val folder: StepFolder? = null, val inside: Boolean = false)
 /** A sketch is only shown below its step when that is [open], or when something is wrong with the sketch or it is [edited]. */
-fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List<TreeRow> {
+fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int, folders: List<StepFolder> = emptyList(), shut: Set<String> = emptySet()): List<TreeRow> {
     fun over(i: Int) = steps[i].user.takeIf { it in (i + 1)..now && steps[it].user < 0 } ?: -1 // not a step that is not built yet, or that stands below another one
     val under = steps.indices.filter { over(it) >= 0 }.groupBy { over(it) }
     val rows = ArrayList<TreeRow>()
-    for (i in steps.indices) if (steps[i].kind != "new" && over(i) < 0) {
-        rows += TreeRow(i, false, i in under)
-        for (k in under[i].orEmpty()) if (i in open || k == edited || steps[k].error.isNotEmpty()) rows += TreeRow(k, true, false)
+    for (i in steps.indices) {
+        val folder = folders.firstOrNull { i in it.first..it.last }
+        if (folder?.first == i) rows += TreeRow(i, false, false, folder)
+        if (steps[i].kind == "new" || over(i) >= 0 || folder != null && folder.id in shut) continue
+        rows += TreeRow(i, false, i in under, inside = folder != null)
+        for (k in under[i].orEmpty()) if (i in open || k == edited || steps[k].error.isNotEmpty()) rows += TreeRow(k, true, false, inside = folder != null)
     }
     return rows
 }

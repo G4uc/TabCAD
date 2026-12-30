@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,8 +101,17 @@ class Bench(val tool: Command) {
         if (two.leader == one.step) { a = two.link[0]; b = two.link[1] } else if (one.leader == two.step) { a = one.link[1]; b = one.link[0] }
     }
     var rows by mutableStateOf(emptyList<List<String>>())
+    /** Of [Native.mass] */
+    var mass by mutableStateOf(DoubleArray(0))
+    var of by mutableStateOf(false) // only of what was selected
     var apart by mutableFloatStateOf(0f)
 }
+/** At a tapped face: the [step] that made it, the first [sketch] of that or -1, and where the face looks to when it is flat; [at] is in dp. */
+class FaceMenu(val part: Part, val id: Int, val at: Offset, val step: Int, val sketch: Int, val normal: FloatArray?)
+/** A size of the part, with its own parameters and suppressed steps */
+class ConfigInfo(val nr: Int, val name: String, val used: Boolean)
+/** Steps beside each other that the tree shows below one name */
+class StepFolder(val id: String, val first: Int, val last: Int, val name: String)
 class ParameterInfo(val name: String, val text: String, val value: String) { val wrong get() = value.startsWith("!") }
 
 /** One open part as the UI sees it. The model itself is in C++. */
@@ -129,6 +139,8 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     /** The picture that was opened last, also when its tab is closed */
     var picture: Picture? = null
     var parameters by mutableStateOf(emptyList<ParameterInfo>())
+    var configs by mutableStateOf(emptyList<ConfigInfo>())
+    var folders by mutableStateOf(emptyList<StepFolder>())
     var message by mutableStateOf("")
         private set
     var changes = 0
@@ -338,11 +350,14 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var browsing = false
     /** Steps that made what is selected in the view, for the tree */
     var makers by mutableStateOf(emptySet<Int>()); private set
+    /** What can be done with the face that was tapped, in the layout with the tree */
+    var faceMenu by mutableStateOf<FaceMenu?>(null)
     private var shown: Part? = null
     private val restored = scope.launch { restore() }
 
     init {
         scene.onSelect = ::picked
+        scene.onTouched = { faceMenu = null }
         scene.onSketch = ::sketched
         scene.onContent = ::renewSizes
         scene.onRule = { rule, came ->
@@ -376,6 +391,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val steps = Native.steps(handle).map { line -> line.split('\t', limit = 9).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6].toInt(), it[7], it[8]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 8).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6] == "1", it[7]) } }
+        val configs = Native.configurations(handle).map { it.split('\t').let { c -> ConfigInfo(c[0].toInt(), c[1], c[2] == "1") } }
+        val folders = Native.stepFolders(handle).map { it.split('\t', limit = 4).let { f -> StepFolder(f[0], f[1].toInt(), f[2].toInt(), f[3]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
     }
     private fun refresh(part: Part, s: Snapshot) {
@@ -389,6 +406,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         part.areas = s.state[5]
         part.hasDrawing = s.state[6] != 0
         part.parameters = s.parameters
+        part.configs = s.configs
+        part.folders = s.folders
         trace("step ${part.step} of ${s.steps.size - 1}: ${s.steps.drop(1).joinToString { it.label + if (it.error.isEmpty()) "" else " (${it.error})" }}")
     }
 
@@ -531,10 +550,20 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     private fun findMakers(ids: List<Int>) {
         val part = current
+        faceMenu = null
         if (!treeStyle || part == null || ids.isEmpty() || part.isMesh || sketch != null) { makers = emptySet(); return }
+        val face = ids.singleOrNull()?.takeIf { !scene.quiet && !scene.holding && kindOf(it) == Native.FACES && form == null && bench == null && !measuring && !sectioning && !looking && print == null }
+        val at = scene.touchedAt
+        val revision = Native.viewRevision(scene.handle)
         launch {
-            val found = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() } ?: return@launch
-            if (part !== current || scene.selected != ids || found == makers) return@launch
+            val (found, normal) = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() to face?.let { f -> Native.facePlane(it, f, revision) } } ?: return@launch
+            if (part !== current || scene.selected != ids) return@launch
+            val step = found.filter { part.steps.getOrNull(it)?.isSketch == false }.maxOrNull()
+            if (face != null && step != null && form == null && part.canEdit) {
+                faceMenu = FaceMenu(part, face, at, step, part.steps.indexOfFirst { it.isSketch && it.user == step }, normal)
+                trace("face menu step $step flat ${normal != null}")
+            }
+            if (found == makers) return@launch
             makers = found
             trace("makers ${found.sorted().joinToString(" ")}")
         }
@@ -1051,11 +1080,14 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val b = Bench(tool)
             bench = b
             trace("bench $tool")
+            val picked = scene.selected.toIntArray()
+            val revision = Native.viewRevision(scene.handle)
             val (joints, rows) = onKernel(part, null) { doc ->
                 when (tool) {
                     Command.DriveJoints, Command.MotionLink -> Native.joints(doc) to emptyArray<String>()
                     Command.Interference -> emptyArray<String>() to Native.interference(doc)
                     Command.PartsList -> emptyArray<String>() to Native.partsList(doc)
+                    Command.MassProperties -> { b.mass = Native.mass(doc, picked, revision); b.of = picked.isNotEmpty(); emptyArray<String>() to emptyArray<String>() }
                     else -> emptyArray<String>() to emptyArray<String>()
                 }
             } ?: return@launch
@@ -1116,6 +1148,34 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val revision = Native.viewRevision(scene.handle)
         benchWanted = false
         change(part, tr("{0} moved", b.joint?.label ?: tr("Joint"))) { Native.drive(it, step, spec, revision, false, arrayOfNulls(1)).also { e -> if (e != null) b.error = e } }
+    }
+    /** The window stays open, so that several sizes can be looked at one after another. */
+    fun configure(command: String, done: String) {
+        val part = current ?: return
+        val b = bench ?: return
+        if (!part.canEdit) return
+        part.busy = true
+        launch {
+            val result = onKernel(part, null) { Native.configure(it, command) to Snapshot(it) }
+            part.busy = false
+            val (error, after) = result ?: return@launch
+            b.error = error
+            if (error != null) return@launch
+            changed(part, after, done)
+            trace("configure $command")
+            if (part === current && form == null) bench = b
+        }
+    }
+    fun fold(command: String, done: String) {
+        val part = current ?: return
+        if (form != null) closeForm()
+        change(part, done) { Native.fold(it, command) }
+        trace("fold $command")
+    }
+    fun showAll(kind: String, on: Boolean, done: String) {
+        val part = current ?: return
+        change(part, done) { Native.showAll(it, kind, on) }
+        trace("show all $kind $on")
     }
     fun keepLink(ends: Boolean) {
         val b = bench ?: return

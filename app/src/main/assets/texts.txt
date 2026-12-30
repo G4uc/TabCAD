@@ -1767,3 +1767,5 @@ The direction | smer | směr | Richtung | direction
 The motion | pohyb | pohyb | Bewegung | mouvement
 The tilt | náklon | náklon | Neigung | inclinaison
 {0}: {1} | {0}: {1} | {0}: {1} | {0}: {1} | {0} : {1}
+Move the keypad | Posunúť klávesnicu | Posunout klávesnici | Tastenfeld verschieben | Déplacer le pavé numérique
+In a number, one tap puts the cursor where you tap and two taps select the number up to the next sign. The keypad moves by its grip. | V čísle jedno ťuknutie položí kurzor tam, kam ťuknete, a dve ťuknutia označia číslo až po najbližší znak. Klávesnica sa posúva za úchyt. | V čísle jedno klepnutí umístí kurzor tam, kam klepnete, a dvě klepnutí označí číslo až po nejbližší znak. Klávesnice se posouvá za úchyt. | In einer Zahl setzt ein Tippen den Cursor an diese Stelle, zweimal Tippen markiert die Zahl bis zum nächsten Zeichen. Das Tastenfeld lässt sich am Griff verschieben. | Dans un nombre, un appui place le curseur à cet endroit et deux appuis sélectionnent le nombre jusqu'au signe suivant. Le pavé numérique se déplace par sa poignée.

@@ -193,7 +193,7 @@ private class Icon {
                 if (name == "showsedges") solid.points(floatArrayOf(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f), true)
                 if (name != "showsshaded") { line(4f, 7f, 12f, 11f, 20f, 7f); line(12f, 11f, 12f, 21f) }
                 if (name == "showswire") { line(4f, 17f, 12f, 13f, 20f, 17f); line(12f, 13f, 12f, 3f) }
-                if (name == "showsseen") for ((x, y) in listOf(-8f to 4f, 8f to 4f, 0f to -10f)) for (i in 0..2) { val a = 0.08f + i * 0.32f; line(12 + x * a, 13 + y * a, 12 + x * (a + 0.16f), 13 + y * (a + 0.16f)) }
+                if (name == "showsseen") { accent.points(floatArrayOf(4f, 17f, 12f, 13f, 20f, 17f), false); accent.points(floatArrayOf(12f, 13f, 12f, 3f), false) } // those behind in the second colour
             }
             "section" -> { shape(4f, 8f, 13f, 4f, 13f, 17f, 4f, 21f, filled = true); line(13f, 7f, 20f, 7f, 20f, 18f, 13f, 14f); line(6f, 12f, 11f, 9.8f); line(6f, 16f, 11f, 13.8f) }
             "plane" -> shape(3f, 17f, 9f, 7f, 21f, 7f, 15f, 17f, filled = true)

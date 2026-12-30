@@ -98,8 +98,8 @@ fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {
 private fun Relations(scene: Scene3D) {
     val c = LocalPalette.current
     Label(tr("CONSTRAINTS"), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp), 11, c.dim)
-    for (r in scene.relations.take(MOST_RELATIONS)) key(r.id) {
-        val command = Command.entries.firstOrNull { it.rule == if (r.rule == Native.POINT_ON) Command.Coincident.rule else r.rule } ?: return@key
+    val shown = scene.relations.take(MOST_RELATIONS).mapNotNull { r -> Command.entries.firstOrNull { it.rule == if (r.rule == Native.POINT_ON) Command.Coincident.rule else r.rule }?.let { r to it } }
+    for ((r, command) in shown) key(r.id) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Pressable({ scene.sketchDo(Native.SKETCH_PICK_RULE, r.id.toDouble()) }, Modifier.weight(1f).height(34.dp), lit = r.picked, hint = tr("Constraint {0}", command.title)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {

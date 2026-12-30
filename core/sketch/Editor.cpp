@@ -174,6 +174,7 @@ void SketchEditor::setTool(SketchTool tool, Rule rule) {
     }
     if (m_tool == SketchTool::Spline) endSpline();
     m_rounds = {};
+    m_ruled = false;
     std::vector<int> pair; // to be measured
     if (tool == SketchTool::Dimension && m_tool == SketchTool::Select && m_selected.size() <= 2 && std::none_of(m_selected.begin(), m_selected.end(), [&](int i) { return m_sketch.rule(i); })) pair = m_selected;
     if (pair.size() == 1 && !m_sketch.curve(pair[0])) pair.clear();
@@ -1203,15 +1204,17 @@ void SketchEditor::dropRule(int id) {
     changed();
 }
 void SketchEditor::constrainTap(int id) {
-    if (!id || m_sketch.rule(id) || has(m_selected, id)) return;
+    if (!id || m_sketch.rule(id)) return;
+    if (m_ruled) { m_selected.clear(); m_ruled = false; }
+    if (has(m_selected, id)) return;
     m_selected.push_back(id);
     const bool line = m_selected.size() == 1 && m_sketch.curve(id) && m_sketch.curve(id)->kind == CurveKind::Line;
     const size_t wanted = m_rule == Rule::Symmetric ? 3 : m_rule == Rule::Fix || ((m_rule == Rule::Horizontal || m_rule == Rule::Vertical) && line) ? 1 : 2;
     if (m_selected.size() < wanted) return;
     remember();
     m_message = hold(m_rule);
-    if (!m_message.empty()) m_undo.pop_back();
-    m_selected.clear();
+    m_ruled = m_message.empty();
+    if (!m_ruled) { m_undo.pop_back(); m_selected.clear(); }
     changed();
 }
 std::vector<Rule> SketchEditor::possible() const {

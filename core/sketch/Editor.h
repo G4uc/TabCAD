@@ -151,6 +151,7 @@ private:
     void sizeTap(int rule);
     void constrainTap(int id);
     std::string hold(Rule rule); // for the selected items
+    bool m_ruled = false; // the selected items have just got a constraint: the next tap begins with others
     struct Sign { size_t rule; Dot at; };
     std::vector<Sign> signs(double mm) const; // where the icons of the constraints are
     void remember();

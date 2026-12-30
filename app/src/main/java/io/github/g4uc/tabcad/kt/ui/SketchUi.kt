@@ -186,7 +186,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
         }
         if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && sketch.centred > 0) Toggle(tr("Centerline"), sketch.centred == 2) { scene.useTool(Command.Centerline.tool) } // of the selected lines
         if (!writing && !edits) Toggle(tr("Construction"), sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
-        if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && scene.relations.isNotEmpty()) Relations(scene)
+        if ((sketch.tool == Command.Select.tool || sketch.tool == Command.CONSTRAIN && sketch.selected > 1) && !writing && !scene.projecting && scene.relations.isNotEmpty()) Relations(scene)
         Toggle(tr("Snap to grid"), snaps) { snaps = !snaps; scene.sketchDo(Native.SKETCH_GRID, if (snaps) 1.0 else 0.0) }
         if (work.current?.hasBody == true) Toggle(tr("Show bodies"), scene.bodiesInSketch) { scene.showBodies(!scene.bodiesInSketch) }
         if (sketch.tool == Command.Polygon.tool) Option(SIDES, sides, { focus.clearFocus() }) { t ->

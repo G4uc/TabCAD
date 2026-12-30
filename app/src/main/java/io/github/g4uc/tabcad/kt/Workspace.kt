@@ -971,6 +971,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     fun showSizes(on: Boolean) {
         if (on == sizing) return
         sizing = on
+        scene.pinned = on
         trace("sizes $on")
         sizes = null
         if (form == null && sizesSeen || !on) resetPicking()

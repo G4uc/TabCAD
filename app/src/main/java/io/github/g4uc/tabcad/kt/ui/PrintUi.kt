@@ -170,16 +170,13 @@ fun PrintResult(print: PrintStudio, modifier: Modifier) {
             }
             if (problem == null && print.show != PrintShow.Plain) {
                 Spacer(Modifier.height(4.dp))
-                if (print.show == PrintShow.Weak) Row(verticalAlignment = Alignment.CenterVertically) { Spacer(Modifier.size(14.dp).background(if (print.setup.newtons >= now.holds) Color(0xFFE2401F) else Color(0xFFF3C21B), Rounded)); Label(tr("Breaks first"), Modifier.padding(start = 6.dp), 12) }
+                if (print.show == PrintShow.Weak) Row(verticalAlignment = Alignment.CenterVertically) { Spacer(Modifier.size(14.dp).background(Color(0xFFE2401F), Rounded)); Label(tr("Breaks first"), Modifier.padding(start = 6.dp), 12) }
                 else {
-                    if (print.show == PrintShow.Stress) Label(tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9))), size = 12, fit = true)
                     Spacer(Modifier.fillMaxWidth().height(10.dp).background(RAMP, Rounded))
                     Row {
-                        // The colours stand for the same values whatever the force is, so they change with it; the middle one is a quarter
-                        fun at(part: Double) = if (print.show == PrintShow.Bend) millimetres(print.bendMost * part) else "${rough(100 * part)} %"
-                        Label("0", Modifier.weight(1f), 11, c.dim)
-                        Label(at(0.25), Modifier.weight(1f), 11, c.dim, align = TextAlign.Center, fit = true)
-                        Label(at(1.0), Modifier.weight(1f), 11, c.dim, align = TextAlign.End, fit = true)
+                        Label("0", size = 12, color = c.dim)
+                        val most = if (print.show == PrintShow.Bend) millimetres(print.bend) else tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9)))
+                        Label(most, Modifier.weight(1f), 12, bold = true, align = TextAlign.End, fit = true) // what the reddest place has; it changes with the force
                     }
                     if (print.show == PrintShow.Bend) Label(tr("Drawn larger than it is"), size = 11, color = c.dim)
                 }

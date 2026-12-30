@@ -92,8 +92,14 @@ import io.github.g4uc.tabcad.kt.scaledDensity
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import java.io.File
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
+import io.github.g4uc.tabcad.kt.Shows
 import java.util.Date
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Space above and below the 3D view, which is a separate Android view underneath. */
 const val TOP_HEIGHT = 156
@@ -340,7 +346,7 @@ private fun Ribbon(work: Workspace, settings: Settings, actions: Actions) {
                 focus.clearFocus() // what is typed in a field counts
                 if (sheet != null) work.closeDrawing() else if (picture != null) work.closePicture() else if (studio != null) work.closeRender() else if (work.print != null) work.closePrint() else work.finishSketch()
             }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), finish)
-        } else Row(Modifier.padding(start = 122.dp, top = 30.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        } else ToolRow(Modifier.padding(start = 122.dp, top = 30.dp)) {
             Sections(if (work.assembling) ToolTab.Assemble else ToolTab.Solid, work, settings, actions)
         }
         Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(c.line))
@@ -374,7 +380,22 @@ private fun ModeButton(work: Workspace, modifier: Modifier) {
 
 @Composable
 private fun ModeRibbon(tab: ToolTab, work: Workspace, settings: Settings, actions: Actions, modifier: Modifier) =
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Sections(tab, work, settings, actions) }
+    ToolRow(modifier) { Sections(tab, work, settings, actions) }
+
+/** Tools beside each other. Where there are more than fit, an arrow at that end says so and goes there. */
+@Composable
+fun ToolRow(modifier: Modifier, gap: Dp = 8.dp, edge: Dp = 0.dp, tools: @Composable RowScope.() -> Unit) {
+    val c = LocalPalette.current
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var wide by remember { mutableIntStateOf(0) }
+    Box(modifier.onSizeChanged { wide = it.width }) {
+        Row(Modifier.horizontalScroll(scroll).padding(horizontal = edge), Arrangement.spacedBy(gap), if (edge > 0.dp) Alignment.CenterVertically else Alignment.Top, tools)
+        @Composable fun arrow(glyph: String, hint: String, way: Int, side: Alignment) = Pressable({ scope.launch { scroll.animateScrollTo(scroll.value + way * wide * 7 / 10) } }, Modifier.align(side).size(26.dp, 60.dp), idle = c.panel, border = c.line, hint = hint) { Glyph(glyph, c.text, c.accent, 20.dp) }
+        if (scroll.canScrollBackward) arrow("left", tr("Tools before"), -1, Alignment.CenterStart)
+        if (scroll.canScrollForward) arrow("right", tr("More tools"), 1, Alignment.CenterEnd)
+    }
+}
 
 /** The sections of the toolbar with what the user wants to see of them; the rest of each is in a menu at its end. */
 @Composable
@@ -499,9 +520,21 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp)) {
             for (t in shown) key(t) {
                 if (t == Command.Lock) LockButton(work, actions)
+                else if (t == Command.Display) DisplayButton(work)
                 else IconButton(t.glyph, if (t == Command.Section) tr("Section view") else t.title, { t.run(work, actions) }, enabled = t.enabled(work), lit = t.lit(work))
             }
         }
+    }
+}
+
+/** How the part is shown: the icon says it, and the menu has all of them. */
+@Composable
+private fun DisplayButton(work: Workspace) {
+    val scene = work.scene
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(scene.shows.glyph, "${Command.Display.title}: ${scene.shows.title}", { open = true }, enabled = Command.Display.enabled(work))
+        MenuPopup(open, { open = false }) { for (s in Shows.entries) PictureItem(s.title, true, s.glyph, picked = s == scene.shows) { open = false; scene.showAs(s) } }
     }
 }
 

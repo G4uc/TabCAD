@@ -108,7 +108,8 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Right("Right", "cuberight"),
     Grid("Grid", "grid", Where.Both),
     Body("Body", "eye", Where.Both),
-    Wireframe("Wireframe", "wireframe", Where.Both),
+    /** A menu of [Shows] in the bar of the view */
+    Display("Display Style", "showsedges", Where.Bar),
     Save("Save", "save", Where.Both),
     ZoomIn("Zoom in", "plus", Where.Bar),
     ZoomOut("Zoom out", "minus", Where.Bar),
@@ -171,7 +172,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
                     else -> true
                 }
             }
-            Where.Bar -> return true
+            Where.Bar -> return this != Display || work.studio == null // Render has its own look
             else -> Unit
         }
         val sketch = work.scene.sketch
@@ -217,7 +218,6 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Where.Bar -> return this == Focus && work.focused || this == Lock && work.locked
             else -> when (this) {
                 RealSize -> return work.scene.real
-                Wireframe -> return work.scene.wireframe
                 Grid -> return work.scene.gridVisible
                 Section -> return work.current?.section != null
                 else -> Unit
@@ -287,7 +287,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Right -> scene.turnTo(0f, 0f)
             Grid -> scene.toggleGrid()
             Body -> scene.toggleBody()
-            Wireframe -> scene.toggleWireframe()
+            Display -> scene.showAs(Shows.entries[(scene.shows.ordinal + 1) % Shows.entries.size]) // only without its menu
             Save -> work.current?.let(actions::save)
             NewFile -> work.newFile()
             Open -> actions.open()
@@ -311,7 +311,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
         const val CONSTRAIN = 12
         private val ON_PAPER = setOf(Undo, Redo, Save, NewFile, Open) // while a drawing or a picture is shown
         private val IN_STUDIO = ON_PAPER + setOf(Fit, Top, Front, Right, Clear, Section, RealSize) // in the Render mode
-        private val IN_PRINT = setOf(Save, NewFile, Open, Fit, Top, Front, Right, RealSize, Wireframe, Grid, Export) // in 3D Print the part must stay as it is
+        private val IN_PRINT = setOf(Save, NewFile, Open, Fit, Top, Front, Right, RealSize, Grid, Export) // in 3D Print the part must stay as it is
         val MATERIALS = entries.filter { it.name.startsWith("Material") }
         val BACKDROPS = entries.filter { it.name.startsWith("Backdrop") }
         val VIEWS = listOf(ViewFront, ViewTop, ViewLeft, ViewRight, ViewBottom, ViewBack, ViewIso)

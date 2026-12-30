@@ -69,7 +69,6 @@ class PrintStudio(val part: Part, val handle: Long, first: PrintSetup) {
     var ways by mutableStateOf(emptyList<PrintWay>())
     var chosen by mutableIntStateOf(0) // a key
     var bend by mutableStateOf(0.0) // mm
-    var bendMost by mutableStateOf(0.0) // mm, what the last colour stands for
     var grams by mutableStateOf(0.0)
     /** Why there is no result, in the language of the interface */
     var problem by mutableStateOf<String?>(null)

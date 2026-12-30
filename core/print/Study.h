@@ -44,7 +44,6 @@ public:
     std::string solve(const PrintSetup& setup);
     const std::vector<PrintWay>& ways() const { return m_ways; } // the best first
     double bend() const { return m_bend; }                       // mm, of the place that moves most
-    double bendScale() const;                                    // mm that have the last colour in the picture: a fiftieth of the size
     double grams() const;
     double supportGrams(const PrintWay& w) const;
     const PrintWay* way(int key) const;
@@ -56,7 +55,7 @@ public:
     int rounds() const { return m_rounds; } // of the solver
     // The part as it lies in this orientation, in the middle of the plate; its triangles and edges keep their ids
     std::shared_ptr<const Mesh> lying(const PrintWay& way) const;
-    // The same to look at: with colours, supports and layers. The colours stand for shares of the strength (or of bendScale()), the middle one for a quarter, so they follow the force.
+    // The same to look at: with colours, supports and layers. The highest value in the part has the last colour.
     std::shared_ptr<const Mesh> picture(const PrintWay& way, PrintShow show, bool supports, bool layers) const;
     double stressAt(const double p[3]) const; // MPa (von Mises) in the material there; for the tests
 private:

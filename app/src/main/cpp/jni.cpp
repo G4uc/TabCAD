@@ -543,10 +543,10 @@ FN(jint, printLay)(JNIEnv*, jobject, jlong p, jint face) {
     guarded([&] { key = room(p).study.lay(std::uint32_t(face)); return std::string(); });
     return key;
 }
-// First how far it bends in mm, what it weighs in g and the bend in mm of the last colour; then key, side, grams of supports, mm² on the plate, height, N that it holds, score and how the part is turned (9) of every orientation, the best first
+// First how far it bends in mm, and what it weighs in g; then key, side, grams of supports, mm² on the plate, height, N that it holds, score and how the part is turned (9) of every orientation, the best first
 FN(jdoubleArray, printWays)(JNIEnv* env, jobject, jlong p) {
     const PrintStudy& s = room(p).study;
-    std::vector<double> v{s.bend(), s.grams(), s.bendScale()};
+    std::vector<double> v{s.bend(), s.grams()};
     for (const auto& w : s.ways()) { v.insert(v.end(), {double(w.key), double(w.side), s.supportGrams(w), w.contact, w.high, w.holds, w.score}); v.insert(v.end(), w.turn.begin(), w.turn.end()); }
     return doubles(env, v);
 }
@@ -576,10 +576,10 @@ FN(jint, viewShow)(JNIEnv*, jobject, jlong h, jlong scene) { // takes over what 
 }
 FN(jint, viewContentChanged)(JNIEnv*, jobject, jlong h) { return jint(view(h).contentChanged()); }
 FN(jint, viewPreviewChanged)(JNIEnv* env, jobject, jlong h, jintArray failed) { return jint(view(h).previewChanged(idList(env, failed))); }
-FN(jint, viewStyle)(JNIEnv* env, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast, jboolean axes, jboolean wire, jintArray colors) {
+FN(jint, viewStyle)(JNIEnv* env, jobject, jlong h, jboolean dark, jboolean body, jboolean grid, jboolean endless, jboolean contrast, jboolean axes, jint shows, jintArray colors) {
     SceneStyle s{bool(dark), bool(body), bool(grid), bool(endless), bool(contrast)};
     s.axes = axes;
-    s.wire = wire;
+    s.shows = Shows(std::clamp(int(shows), 0, 4));
     jint c[6]; // as in OwnColors
     if (colors && env->GetArrayLength(colors) == 6) { env->GetIntArrayRegion(colors, 0, 6, c); s.own = {c[0], c[1], c[2], c[3], c[4], c[5]}; }
     return jint(view(h).setStyle(s));

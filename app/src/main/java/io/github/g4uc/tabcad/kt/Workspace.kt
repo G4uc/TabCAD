@@ -763,8 +763,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun read(p: PrintStudio, v: DoubleArray) {
         p.bend = v[0]
         p.grams = v[1]
-        p.bendMost = v[2]
-        p.ways = v.drop(3).chunked(16).map { PrintWay(it[0].toInt(), it[1].toInt(), it[2], it[3], it[4], it[5], it[6], it.subList(7, 16).toList()) }
+        p.ways = v.drop(2).chunked(16).map { PrintWay(it[0].toInt(), it[1].toInt(), it[2], it[3], it[4], it[5], it[6], it.subList(7, 16).toList()) }
     }
     /** On the kernel thread. While faces are chosen, the part shows which ones they are. */
     private fun drawPrint(p: PrintStudio): Boolean =

@@ -15,6 +15,8 @@ struct OwnColors { // 0xRRGGBB, or -1 for the usual colour
     int outline = -1; // around selected lines, when their colour alone would not be seen everywhere
     int frame = -1;   // construction planes and axes
 };
+// How bodies are drawn. In Hidden and HiddenSeen the walls have the colour of the background and round ones an outline; HiddenSeen has the lines behind them in grey, Wire all alike.
+enum class Shows { ShadedEdges, Shaded, Hidden, HiddenSeen, Wire };
 struct SceneStyle {
     bool dark = false, body = true, grid = true;
     bool endless = false;  // the grid has no border and its spacing follows the zoom
@@ -23,7 +25,7 @@ struct SceneStyle {
     StudioLook studio = {};
     OwnColors own = {};
     bool axes = false;     // the origin with a short piece of each axis
-    bool wire = false;     // only the edges of the bodies, also those behind; a face is still found by a tap on it
+    Shows shows = Shows::ShadedEdges; // a face is found by a tap on it in every one of them, and the edges that are seen
 };
 struct GridPlane { Vec3 origin, x{1, 0, 0}, y{0, 1, 0}; bool sketch = false; }; // the ground, or an open sketch
 // What a tap may find
@@ -65,6 +67,7 @@ private:
         GLint mvp = -1, ids = -1, alpha = -1, eye = -1, up = -1, viewport = -1, width = -1, color = -1, bias = -1;
         GLint origin = -1, dx = -1, dy = -1, depth = -1, base = -1, pixel = -1, step = -1, minor = -1, alongX = -1, alongY = -1; // endless grid
         GLint cut = -1, hatch = -1;                    // section
+        GLint outline = -1, ink = -1;                            // width of the outline of a round face, 0 = shaded
         GLint dot = -1;                                // a line that is a round dot
     };
     struct Buffer { GLuint vao = 0, vbo = 0, ebo = 0; int count = 0; }; // corners of triangles through `ebo`: each is worked out once
@@ -76,11 +79,11 @@ private:
     static void uploadFaces(Buffer& b, const std::vector<TriVertex>& triangles);
     static void uploadLines(Buffer& b, const std::vector<Segment>& segments);
     static void pointLines(int first);
-    void drawFaces(const Frame& f, Vec3 color, const Buffer& b, Range r, float alpha = 1, float bias = 0);
+    void drawFaces(const Frame& f, Vec3 color, const Buffer& b, Range r, float alpha = 1, float bias = 0, float outline = 0, Vec3 ink = {});
     void drawAreas(const Frame& f, Vec3 color, Range r, float alpha) { drawFlat(f, color, m_areaBuffer, r, alpha); }
     void drawFlat(const Frame& f, Vec3 color, const Buffer& b, Range r, float alpha);
     void drawLines(const Frame& f, Vec3 color, float width, float bias, const Buffer& b, Range r);
-    void drawWalls(const Camera& cam, const Frame& f, Vec3 color, const Buffer& faces, const std::vector<MeshBody>& bodies);
+    void drawWalls(const Camera& cam, const Frame& f, Vec3 color, const Buffer& faces, const std::vector<MeshBody>& bodies, float outline = 0, Vec3 ink = {});
     Studio::View studioView(const Camera& cam, Vec2 px, const StudioLook& look, const Section& section) const;
     void fillCut(const Camera& cam, const Frame& f);
     void drawBody(const Camera& cam, const Frame& f, Vec3 face, Vec3 edge, float lineWidth, const Buffer& faces, const Buffer& lines, const std::vector<MeshBody>& bodies);

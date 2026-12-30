@@ -3,7 +3,6 @@ package io.github.g4uc.tabcad.kt.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,7 +61,7 @@ import io.github.g4uc.tabcad.kt.paneWide
 import io.github.g4uc.tabcad.kt.tr
 
 /** They are large, all others stand in stacks. */
-private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Hole, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
+private val LARGE = setOf(Command.Extrude, Command.Revolve, Command.Cut, Command.Hole, Command.Thread, Command.Fillet, Command.RectangularPattern, Command.Dimension, Command.Trim, Command.Offset, Command.Project, Command.Measure, Command.Section, Command.Interference, Command.RealSize,
     Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.InsertPart, Command.Joint, Command.NewComponent, Command.ExplodedView, Command.PartsList)
 
 /** The toolbar of the layout with the tree: large tools and stacks of small ones, with the tabs below them. */
@@ -74,7 +73,7 @@ fun TreeRibbon(work: Workspace, actions: Actions) {
     LaunchedEffect(sketching) { if (sketching) tab = ToolTab.TreeSketch else if (tab == ToolTab.TreeSketch) tab = ToolTab.TreeFeatures }
     Column(Modifier.fillMaxWidth().height(112.dp).background(c.panel)) {
         key(tab) {
-            Row(Modifier.fillMaxWidth().height(83.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+            ToolRow(Modifier.fillMaxWidth().height(83.dp), 3.dp, 6.dp) {
                 if (tab == ToolTab.TreeSketch) BigTool(if (sketching) Command.Finish else Command.Sketch, work, actions) // always there, because nothing else ends a sketch
                 TreeSections(tab, work, actions)
             }

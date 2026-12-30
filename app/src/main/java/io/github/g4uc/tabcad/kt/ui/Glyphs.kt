@@ -187,7 +187,14 @@ private class Icon {
             "interference" -> { shape(3f, 4f, 14f, 4f, 14f, 15f, 3f, 15f); shape(9f, 9f, 21f, 9f, 21f, 20f, 9f, 20f); solid.points(floatArrayOf(9f, 9f, 14f, 9f, 14f, 15f, 9f, 15f), true) }
             "partslist" -> { shape(3f, 4f, 21f, 4f, 21f, 20f, 3f, 20f); fill.points(floatArrayOf(3f, 4f, 21f, 4f, 21f, 9f, 3f, 9f), true); line(3f, 9f, 21f, 9f); line(3f, 14.5f, 21f, 14.5f); line(8.5f, 4f, 8.5f, 20f) }
             "exploded" -> { shape(8.5f, 9f, 15.5f, 9f, 15.5f, 15f, 8.5f, 15f, filled = true); shape(8.5f, 2.5f, 15.5f, 2.5f, 15.5f, 5.5f, 8.5f, 5.5f); shape(8.5f, 18.5f, 15.5f, 18.5f, 15.5f, 21.5f, 8.5f, 21.5f); accent.points(floatArrayOf(5f, 9f, 5f, 3f), false); accent.points(floatArrayOf(19f, 15f, 19f, 21f), false) }
-            "wireframe" -> { shape(4f, 9f, 15f, 9f, 15f, 20f, 4f, 20f); line(4f, 9f, 9f, 4f, 20f, 4f, 20f, 15f, 15f, 20f); line(15f, 9f, 20f, 4f); accent.points(floatArrayOf(4f, 20f, 9f, 15f, 20f, 15f), false); accent.points(floatArrayOf(9f, 15f, 9f, 4f), false) }
+            "showsedges", "showsshaded", "showshidden", "showsseen", "showswire" -> { // the cube as each style of the view draws it
+                val around = floatArrayOf(12f, 3f, 20f, 7f, 20f, 17f, 12f, 21f, 4f, 17f, 4f, 7f)
+                if (name == "showsshaded") { solid.points(around, true); fill.points(floatArrayOf(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f), true) } else shape(*around, filled = name == "showsedges")
+                if (name == "showsedges") solid.points(floatArrayOf(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f), true)
+                if (name != "showsshaded") { line(4f, 7f, 12f, 11f, 20f, 7f); line(12f, 11f, 12f, 21f) }
+                if (name == "showswire") { line(4f, 17f, 12f, 13f, 20f, 17f); line(12f, 13f, 12f, 3f) }
+                if (name == "showsseen") for ((x, y) in listOf(-8f to 4f, 8f to 4f, 0f to -10f)) for (i in 0..2) { val a = 0.08f + i * 0.32f; line(12 + x * a, 13 + y * a, 12 + x * (a + 0.16f), 13 + y * (a + 0.16f)) }
+            }
             "section" -> { shape(4f, 8f, 13f, 4f, 13f, 17f, 4f, 21f, filled = true); line(13f, 7f, 20f, 7f, 20f, 18f, 13f, 14f); line(6f, 12f, 11f, 9.8f); line(6f, 16f, 11f, 13.8f) }
             "plane" -> shape(3f, 17f, 9f, 7f, 21f, 7f, 15f, 17f, filled = true)
             "offsetplane" -> { line(3f, 20f, 8f, 13f, 21f, 13f, 16f, 20f, 3f, 20f); shape(3f, 11f, 8f, 4f, 21f, 4f, 16f, 11f, filled = true); accent.points(floatArrayOf(12f, 16.5f, 12f, 8f), false) }

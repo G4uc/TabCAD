@@ -42,15 +42,15 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     Assemble("PARTS", ToolTab.Assemble, listOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup, Command.Move), setOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup)),
     Joints("JOINTS", ToolTab.Assemble, listOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin), setOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin)),
     Motion("MOTION", ToolTab.Assemble, listOf(Command.DriveJoints, Command.MotionLink, Command.ContactSet), setOf(Command.DriveJoints, Command.MotionLink, Command.ContactSet)),
-    AssembleInspect("INSPECT", ToolTab.Assemble, listOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize, Command.Wireframe), setOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize, Command.Wireframe)),
-    Inspect("INSPECT", ToolTab.Solid, listOf(Command.Measure, Command.Section, Command.RealSize, Command.Wireframe)),
+    AssembleInspect("INSPECT", ToolTab.Assemble, listOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize), setOf(Command.Interference, Command.PartsList, Command.ExplodedView, Command.Measure, Command.Section, Command.RealSize)),
+    Inspect("INSPECT", ToolTab.Solid, listOf(Command.Measure, Command.Section, Command.RealSize)),
 
     SketchSelect("SELECT", ToolTab.Sketch, listOf(Command.Select, Command.Dimension), setOf(Command.Select, Command.Dimension)),
     SketchSolid("SOLID", ToolTab.Sketch, listOf(Command.Extrude, Command.Revolve, Command.Sweep, Command.Loft), setOf(Command.Extrude, Command.Revolve)),
     SketchCreate("CREATE", ToolTab.Sketch,
         listOf(Command.Freehand, Command.Line, Command.Rectangle, Command.Circle, Command.Arc, Command.Polygon, Command.Ellipse, Command.Spline, Command.Text, Command.Project, Command.ImportSvg, Command.Slot, Command.Point, Command.Construction),
         setOf(Command.Freehand, Command.Line, Command.Rectangle, Command.Circle, Command.Arc, Command.Polygon, Command.Ellipse, Command.Spline, Command.Text, Command.Project)),
-    SketchModify("MODIFY", ToolTab.Sketch, listOf(Command.Trim, Command.Corner, Command.Offset, Command.Mirror, Command.Delete), setOf(Command.Trim, Command.Corner, Command.Offset, Command.Mirror, Command.Delete)),
+    SketchModify("MODIFY", ToolTab.Sketch, listOf(Command.Offset, Command.Trim, Command.Corner, Command.Mirror, Command.Delete), setOf(Command.Trim, Command.Corner, Command.Offset, Command.Mirror, Command.Delete)),
     SketchConstraints("CONSTRAINTS", ToolTab.Sketch, Command.entries.filter { it.rule >= 0 }, Command.entries.filter { it.rule >= 0 }.toSet()),
 
     // The layout with the tree: large tools and stacks of small ones
@@ -62,10 +62,10 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     TreeBodies("BODIES", ToolTab.TreeFeatures, listOf(Command.Move, Command.ImportSvg, Command.Parameters)),
     TreeDimension("DIMENSION", ToolTab.TreeSketch, listOf(Command.Dimension)),
     TreeEntities("ENTITIES", ToolTab.TreeSketch, listOf(Command.Line, Command.Rectangle, Command.Slot, Command.Circle, Command.Arc, Command.Polygon, Command.Spline, Command.Ellipse, Command.Text, Command.Corner, Command.Point, Command.Freehand)),
-    TreeEdit("EDIT", ToolTab.TreeSketch, listOf(Command.Trim, Command.Project, Command.Offset, Command.Mirror, Command.Construction)),
+    TreeEdit("EDIT", ToolTab.TreeSketch, listOf(Command.Trim, Command.Offset, Command.Project, Command.Mirror, Command.Construction)),
     TreeRelations("RELATIONS", ToolTab.TreeSketch, Command.entries.filter { it.rule >= 0 }),
     TreeSelect("SELECT", ToolTab.TreeSketch, listOf(Command.Select, Command.Delete, Command.LookAt)),
-    TreeInspect("INSPECT", ToolTab.TreeEvaluate, listOf(Command.Measure, Command.Section, Command.Interference, Command.RealSize, Command.Wireframe)),
+    TreeInspect("INSPECT", ToolTab.TreeEvaluate, listOf(Command.Measure, Command.Section, Command.Interference, Command.RealSize)),
     TreeOutput("OUTPUT", ToolTab.TreeEvaluate, listOf(Command.Render, Command.Drawing, Command.Picture, Command.Print, Command.Export)),
     TreeMates("MATES", ToolTab.TreeAssembly, listOf(Command.InsertPart, Command.Joint, Command.AsBuiltJoint, Command.JointOrigin, Command.Align)),
     TreeParts("PARTS", ToolTab.TreeAssembly, listOf(Command.NewComponent, Command.Move, Command.Ground, Command.RigidGroup)),
@@ -88,9 +88,9 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     PictureEdit("EDIT", ToolTab.Picture, listOf(Command.ImageLook, Command.ImageCrop, Command.ImageErase, Command.ImageDraw, Command.ImageScale, Command.ImageRotate)),
     PictureUse("USE", ToolTab.Picture, listOf(Command.ImageToSketch, Command.ImageOnPlane)),
     ViewBar("VIEW BAR", ToolTab.View,
-        listOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.RoundMenu, Command.Focus, Command.Lock,
-            Command.Undo, Command.Redo, Command.Save, Command.Measure, Command.RealSize, Command.Wireframe, Command.LookAt, Command.Parameters),
-        setOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.RoundMenu, Command.Focus, Command.Lock));
+        listOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.Display, Command.RoundMenu, Command.Focus, Command.Lock,
+            Command.Undo, Command.Redo, Command.Save, Command.Measure, Command.RealSize, Command.LookAt, Command.Parameters),
+        setOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.Display, Command.RoundMenu, Command.Focus, Command.Lock));
 
     /** All of them are shown at first. */
     constructor(title: String, tab: ToolTab, commands: List<Command>) : this(title, tab, commands, commands.toSet())

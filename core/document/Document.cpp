@@ -569,6 +569,24 @@ Measured Document::measured(const std::vector<std::uint32_t>& ids, int revision)
     for (const auto id : ids) if (const TopoDS_Shape s = shapeOf(id); !s.IsNull()) items.push_back(s);
     return measure(items);
 }
+void Document::size(const std::vector<std::uint32_t>& ids, int revision) {
+    if (ids.empty()) m_sized.clear();
+    if (meshOnly() || revision != m_scene->content().revision) return;
+    m_sized.clear();
+    Item it;
+    for (const auto id : ids) if (m_sized.size() < kSized && item(id, it)) m_sized.push_back(it);
+}
+Measured Document::sizes(std::vector<std::uint32_t>& ids) const {
+    ids.clear();
+    if (meshOnly()) return {};
+    std::vector<TopoDS_Shape> items;
+    for (const auto& it : m_sized) {
+        const auto id = idOf(it);
+        if (!id || std::find(ids.begin(), ids.end(), id) != ids.end()) continue;
+        if (const TopoDS_Shape s = shapeOf(id); !s.IsNull()) { ids.push_back(id); items.push_back(s); }
+    }
+    return sizesOn(items);
+}
 
 std::vector<std::uint32_t> Document::areaIds(int step, const std::string& text) {
     std::vector<std::uint32_t> ids;

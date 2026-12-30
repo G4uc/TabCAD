@@ -147,6 +147,10 @@ public:
     bool facePlane(std::uint32_t id, int revision, gp_Dir& up, double& at) const;
     bool stepPlane(int step, gp_Dir& up, double& at) const; // the same for a step that makes a construction plane
     Measured measured(const std::vector<std::uint32_t>& ids, int revision) const;
+    // The items whose sizes stay on the part. They are known by name, so that they are found again after every change.
+    static constexpr size_t kSized = 40; // more would only cover each other
+    void size(const std::vector<std::uint32_t>& ids, int revision);
+    Measured sizes(std::vector<std::uint32_t>& ids) const; // as they are now, with their ids in the view
     // Assemblies. A row for every joint that moves: step, label, the step of the joint that it follows or -1, and for each
     // motion its key, name, value, smallest and largest one, all with tabs between them
     std::vector<std::string> joints() const;
@@ -216,6 +220,7 @@ private:
     std::string m_note;
     struct Seen { TopoDS_Shape of; std::vector<std::string> hidden; Body body; };
     mutable std::list<Seen> m_seen; // the last few
+    std::vector<Item> m_sized;
     std::vector<Item> m_areas, m_curves, m_planes; // of the sketches and the construction in the view, by id
     std::vector<gp_Pnt> m_points;
     // How a sketch looks, by the id of its step. It is worked out once, not after every change of something else.

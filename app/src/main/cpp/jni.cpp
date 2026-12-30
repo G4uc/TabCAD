@@ -360,17 +360,33 @@ FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
     double at = 0;
     return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
+static void drawn(const Measured& m, std::vector<std::string>& l) {
+    for (const auto* all : {&m.lines, &m.sizes}) for (const auto& [a, b, value] : *all) {
+        char t[200];
+        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+        l.push_back(t + value);
+    }
+}
 // Rows of a label and a value, titles without a value, and lines to draw as "@", for the sizes of an item "#", with six numbers and what is written there
 FN(jobjectArray, measure)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
     std::vector<std::string> l;
     const std::vector<std::uint32_t> picked = idList(env, ids);
     const Measured m = doc(h).measured(picked, revision);
     for (const auto& [label, value] : m.rows) l.push_back(label + "\t" + value);
-    for (const auto* all : {&m.lines, &m.sizes}) for (const auto& [a, b, value] : *all) {
-        char t[200];
-        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
-        l.push_back(t + value);
-    }
+    drawn(m, l);
+    return strings(env, l);
+}
+// The items whose sizes stay on the part; and those sizes, after a row with the ids of the items
+FN(void, size)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) { guarded([&] { doc(h).size(idList(env, ids), revision); return std::string(); }); }
+FN(jobjectArray, sizes)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l(1);
+    guarded([&] {
+        std::vector<std::uint32_t> ids;
+        const Measured m = doc(h).sizes(ids);
+        for (const auto id : ids) l[0] += std::to_string(std::int32_t(id)) + " ";
+        drawn(m, l);
+        return std::string();
+    });
     return strings(env, l);
 }
 // step, mesh only, has a body, undo, redo, sketch areas in the view

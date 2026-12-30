@@ -116,6 +116,8 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     RoundMenu("Commands", "wheel", Where.Bar),
     Focus("Focus mode", "focus", Where.Bar),
     Lock("Lock touches", "lock", Where.Bar),
+    /** The sizes of what is selected stay on the part until it is switched off. */
+    Sizes("Show Sizes", "sizes", Where.Bar),
     NewFile("New File", "file"),
     Open("Open", "folder"),
     /** An Extrude that begins as a cut; only the layout with the tree shows it. */
@@ -172,7 +174,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
                     else -> true
                 }
             }
-            Where.Bar -> return this != Display || work.studio == null && work.print == null // Render has its own look, and 3D Print needs the walls
+            Where.Bar -> return if (this == Sizes) work.sizing || !part.isMesh && (part.hasBody || part.areas > 0) && work.studio == null && work.print == null && work.scene.sketch == null else this != Display || work.studio == null && work.print == null // Render has its own look, and 3D Print needs the walls
             else -> Unit
         }
         val sketch = work.scene.sketch
@@ -215,7 +217,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Where.Printing -> { val p = work.print ?: return false; return when (this) { PrintForce -> p.pick == PrintPick.Loaded; PrintHold -> p.pick == PrintPick.Held; PrintLay -> p.pick == PrintPick.Lay; PrintStress -> p.show == PrintShow.Stress; PrintWeak -> p.show == PrintShow.Weak; PrintBend -> p.show == PrintShow.Bend; PrintSupports -> p.supports; PrintLayers -> p.layers; PrintBest -> p.best != null && p.chosen == p.best?.key; else -> p.show != PrintShow.Plain } }
             Where.Paper -> { val sheet = work.sheet ?: return false; return when (this) { PaperSelect -> !sheet.dimensioning; PaperDimension -> sheet.dimensioning; PaperOverall -> sheet.paper?.overall == true; else -> this in VIEWS && sheet.paper?.views?.contains(nr) == true } }
             Where.Image -> { val picture = work.picture ?: return false; return pictureTool != null && picture.bitmap != null && picture.tool == pictureTool }
-            Where.Bar -> return this == Focus && work.focused || this == Lock && work.locked
+            Where.Bar -> return this == Focus && work.focused || this == Sizes && work.sizing || this == Lock && work.locked
             else -> when (this) {
                 RealSize -> return work.scene.real
                 Grid -> return work.scene.gridVisible
@@ -260,6 +262,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             InsertPart -> work.files = FileWindow(null, inserts = true)
             Measure -> if (work.measuring) work.closeMeasure() else work.openMeasure()
             Section -> work.toggleSection()
+            Sizes -> work.showSizes(!work.sizing)
             Render -> work.openRender()
             Drawing -> work.openDrawing()
             Print -> work.go(Mode.Print)

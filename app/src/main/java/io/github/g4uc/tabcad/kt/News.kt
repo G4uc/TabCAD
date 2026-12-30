@@ -20,6 +20,7 @@ object News {
             tr("In a number, one tap puts the cursor where you tap and two taps select the number up to the next sign. The keypad moves by its grip."),
             tr("In a sketch, a point divides a line into two, Offset and Trim go up to the point, and a point near a corner goes right into it."),
             tr("The constraints of selected lines are in the window of the sketch, where you can delete them. A new one is confirmed for a moment."),
+            tr("Show Sizes keeps the lengths, radii, areas and angles of what you select on the part, also in focus mode. Add it to the view bar in Settings."),
             tr("Scrolling a window over a slider no longer changes its value.")),
         "6.3" to listOf(
             tr("New: 3D Print shows how much force a print holds and where it breaks, for the material, the infill, the layers and the walls."),

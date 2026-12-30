@@ -161,6 +161,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     SketchOverlay(work.scene)
                     PullArrows(work)
                     MeasuredLines(work)
+                    SizesOnPart(work)
                     val print = work.print
                     val place = remember { WindowPlace(actions.settings) }
                     val table = maxWidth >= 760.dp && maxHeight >= 480.dp // else the window at the right has a page for it

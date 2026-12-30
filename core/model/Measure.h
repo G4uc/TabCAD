@@ -17,5 +17,7 @@ struct Measured {
 constexpr double kEndless = 100000; // mm
 // Sizes of one face, edge or point, and with two of them also what is between them. With more only the sums.
 Measured measure(const std::vector<TopoDS_Shape>& items);
+// Only what is written on the part: the sizes of each item, the angles of edges that meet, and what is between two items
+Measured sizesOn(const std::vector<TopoDS_Shape>& items);
 
 } // namespace tabcad

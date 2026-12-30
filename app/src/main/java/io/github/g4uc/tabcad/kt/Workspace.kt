@@ -146,6 +146,9 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     fun nameOf(made: String) = browser.firstOrNull { it.made == made }?.name ?: made
 }
 
+/** As many items as Document::kSized have their sizes on the part. */
+private const val MOST_SIZES = 40
+
 /** What [Workspace.note] shows; a new one each time, also with the same text */
 class Notice(val text: String, val good: Boolean)
 
@@ -295,6 +298,12 @@ class Workspace(private val context: Context, private val settings: Settings) {
     /** How often the lock kept a touch away */
     var refused by mutableStateOf(0)
     private var measureJob: Job? = null
+    /** The sizes of the selected items stay on the part, whatever else is done, until this is switched off. */
+    var sizing by mutableStateOf(false); private set
+    var sizes by mutableStateOf<Measured?>(null); private set
+    /** Other windows have their own use for taps and for the place on the part. */
+    val sizesSeen get() = sizing && !measuring && sketch == null && sheet == null && picture == null && studio == null && print == null
+    private var sizeJob: Job? = null
         private set
     /** Set while the start waits for an answer: open the last parts again (true) or start without them? */
     var reopen by mutableStateOf<CompletableDeferred<Boolean>?>(null)
@@ -335,6 +344,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     init {
         scene.onSelect = ::picked
         scene.onSketch = ::sketched
+        scene.onContent = ::renewSizes
         scene.onRule = { rule, came ->
             val name = Command.entries.firstOrNull { it.rule == if (rule == Native.POINT_ON) Command.Coincident.rule else rule }?.title.orEmpty()
             val text = if (came) tr("{0} added", name) else tr("{0} deleted", name)
@@ -958,6 +968,40 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (closing == null && picked.isNotEmpty()) measure(picked)
         }
     }
+    fun showSizes(on: Boolean) {
+        if (on == sizing) return
+        sizing = on
+        trace("sizes $on")
+        sizes = null
+        if (form == null && sizesSeen || !on) resetPicking()
+        if (on) { keepSizes(scene.selected); current?.say(if (scene.selected.isEmpty()) tr("Tap edges and faces to see their sizes on the part") else tr("Sizes stay on the part until you switch them off")) }
+        else { sizeJob?.cancel(); if (form == null && !measuring && sketch == null) scene.select(emptyList()); for (p in parts) launch { onKernel(p, Unit) { Native.size(it, IntArray(0), -1) } } }
+    }
+    /** What was tapped now has its sizes on the part. */
+    private fun keepSizes(ids: List<Int>) {
+        val part = current ?: return
+        val revision = Native.viewRevision(scene.handle)
+        sizeJob?.cancel()
+        sizeJob = launch { readSizes(part) { Native.size(it, ids.toIntArray(), revision) } }
+        if (ids.size > MOST_SIZES) note(tr("Only the first {0} items have their sizes on the part.", MOST_SIZES), false)
+    }
+    private suspend fun readSizes(part: Part, first: (Long) -> Unit = {}): List<Int> {
+        val answer = onKernel(part, null) { first(it); Native.sizes(it) } ?: return emptyList()
+        if (!sizing || part !== current) return emptyList()
+        sizes = Measured(answer.drop(1).toTypedArray())
+        trace("sizes on the part: ${answer.drop(1).joinToString("; ") { it.substringAfterLast('\t') }}")
+        return answer[0].trim().split(' ').filter { it.isNotEmpty() }.map(String::toInt)
+    }
+    /** The part has changed: the same items are found again, and are selected as before when no command needs the selection. */
+    private fun renewSizes() {
+        if (!sizing || !sizesSeen) return
+        val part = current ?: return
+        sizeJob?.cancel()
+        sizeJob = launch {
+            val ids = readSizes(part)
+            if (part === current && sizesSeen && form == null && !sectioning && bench == null && shown === part && ids != scene.selected) scene.select(ids)
+        }
+    }
     fun closeMeasure() {
         closeSection()
         closeBench()
@@ -1275,6 +1319,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         if (sectioning) { ids.lastOrNull()?.let(::cutAlongFace); return }
         studio?.let { chooseBodies(it, ids); return }
         print?.let { printPicked(it, ids); return }
+        if (form == null && sizesSeen && !scene.quiet) keepSizes(ids)
         val f = form ?: return
         val role = f.active ?: return
         ids.firstNotNullOfOrNull(Native::originOf)?.let { trace("origin plane $it"); pickFixed(role, it); return }
@@ -1330,7 +1375,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (shown === part) { if (after != null) scene.contentChanged() else scene.previewChanged(emptyList()) }
         }
     }
-    private fun resetPicking() = print.let { if (it != null) scene.pickable(if (it.pick != null) Native.FACES else 0, adding = it.pick == PrintPick.Held || it.pick == PrintPick.Loaded, boxes = false) else scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING, boxes = studio == null) }
+    private fun resetPicking() { usualPicking(); if (sizing) renewSizes() }
+    private fun usualPicking() = print.let { if (it != null) scene.pickable(if (it.pick != null) Native.FACES else 0, adding = it.pick == PrintPick.Held || it.pick == PrintPick.Loaded, boxes = false) else scene.pickable(if (studio != null) Native.FACES else Native.ANYTHING, adding = sizing && studio == null, boxes = studio == null) }
     private fun stopPreview() { wanted = false; onlySelection = false; previewJob?.cancel(); limitJob?.cancel(); waitJob?.cancel() }
 
     /**

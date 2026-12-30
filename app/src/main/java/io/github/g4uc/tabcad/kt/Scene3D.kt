@@ -171,9 +171,14 @@ class Scene3D {
         }
     }
 
-    fun show(scene: Long) { turn?.cancel(); straight = null; perform(Native.viewShow(handle, scene)) }
-    fun contentChanged() = perform(Native.viewContentChanged(handle))
-    fun previewChanged(failed: List<Int>) { perform(Native.viewPreviewChanged(handle, failed.toIntArray())); trace("failed ${failed.size}") }
+    /** The part looks different now, and what is selected may have gone. */
+    var onContent: () -> Unit = {}
+    /** The selection changes because the app says so and not because of a touch. */
+    var quiet = false; private set
+    private fun quietly(change: () -> Int) { quiet = true; try { perform(change()) } finally { quiet = false } }
+    fun show(scene: Long) { turn?.cancel(); straight = null; quietly { Native.viewShow(handle, scene) }; onContent() }
+    fun contentChanged() { quietly { Native.viewContentChanged(handle) }; onContent() }
+    fun previewChanged(failed: List<Int>) { quietly { Native.viewPreviewChanged(handle, failed.toIntArray()) }; onContent(); trace("failed ${failed.size}") }
     fun fit() { turn?.cancel(); if (sketch != null) lookAtSketch() else perform(Native.viewFit(handle)) }
     /** What windows hide at every side, from 0 to 1 of the view: [fit] puts the part beside them. */
     fun cover(left: Float, top: Float, right: Float, bottom: Float) = Native.viewCover(handle, left, top, right, bottom)
@@ -206,7 +211,7 @@ class Scene3D {
     }
     fun orbit(dx: Float, dy: Float) { turn?.cancel(); perform(Native.viewOrbit(handle, dx, dy)) }
     fun clearSelection() = perform(Native.viewClearSelection(handle))
-    fun select(ids: List<Int>, others: List<Int> = emptyList()) = perform(Native.viewSelect(handle, ids.toIntArray(), others.toIntArray()))
+    fun select(ids: List<Int>, others: List<Int> = emptyList()) = quietly { Native.viewSelect(handle, ids.toIntArray(), others.toIntArray()) }
     /** A command that takes areas may take one a second time. With [boxes] the pen selects all that is in the box it draws. */
     fun pickable(kinds: Int, adding: Boolean = false, boxes: Boolean = adding) = Native.viewPickable(handle, if (kinds != Native.ANYTHING && kinds and Native.AREAS != 0) kinds or Native.USED else kinds, adding, boxes)
     /** Then only the pen selects lines, and a finger faces and areas */

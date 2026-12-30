@@ -89,7 +89,7 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     PictureUse("USE", ToolTab.Picture, listOf(Command.ImageToSketch, Command.ImageOnPlane)),
     ViewBar("VIEW BAR", ToolTab.View,
         listOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.Display, Command.RoundMenu, Command.Focus, Command.Lock,
-            Command.Undo, Command.Redo, Command.Save, Command.Measure, Command.RealSize, Command.LookAt, Command.Parameters),
+            Command.Undo, Command.Redo, Command.Save, Command.Measure, Command.RealSize, Command.LookAt, Command.Parameters, Command.Sizes),
         setOf(Command.Fit, Command.ZoomIn, Command.ZoomOut, Command.Grid, Command.Section, Command.Display, Command.RoundMenu, Command.Focus, Command.Lock));
 
     /** All of them are shown at first. */

@@ -287,4 +287,43 @@ Measured measure(const std::vector<TopoDS_Shape>& items) {
     return out;
 }
 
+Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
+    Measured out;
+    for (size_t i = 0; i < items.size(); ++i) try { // one that cannot be measured does not take the others with it
+        const auto& s = items[i];
+        if (endless(s) || s.ShapeType() == TopAbs_VERTEX) continue;
+        describe(s, "", out);
+        if (s.ShapeType() == TopAbs_FACE) {
+            const auto& face = TopoDS::Face(s);
+            const gp_Pnt at = middle(face);
+            out.sizes.push_back({at, at, text(areaOf(face), " mm²")});
+            if (const BRepAdaptor_Surface f(face); f.GetType() == GeomAbs_Cone) out.sizes.push_back({at, at, text(2 * std::abs(f.Cone().SemiAngle()) * kDegrees, "°")});
+            continue;
+        }
+        const BRepAdaptor_Curve c(TopoDS::Edge(s));
+        if (c.GetType() == GeomAbs_Circle && !BRep_Tool::IsClosed(s)) { const gp_Pnt at = c.Circle().Location(); out.sizes.push_back({at, at, text((c.LastParameter() - c.FirstParameter()) * kDegrees, "°")}); }
+        if (c.GetType() == GeomAbs_Circle) { const gp_Pnt at = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) / 4); out.sizes.push_back({at, at, mm(lengthOf(TopoDS::Edge(s)))}); }
+        if (c.GetType() != GeomAbs_Line) continue;
+        for (size_t k = 0; k < i; ++k) { // the angle inside the corner of two straight edges
+            if (items[k].ShapeType() != TopAbs_EDGE || endless(items[k]) || BRepAdaptor_Curve(TopoDS::Edge(items[k])).GetType() != GeomAbs_Line) continue;
+            TopoDS_Vertex corner;
+            if (!TopExp::CommonVertex(TopoDS::Edge(items[k]), TopoDS::Edge(s), corner)) continue;
+            const gp_Pnt p = BRep_Tool::Pnt(corner);
+            const gp_Vec u(p, middle(TopoDS::Edge(items[k]))), v(p, middle(TopoDS::Edge(s)));
+            if (u.Magnitude() > 1e-9 && v.Magnitude() > 1e-9) out.sizes.push_back({p, p, text(u.Angle(v) * kDegrees, "°")});
+        }
+    } catch (const Standard_Failure&) {}
+    if (items.size() == 2) try {
+        Measured two;
+        between(items[0], items[1], two);
+        if (two.lines.size() > 1) two.lines.resize(1); // the distance itself
+        out.lines = two.lines;
+        TopoDS_Vertex corner;
+        const bool met = items[0].ShapeType() == TopAbs_EDGE && items[1].ShapeType() == TopAbs_EDGE && TopExp::CommonVertex(TopoDS::Edge(items[0]), TopoDS::Edge(items[1]), corner);
+        if (!met) out.sizes.insert(out.sizes.end(), two.sizes.begin(), two.sizes.end());
+    } catch (const Standard_Failure&) {}
+    out.rows.clear();
+    return out;
+}
+
 } // namespace tabcad

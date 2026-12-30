@@ -139,6 +139,10 @@ object Native {
     external fun stepPlane(doc: Long, step: Int): FloatArray?
     external fun facePlane(doc: Long, id: Int, revision: Int): FloatArray?
     external fun measure(doc: Long, ids: IntArray, revision: Int): Array<String>
+    /** The items whose sizes stay on the part */
+    external fun size(doc: Long, ids: IntArray, revision: Int)
+    /** Their ids now, and then the lines as from [measure] */
+    external fun sizes(doc: Long): Array<String>
     external fun parameters(doc: Long): Array<String>
     external fun setParameter(doc: Long, index: Int, name: String, expression: String): String?
     external fun removeParameter(doc: Long, index: Int): String?

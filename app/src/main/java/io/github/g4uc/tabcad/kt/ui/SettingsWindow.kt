@@ -387,7 +387,7 @@ internal fun <T> Switcher(name: String, options: List<Pair<T, String>>, now: T, 
     }
 }
 
-/** The marking menu as it will look, every place can be tapped. */
+/** The commands of the marking menu with their names, every place can be tapped. */
 @Composable
 private fun MenuEditor(menu: List<Command>, options: List<Command>, onChange: (List<Command>) -> Unit) {
     val c = LocalPalette.current
@@ -397,8 +397,11 @@ private fun MenuEditor(menu: List<Command>, options: List<Command>, onChange: (L
         menu.forEachIndexed { i, command ->
             val (x, y) = MENU_PLACES[i]
             Box(Modifier.offset(x.dp, y.dp)) {
-                Pressable({ choosing = i }, Modifier.size(96.dp, 40.dp), idle = c.raised, border = if (command == Command.None) c.off else c.line, lit = choosing == i) {
-                    Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (command == Command.None) c.off else c.text, lines = 2, align = TextAlign.Center, fit = true)
+                Pressable({ choosing = i }, Modifier.size(96.dp, 48.dp), idle = c.raised, border = if (command == Command.None) c.off else c.line, lit = choosing == i) {
+                    Column(Modifier.padding(horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (command != Command.None) Glyph(command.glyph, c.text, c.accent, 22.dp)
+                        Label(if (treeStyle) command.brief else command.title, size = 11, color = if (command == Command.None) c.off else c.text, align = TextAlign.Center, fit = true)
+                    }
                 }
                 MenuPopup(choosing == i, { choosing = -1 }) {
                     for (option in options) PictureItem(option.title, true, option.glyph.ifEmpty { null }, option == command) {

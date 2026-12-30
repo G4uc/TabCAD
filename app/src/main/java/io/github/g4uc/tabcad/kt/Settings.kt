@@ -41,6 +41,15 @@ class Settings(context: Context) {
             treeStyle = value.tree
         }
     init { interfaceScale = look.scale; treeStyle = look.tree }
+    /** The pane of the layout with the tree: its width in dp, and whether it is folded */
+    fun keepPane(wide: Int, folded: Boolean) {
+        paneWide = wide
+        paneFolded = folded
+        paneCalled = false
+        store.edit().putInt("paneWide", wide).putBoolean("paneFolded", folded).apply()
+        trace("pane $wide folded $folded")
+    }
+    init { paneWide = store.getInt("paneWide", PANE); paneFolded = store.getBoolean("paneFolded", false) }
     /** The code of a language, or empty for the one of the device */
     var language by saved(store.getString("language", null).orEmpty()) { putString("language", it); Texts.use(it) }
     init { Texts.use(language, context) }

@@ -4,9 +4,11 @@ import android.os.Build
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -108,34 +110,37 @@ fun LongLabel(text: String, modifier: Modifier = Modifier, size: Int = 13, color
 }
 
 /** Something to press, with the state colours all controls share. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Pressable(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, lit: Boolean = false, hint: String? = null,
-    idle: Color = Color.Transparent, border: Color = Color.Transparent, shape: Shape = Rounded, content: @Composable BoxScope.() -> Unit,
+    idle: Color = Color.Transparent, border: Color = Color.Transparent, shape: Shape = Rounded, hintAt: Dp = 34.dp, hintOnHold: Boolean = false, content: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalPalette.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
+    var held by remember { mutableStateOf(false) } // a finger rests on it: that shows the name and presses nothing
+    if (hintOnHold) LaunchedEffect(pressed) { if (!pressed) held = false }
     Box(
         modifier.background(if (pressed) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, shape).border(1.dp, border, shape)
-            .hoverable(source).clickable(source, null, enabled, role = Role.Button, onClick = onClick)
+            .hoverable(source).then(if (hintOnHold) Modifier.combinedClickable(source, null, enabled, role = Role.Button, onLongClick = { held = true }, onClick = onClick) else Modifier.clickable(source, null, enabled, role = Role.Button, onClick = onClick))
             .then(if (hint != null) Modifier.semantics { contentDescription = hint } else Modifier),
         Alignment.Center,
     ) {
         content()
-        if (hint != null) Hint(hint, hovered && !pressed)
+        if (hint != null) Hint(hint, hovered && !pressed || held, hintAt, if (held) 0 else 600)
     }
 }
 
 /** Name of a control while the pen or mouse rests above it. */
 @Composable
-internal fun Hint(text: String, near: Boolean) {
+internal fun Hint(text: String, near: Boolean, at: Dp = 34.dp, wait: Long = 600) {
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(near) { visible = false; if (near) { delay(600); visible = true } }
+    LaunchedEffect(near) { visible = false; if (near) { delay(wait); visible = true } }
     if (!visible) return
     val c = LocalPalette.current
-    val drop = with(LocalDensity.current) { 34.dp.roundToPx() }
+    val drop = with(LocalDensity.current) { at.roundToPx() }
     val density = LocalDensity.current
     Popup(Alignment.TopCenter, IntOffset(0, drop), properties = PopupProperties(focusable = false)) {
         Scaled(density) { Label(text, Modifier.background(c.raised, Rounded).border(1.dp, c.line, Rounded).padding(8.dp, 5.dp), 12) }

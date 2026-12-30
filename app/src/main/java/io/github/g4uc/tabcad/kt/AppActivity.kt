@@ -91,7 +91,7 @@ class AppActivity : ComponentActivity(), Actions {
                     if (full || barsHidden) WindowCompat.getInsetsController(window, window.decorView).useWholeScreen(full)
                     barsHidden = full; trace("full screen $full")
                 }
-                LaunchedEffect(look.scale, look.tree, work.focused) { view.requestApplyInsets() } // the bars have another height
+                LaunchedEffect(look.scale, look.tree, work.focused, paneWidth(resources)) { view.requestApplyInsets() } // the bars have another height, or the pane another width
                 LaunchedEffect(now, look) {
                     work.scene.setStyle(now, look)
                     WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !now; isAppearanceLightNavigationBars = !now }

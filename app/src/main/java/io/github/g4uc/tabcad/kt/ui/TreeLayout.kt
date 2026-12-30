@@ -1,6 +1,8 @@
 package io.github.g4uc.tabcad.kt.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,26 +22,42 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.g4uc.tabcad.kt.Command
+import io.github.g4uc.tabcad.kt.PANE
+import io.github.g4uc.tabcad.kt.STRIP
+import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.byName
+import io.github.g4uc.tabcad.kt.paneBusy
+import io.github.g4uc.tabcad.kt.paneCalled
+import io.github.g4uc.tabcad.kt.paneDropped
+import io.github.g4uc.tabcad.kt.paneOpen
+import io.github.g4uc.tabcad.kt.paneWide
 import io.github.g4uc.tabcad.kt.tr
 
 /** They are large, all others stand in stacks. */
@@ -143,16 +162,28 @@ private enum class PanePage(val glyph: String, private val usual: String) { Feat
 
 /** The pane at the left. The window of a command comes to the front in it, and the tree again when that is done. */
 @Composable
-fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier) -> Unit) {
+fun TreePane(work: Workspace, settings: Settings, wide: Int, window: @Composable (Modifier) -> Unit) {
     val c = LocalPalette.current
     val busy = work.scene.sketch != null || work.sectioning || work.looking || work.measuring || work.bench != null || work.form != null
     var page by rememberSaveable { mutableStateOf(PanePage.Features) }
     val focus = LocalFocusManager.current
-    LaunchedEffect(busy, work.form) { page = if (busy) PanePage.Properties else if (page == PanePage.Properties) PanePage.Features else page }
-    Row(modifier.fillMaxHeight().background(c.panel)) {
+    LaunchedEffect(busy, work.form) { page = if (busy) PanePage.Properties else if (page == PanePage.Properties) PanePage.Features else page; paneBusy = busy; paneCalled = busy }
+    DisposableEffect(Unit) { onDispose { paneBusy = false; paneCalled = false } }
+    val resources = LocalContext.current.resources
+    val open = paneOpen
+    var edge by remember { mutableStateOf<Float?>(null) } // where it is dragged to, in dp
+    fun drop(x: Float) { focus.clearFocus(); val to = paneDropped(x, resources); settings.keepPane(to ?: paneWide, to == null) }
+    Box(Modifier.zIndex(1f).width(wide.dp).fillMaxHeight().background(c.panel)) {
+    // A folded pane is only not placed: the window of a command makes the preview and answers the key Back
+    Row(Modifier.fillMaxSize().layout { content, space ->
+        val it = content.measure(if (open) space else Constraints.fixed(PANE.dp.roundToPx(), space.maxHeight))
+        layout(space.maxWidth, space.maxHeight) { if (open) it.place(0, 0) }
+    }) {
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth().height(36.dp).background(c.bar)) {
                 for (p in PanePage.entries) IconButton(p.glyph, p.hint, { focus.clearFocus(); page = p }, enabled = (p != PanePage.Properties || busy) && (work.print == null || p == page), lit = p == page, size = 36.dp)
+                Spacer(Modifier.weight(1f))
+                IconButton("left", tr("Hide the pane"), { focus.clearFocus(); settings.keepPane(paneWide, true) }, size = 36.dp)
             }
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             CompositionLocalProvider(LocalDocked provides true) { BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -167,6 +198,33 @@ fun TreePane(work: Workspace, modifier: Modifier, window: @Composable (Modifier)
                 }
             } }
         }
-        Spacer(Modifier.width(1.dp).fillMaxHeight().background(c.line))
+        PaneEdge(wide, { edge = it }, ::drop) { settings.keepPane(PANE, false) }
+    }
+    if (!open) Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f)) {
+            IconButton("right", tr("Show the pane"), { settings.keepPane(paneWide, false) }, size = 36.dp)
+            for (p in PanePage.entries) IconButton(p.glyph, p.hint, { page = p; settings.keepPane(paneWide, false) }, enabled = (p != PanePage.Properties || busy) && (work.print == null || p == page), size = 36.dp)
+            PaneEdge(wide, { edge = it }, ::drop) { settings.keepPane(PANE, false) }
+        }
+    }
+    edge?.let { Spacer(Modifier.offset((paneDropped(it, resources) ?: STRIP).dp - 3.dp).width(3.dp).fillMaxHeight().background(c.accent)) }
+    }
+}
+
+/** The right edge of the pane. A line follows the finger, and the pane gets its width when that is lifted, so that the 3D view changes its size only once. */
+@Composable
+private fun PaneEdge(wide: Int, onMove: (Float?) -> Unit, onDrop: (Float) -> Unit, onReset: () -> Unit) {
+    val c = LocalPalette.current
+    val from by rememberUpdatedState(wide)
+    val drop by rememberUpdatedState(onDrop)
+    val name = tr("Width of the pane")
+    Box(Modifier.width(if (paneOpen) 12.dp else STRIP.dp).fillMaxHeight().background(c.bar).semantics { contentDescription = name }
+        .pointerInput(Unit) {
+            var x = 0f
+            detectHorizontalDragGestures({ x = from.toFloat(); onMove(x) }, { onMove(null); drop(x) }, { onMove(null) }) { change, by -> change.consume(); x += by.toDp().value; onMove(x) }
+        }
+        .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onReset() }) }, Alignment.Center) {
+        Spacer(Modifier.align(Alignment.CenterEnd).width(1.dp).fillMaxHeight().background(c.line))
+        Spacer(Modifier.size(4.dp, 40.dp).background(c.dim, Rounded))
     }
 }

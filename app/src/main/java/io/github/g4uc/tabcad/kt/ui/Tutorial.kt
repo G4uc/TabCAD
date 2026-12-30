@@ -83,7 +83,7 @@ private fun lessons(settings: Settings): List<Lesson> {
         Lesson(tr("Select several"), if (pen) tr(if (left) "Hold a finger on the screen to the right of the pen, and tap with the pen. A second tap takes something away again." else "Hold a finger on the screen to the left of the pen, and tap with the pen. A second tap takes something away again.")
             else tr("Hold one finger on the screen and tap with another one. A second tap takes something away again.")) { several(it, pen, left) },
         Lesson(tr("Your commands"), (if (!button) tr("Hold the pen just above the screen and press its button. Your favourite commands appear around it.")
-            else tr(if (treeStyle) "Tap Commands in the bar over the part. Your favourite commands appear in the middle." else "Tap Commands at the bottom. Your favourite commands appear in the middle.")) + " " + tr("A sketch has a menu of its own. Choose what is in them in Settings, Input.")) { commands(it, button, left, menu) },
+            else tr(if (treeStyle) "Tap Commands in the bar over the part. Your favourite commands appear in the middle." else "Tap Commands at the bottom. Your favourite commands appear in the middle.")) + " " + tr("Rest the pen above an icon, or hold a finger on it, to read what it does.") + " " + tr("A sketch has a menu of its own. Choose what is in them in Settings, Input.")) { commands(it, button, left, menu) },
         Lesson(tr("Sketch"), tr(if (pen) "Tap {0}, then a plane. Draw with the pen, and give exact sizes with {1}. {2} brings you back." else "Tap {0}, then a plane. Draw with one finger, and give exact sizes with {1}. {2} brings you back.", Command.Sketch.title, Command.Dimension.title, Command.Finish.title)) { sketch(it, pen, left) },
         Lesson(tr("Make it solid"), tr("Tap the area between the lines, then {0}. Pull the arrow or enter the distance, and tap OK.", Command.Extrude.title)) { extrude(it, pen, left) },
         Lesson(tr("Change it later"), tr(if (treeStyle) "Every step stands in the tree at the left. Tap one and choose Edit: everything after it follows." else "Every step stands in the timeline at the bottom. Tap one and choose Edit: everything after it follows.")) { change(it, pen, left) },
@@ -296,11 +296,11 @@ private fun Stage.commands(t: Float, button: Boolean, left: Boolean, menu: List<
     } else if (t < 0.6f) drawPen(middle, 0f, left, pressed = t > 0.25f && t < 0.5f)
     if (open <= 0) return
     on.drawCircle(c.accent, 14f, middle, style = Stroke(2f))
-    for ((command, place) in menu.zip(MENU_PLACES)) if (command != Command.None) {
-        val at = middle + Offset(place.first, place.second) * open
-        plate(at, 94f, 36f, c.raised, c.line)
-        words(command.brief, at)
-    }
+    menu.take(MENU_PLACES.size).forEachIndexed { i, command -> if (command != Command.None) {
+        val at = middle + ringPlace(i) * open
+        plate(at, 40f, 40f, c.raised, c.line)
+        icon(command.glyph, at, 24f)
+    } }
 }
 
 private fun Stage.sketch(t: Float, pen: Boolean, left: Boolean) {

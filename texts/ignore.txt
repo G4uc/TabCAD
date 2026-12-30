@@ -134,3 +134,5 @@ windowY
 {} DESC
 {} LIKE ?
 {} kN
+paneFolded
+paneWide

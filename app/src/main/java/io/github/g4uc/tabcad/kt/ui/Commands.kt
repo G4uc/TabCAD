@@ -69,6 +69,9 @@ import io.github.g4uc.tabcad.kt.treePlane
 import io.github.g4uc.tabcad.kt.treeRole
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWord
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val LABEL get() = if (treeStyle) 88.dp else 76.dp
 
@@ -268,23 +271,28 @@ fun ValueRow(field: Size, text: String, parameters: List<String>, result: Double
 /** Where each command of the marking menu is, clockwise from the top. */
 val MENU_PLACES = listOf(0f to -58f, 104f to -58f, 86f to 0f, 104f to 58f, 0f to 58f, -104f to 58f, -86f to 0f, -104f to -58f)
 
-/** Marking menu: the pen button, a right click, or its own button when there is no pen. */
+/** The same for the menu itself, whose icons stand in a ring. */
+internal fun ringPlace(i: Int) = Offset(68 * sin(i * PI / 4).toFloat(), -68 * cos(i * PI / 4).toFloat())
+
+/** Marking menu: the pen button, a right click, or its own button when there is no pen. An icon says its name while the pen or mouse rests above it, or while a finger is held on it. */
 @Composable
 fun MarkingMenu(work: Workspace, actions: Actions, width: Float, height: Float) {
     val scene = work.scene
     val at = scene.menuAt ?: return
     val c = LocalPalette.current
-    val x = at.x.coerceIn(156f, maxOf(156f, width - 156))
-    val y = at.y.coerceIn(90f, maxOf(90f, height - 90))
+    val x = at.x.coerceIn(100f, maxOf(100f, width - 100))
+    val y = at.y.coerceIn(100f, maxOf(100f, height - 100))
     fun close() { scene.menuAt = null }
     BackHandler { close() }
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }) {
         Spacer(Modifier.at((x - 14).dp, (y - 14).dp).size(28.dp).border(2.dp, c.accent, CircleShape))
-        for ((command, place) in (if (scene.sketch != null) actions.settings.sketchMenu else actions.settings.menu).zip(MENU_PLACES)) {
-            if (command == Command.None) continue
+        val menu = if (scene.sketch != null) actions.settings.sketchMenu else actions.settings.menu
+        menu.take(MENU_PLACES.size).forEachIndexed { i, command ->
+            if (command == Command.None) return@forEachIndexed
+            val place = ringPlace(i)
             val enabled = command.enabled(work)
-            Pressable({ close(); command.run(work, actions) }, Modifier.at((x + place.first - 48).dp, (y + place.second - 20).dp).size(96.dp, 40.dp), enabled, idle = c.panel, border = c.line) {
-                Label(if (treeStyle) command.brief else command.title, Modifier.padding(horizontal = 3.dp), color = if (enabled) c.text else c.off, lines = 2, align = TextAlign.Center, fit = true)
+            Pressable({ close(); command.run(work, actions) }, Modifier.at((x + place.x - 24).dp, (y + place.y - 24).dp).size(48.dp), enabled, hint = command.title, idle = c.panel, border = c.line, shape = CircleShape, hintAt = if (place.y > 0) 52.dp else (-32).dp, hintOnHold = true) {
+                Glyph(command.glyph, if (enabled) c.text else c.off, if (enabled) c.accent else c.off, 26.dp)
             }
         }
     }

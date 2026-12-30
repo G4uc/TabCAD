@@ -12,10 +12,28 @@ import androidx.compose.runtime.setValue
 var treeStyle by mutableStateOf(false)
     internal set
 
-private const val PANE = 286 // dp, as wide as the window of a command
+const val PANE = 298 // dp, as wide as the window of a command with the edge that is dragged
+const val STRIP = 36 // dp, what stays of the folded pane, so that there is always something to open it with
+private const val LEAST = 200 // dp, the narrowest tree
+private const val FOLDS = 130 // dp, an edge that is dragged further to the left folds the pane
+
+/** What the user made of the pane; Settings keep it. */
+var paneWide by mutableStateOf(PANE)
+    internal set
+var paneFolded by mutableStateOf(false)
+    internal set
+/** The window of a command is in the pane. It needs the usual width, and opens a folded pane until it is done or folded again. */
+var paneBusy by mutableStateOf(false)
+var paneCalled by mutableStateOf(false)
+val paneOpen get() = !paneFolded || paneCalled
+
+private fun widthOf(resources: Resources) = resources.configuration.screenWidthDp * resources.displayMetrics.density / resources.scaledDensity()
+/** A width that the pane can have on this screen: whatever is stored, more than half of the screen stays for the part. */
+private fun allowed(wide: Int, resources: Resources) = wide.coerceIn(if (paneBusy) PANE else LEAST, maxOf(PANE, (widthOf(resources) * 0.45f).toInt()))
 /** The width of the pane in dp, which the 3D view leaves free; 0 where it would take too much of the screen. */
-fun paneWidth(resources: Resources): Int =
-    if (treeStyle && resources.configuration.screenWidthDp * resources.displayMetrics.density / resources.scaledDensity() >= 840) PANE else 0
+fun paneWidth(resources: Resources): Int = if (!treeStyle || widthOf(resources) < 840) 0 else if (paneOpen) allowed(paneWide, resources) else STRIP
+/** The width for an edge that is dropped at [x], or null when that folds the pane. */
+fun paneDropped(x: Float, resources: Resources): Int? = if (x < FOLDS) null else allowed(x.toInt(), resources)
 
 internal val TREE_COMMANDS = mapOf(
     Command.Extrude to "Extruded Boss/Base", Command.Revolve to "Revolved Boss/Base", Command.Sweep to "Swept Boss/Base", Command.Loft to "Lofted Boss/Base",

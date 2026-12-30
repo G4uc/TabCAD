@@ -147,7 +147,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                 else if (treeStyle && work.sheet == null && !work.looking && work.picture == null) TreeRibbon(work, actions) else Ribbon(work, actions.settings, actions)
                 val pane = if (focused) 0 else paneWidth(LocalContext.current.resources)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (pane > 0 && work.sheet == null && work.picture == null) TreePane(work, Modifier.width(pane.dp)) { SideContent(work, actions, it) }
+                if (pane > 0 && work.sheet == null && work.picture == null) TreePane(work, actions.settings, pane) { SideContent(work, actions, it) }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                     val sheet = work.sheet
                     if (sheet != null) { DrawingView(work, sheet, actions.settings); return@BoxWithConstraints }
@@ -230,7 +230,7 @@ private fun TopBar(work: Workspace, actions: Actions) {
                 PictureItem(tr("Close"), part != null, "close", onClick = item { part?.let(actions::close) })
                 MenuLine()
                 PictureItem(tr("Parameters…"), Command.Parameters.enabled(work), "fx", onClick = item { work.parametersOpen = true })
-                PictureItem(tr("Settings…"), true, "wheel", onClick = item { settingsOpen = true })
+                PictureItem(tr("Settings…"), true, "gear", onClick = item { settingsOpen = true })
             }
         }
         IconButton("save", tr("Save"), { part?.let(actions::save) }, enabled = part?.canEdit == true)

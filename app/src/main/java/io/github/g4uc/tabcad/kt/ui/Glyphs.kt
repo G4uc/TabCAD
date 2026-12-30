@@ -63,10 +63,24 @@ private class Icon {
     fun draw(name: String) {
         when (name) {
             "block" -> { shape(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f, filled = true); shape(4f, 7f, 12f, 11f, 12f, 21f, 4f, 17f); shape(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f) }
+            "cubetop", "cubefront", "cuberight" -> { // the side that is looked at is full
+                val top = floatArrayOf(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f); val front = floatArrayOf(4f, 7f, 12f, 11f, 12f, 21f, 4f, 17f); val right = floatArrayOf(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f)
+                shape(*top); shape(*front); shape(*right)
+                solid.points(if (name == "cubetop") top else if (name == "cubefront") front else right, true)
+            }
             "cube" -> { shape(12f, 3f, 20f, 7f, 12f, 11f, 4f, 7f); shape(4f, 7f, 12f, 11f, 12f, 21f, 4f, 17f, filled = true); shape(20f, 7f, 12f, 11f, 12f, 21f, 20f, 17f) }
             "file" -> { shape(6f, 3f, 14f, 3f, 19f, 8f, 19f, 21f, 6f, 21f, filled = true); line(14f, 3f, 14f, 8f, 19f, 8f) }
             "lock" -> { shape(5f, 11f, 19f, 11f, 19f, 21f, 5f, 21f, filled = true); line(8f, 11f, 8f, 7f, 9f, 4.5f, 12f, 3.2f, 15f, 4.2f, 16.2f, 6.5f); line(12f, 15f, 12f, 17.5f) }
             "locked" -> { shape(5f, 11f, 19f, 11f, 19f, 21f, 5f, 21f, filled = true); line(8f, 11f, 8f, 7f, 9f, 4.5f, 12f, 3.2f, 15f, 4.5f, 16f, 7f, 16f, 11f); line(12f, 15f, 12f, 17.5f) }
+            "gear" -> { // eight teeth
+                val rim = FloatArray(64)
+                for (i in 0 until 32) {
+                    val a = (i / 4 * 45 + floatArrayOf(-14f, -9f, 9f, 14f)[i % 4]) * PI / 180
+                    val r = if (i % 4 == 1 || i % 4 == 2) 9.8f else 7f
+                    rim[i * 2] = 12 + r * cos(a).toFloat(); rim[i * 2 + 1] = 12 + r * sin(a).toFloat()
+                }
+                shape(*rim, filled = true); circle(12f, 12f, 3.1f)
+            }
             "wheel" -> { circle(12f, 12f, 3f); for ((x, y) in listOf(12f to 4f, 20f to 12f, 12f to 20f, 4f to 12f)) circle(x, y, 2f, solid) }
             "sketch" -> { // a pencil on a sheet of paper
                 fill.points(floatArrayOf(3f, 3f, 16f, 3f, 16f, 21f, 3f, 21f), true); line(16f, 5f, 16f, 3f, 3f, 3f, 3f, 21f, 16f, 21f, 16f, 17f)
@@ -223,6 +237,7 @@ private class Icon {
             "down" -> line(7f, 10f, 12f, 15f, 17f, 10f)
             "up" -> line(7f, 14f, 12f, 9f, 17f, 14f)
             "right" -> line(10f, 7f, 15f, 12f, 10f, 17f)
+            "left" -> line(14f, 7f, 9f, 12f, 14f, 17f)
         }
     }
 }

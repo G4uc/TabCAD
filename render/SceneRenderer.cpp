@@ -231,6 +231,8 @@ Look look(const SceneStyle& s) {
     const OwnColors& own = s.own;
     if (own.edge >= 0) l.edge = rgb(own.edge);
     if (own.back >= 0) { l.back = rgb(own.back); l.grid = mix(l.back, s.dark ? Vec3{1, 1, 1} : Vec3{0, 0, 0}, 0.42f); }
+    // Where lines stand on the background and not on a wall, they must be seen there
+    if (s.shows != Shows::ShadedEdges && s.shows != Shows::Shaded && std::abs(bright(l.edge) - bright(l.back)) < 0.35f) l.edge = bright(l.back) < 0.5f ? Vec3{0.86f, 0.89f, 0.93f} : Vec3{0.13f, 0.15f, 0.18f};
     if (own.selected >= 0) {
         l.selected = rgb(own.selected);
         l.selectedFace = mix(l.face, l.selected, 0.7f);

@@ -156,17 +156,19 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     PullArrows(work)
                     MeasuredLines(work)
                     val print = work.print
+                    val place = remember { WindowPlace(actions.settings) }
                     val table = maxWidth >= 760.dp && maxHeight >= 480.dp // else the window at the right has a page for it
                     val room = listOf(maxWidth, maxHeight)
-                    LaunchedEffect(print, room, focused, print?.tableOpen, print?.seen) { // the part goes where no window hides it
+                    LaunchedEffect(print, room, focused, print?.tableOpen, print?.resultOpen, place.folded, print?.seen) { // the part goes where no window hides it
                         val roomy = print != null && !focused && maxWidth >= 600.dp
-                        if (roomy) work.scene.cover(232.dp / room[0], 0f, if (pane > 0) 0f else 278.dp / room[0], if (!table) 60.dp / room[1] else if (print?.tableOpen == true) 238.dp / room[1] else 104.dp / room[1]) else work.scene.cover(0f, 0f, 0f, 0f)
+                        if (roomy) work.scene.cover((if (print?.resultOpen == true) 232.dp else 56.dp) / room[0], 0f, if (pane > 0) 0f else (if (place.folded) 52.dp else 278.dp) / room[0], (if (table && print?.tableOpen == true) 238.dp else 60.dp) / room[1]) else work.scene.cover(0f, 0f, 0f, 0f)
                         if (print != null && print.seen && !print.framed) { print.framed = true; work.scene.fit() }
                     }
                     if (print != null) {
                         SideEffect { print.table = table }
-                        if (!focused) PrintResult(work, print, Modifier.padding(8.dp))
-                        if (table && !focused) PrintTable(work, print, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 64.dp).width((maxWidth - (if (pane > 0) 16.dp else 286.dp)).coerceAtMost(720.dp)))
+                        if (!focused) { if (print.resultOpen) PrintResult(print, Modifier.padding(8.dp)) else SideTab("right", "stress", tr("Show the result"), Modifier.padding(top = 8.dp)) { print.resultOpen = true } }
+                        if (table && !focused && !print.tableOpen) SideTab("right", "lay", tr("Show the orientations"), Modifier.align(Alignment.BottomStart).padding(bottom = 64.dp)) { print.tableOpen = true }
+                        else if (table && !focused) PrintTable(work, print, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 64.dp).width((maxWidth - (if (pane > 0) 16.dp else 286.dp)).coerceAtMost(720.dp)))
                     } else if (pane == 0 && !focused) Browser(work, Modifier.padding(8.dp), (maxHeight - 300.dp).coerceIn(102.dp, 306.dp))
                     NavigationBar(work, actions, if (pane > 0) Modifier.align(Alignment.TopCenter).padding(top = 8.dp) else Modifier.align(Alignment.BottomCenter).padding(bottom = if (focused) 0.dp else 8.dp))
                     // On a phone on its side only a heading would fit under the cube, so the window goes beside it
@@ -181,7 +183,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                         else Modifier.align(Alignment.TopCenter).padding(top = if (pane > 0) 60.dp else 8.dp)) {
                         LongLabel(notice, Modifier.padding(12.dp, 8.dp), color = if (work.scene.holding) palette.accent else palette.text, bold = work.scene.holding, lines = if (tight) 3 else 1)
                     }
-                    if (!focused) CubeAndCommand(work, actions, pane > 0, tight) // over the others, because its window can be moved
+                    if (!focused) CubeAndCommand(work, actions, place, pane > 0, tight) // over the others, because its window can be moved
                     Refused(work, Modifier.align(Alignment.Center))
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
@@ -445,14 +447,13 @@ fun Group(title: String, tools: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: Boolean, tight: Boolean) {
-    val settings = actions.settings
+private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, place: WindowPlace, docked: Boolean, tight: Boolean) {
     val scene = work.scene
-    val place = remember { WindowPlace(settings) }
+    LaunchedEffect(scene.sketch != null, work.sectioning, work.print, work.studio, work.measuring, work.bench != null, work.form) { place.fold(false) } // what is new shows its window
     val wide = LocalConfiguration.current.screenWidthDp >= 600 // not on a phone
-    val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } && !place.moved // it needs the whole height, so the cube goes beside it
-    val beside = tall || tight || !docked && wide && work.print != null && !place.moved
-    Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
+    val tall = !docked && wide && scene.sketch == null && !work.measuring && work.form?.kind.let { it == Kind.Move || it == Kind.Insert || it == Kind.Rectangular || it == Kind.Svg || it == Kind.Joint || it == Kind.AsBuilt } // it needs the whole height, so the cube goes beside it
+    val beside = tall || tight || !docked && wide && work.print != null // also when it is moved, else the window would change its height under the finger
+    Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = if (beside && place.folded) 56.dp else if (beside && !place.away) 302.dp else 8.dp).size(124.dp).pointerInput(Unit) {}) {
         ViewCube(scene, Modifier.align(Alignment.Center))
         IconButton("home", tr("Home view"), work::home, size = 32.dp)
     }
@@ -462,7 +463,13 @@ private fun BoxScope.CubeAndCommand(work: Workspace, actions: Actions, docked: B
             IconButton("check", if (form != null) tr("Accept") else tr("Accept the sketch"), { if (form != null) work.confirm() else work.finishSketch() }, size = 48.dp, enabled = form == null || form.ready && !work.preview.failed && work.current?.canEdit == true)
             if (form != null) IconButton("close", tr("Reject"), { work.closeForm() }, size = 48.dp)
         }
-    } else SideWindow(place, if (beside) 8.dp else if (work.print != null && !wide) 214.dp else 140.dp) { SideContent(work, actions, Modifier) }
+    } else SideWindow(place, if (beside) 8.dp else if (work.print != null && !wide) 214.dp else 140.dp, {
+        val form = work.form
+        if (form != null) {
+            IconButton("check", tr("Accept"), { work.confirm() }, size = 44.dp, enabled = form.ready && !work.preview.failed && work.current?.canEdit == true)
+            IconButton("close", tr("Reject"), { work.closeForm() }, size = 44.dp)
+        }
+    }) { SideContent(work, actions, Modifier) }
 }
 
 /** The window that belongs to what is being done */

@@ -151,12 +151,17 @@ fun Heading(title: String, ok: (() -> Unit)? = null, ready: Boolean = true, canc
     val c = LocalPalette.current
     val place = LocalWindowPlace.current
     Box(Modifier.fillMaxWidth().height(if (ok != null) 40.dp else 32.dp).background(c.bar, Rounded).movesWindow(place), Alignment.CenterStart) {
-        Label(title, Modifier.padding(start = 12.dp, end = if (ok != null) 76.dp else 30.dp), 12, bold = true, fit = true)
-        if (place?.moved == true) IconButton("dock", tr("Put the window back"), { place.settle(Offset.Zero) }, Modifier.align(Alignment.CenterEnd), size = 32.dp)
-        else if (place != null) Glyph("grip", c.dim, c.dim, 18.dp, Modifier.align(Alignment.CenterEnd).padding(end = 0.dp).then(Modifier.at((-7).dp, 0.dp)))
-        if (ok != null) Row(Modifier.align(Alignment.CenterEnd).padding(end = if (place != null) 32.dp else 0.dp)) {
-            IconButton("check", "OK", ok, enabled = ready)
-            IconButton("close", tr("Cancel"), cancel)
+        Label(title, Modifier.padding(start = 12.dp, end = (if (ok != null) 80.dp else 0.dp) + (if (place == null) 0.dp else if (ok == null || place.moved) 64.dp else 32.dp)), 12, bold = true, fit = true)
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+            if (ok != null) {
+                IconButton("check", "OK", ok, enabled = ready)
+                IconButton("close", tr("Cancel"), cancel)
+            }
+            if (place != null) {
+                if (place.moved) IconButton("dock", tr("Put the window back"), { place.settle(Offset.Zero) }, size = 32.dp)
+                else if (ok == null) Glyph("grip", c.dim, c.dim, 18.dp, Modifier.padding(horizontal = 7.dp))
+                IconButton("right", tr("Hide the window"), { place.fold(true) }, size = 32.dp)
+            }
         }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -218,7 +219,7 @@ private fun PaneEdge(wide: Int, onMove: (Float?) -> Unit, onDrop: (Float) -> Uni
     val from by rememberUpdatedState(wide)
     val drop by rememberUpdatedState(onDrop)
     val name = tr("Width of the pane")
-    Box(Modifier.width(if (paneOpen) 12.dp else STRIP.dp).fillMaxHeight().background(c.bar).semantics { contentDescription = name }
+    Box(Modifier.width(if (paneOpen) 12.dp else STRIP.dp).fillMaxHeight().background(c.bar).semantics { contentDescription = name }.systemGestureExclusion()
         .pointerInput(Unit) {
             var x = 0f
             detectHorizontalDragGestures({ x = from.toFloat(); onMove(x) }, { onMove(null); drop(x) }, { onMove(null) }) { change, by -> change.consume(); x += by.toDp().value; onMove(x) }

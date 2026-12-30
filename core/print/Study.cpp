@@ -663,6 +663,8 @@ double PrintStudy::stressAt(const double p[3]) const {
     return sum > 0 ? v / sum * m_setup.force : 0;
 }
 
+double PrintStudy::bendScale() const { return std::max({m_mesh->max[0] - m_mesh->min[0], m_mesh->max[1] - m_mesh->min[1], m_mesh->max[2] - m_mesh->min[2]}) * 0.02; }
+
 void PrintStudy::judge() {
     const auto& m = printMaterials()[size_t(m_setup.material)];
     double most = 0, least = 1e300;
@@ -833,13 +835,15 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
     std::vector<std::vector<TriVertex>> bands(kBands + 4); // the colours, the supports, what is held, where the force is, its arrow
     const Grid& g = *m_grid;
     std::vector<float> value;
-    float top = 1, stretch = 0;
+    float top = 1, stretch = 0, whole = 1; // the highest value, how far the bend is drawn, and the value of the last colour
     if (show == PrintShow::Bend) {
         value.resize(g.move.size());
         for (size_t i = 0; i < value.size(); ++i) value[i] = std::sqrt(g.move[i][0] * g.move[i][0] + g.move[i][1] * g.move[i][1] + g.move[i][2] * g.move[i][2]);
         top = *std::max_element(value.begin(), value.end());
-        const float size = std::max({m_mesh->max[0] - m_mesh->min[0], m_mesh->max[1] - m_mesh->min[1], m_mesh->max[2] - m_mesh->min[2]});
-        stretch = top > 0 ? size * 0.08f / top : 0; // far more than it really bends, else nobody would see it
+        const float real = float(m_setup.force / printMaterials()[size_t(m_setup.material)].stiff), limit = float(bendScale()); // mm for a value
+        whole = real > 0 ? limit / real : 1;
+        // Far more than it really bends, else nobody would see it, but more for a larger force
+        stretch = top > 0 ? std::max(real, limit * 4 * std::cbrt(std::min(1.f, top * real / limit)) / top) : 0;
     } else if (show != PrintShow::Plain) {
         value = load(way);
         auto sorted = value;
@@ -848,6 +852,8 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         top = sorted[skip];
     }
     if (!(top > 0)) top = 1;
+    const bool breaks = show == PrintShow::Weak && top >= 1;
+    if (show == PrintShow::Weak) whole = breaks ? std::max(1 / 0.7f, 1e-6f) : top; // where it breaks, or else where it would first
     const auto sample = [&](Spot& s, const float* own) { // from the corners of its box; those outside the part do not count
         const double q[3] = {own[0], own[1], own[2]};
         int c[3];
@@ -868,7 +874,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
                 sum += w;
             }
         }
-        s.v = sum > 0 ? float(std::clamp(v / sum / top, 0., 1.)) : 0;
+        s.v = sum > 0 ? float(show == PrintShow::Weak ? std::clamp(v / sum / whole, 0., 1.) : std::sqrt(std::clamp(v / sum / whole, 0., 1.))) : 0;
         if (stretch > 0 && sum > 0) { const float m[3] = {float(u[0] / sum), float(u[1] / sum), float(u[2] / sum)}; float t[3]; turned(way.turn, m, t); for (int k = 0; k < 3; ++k) s.p[k] += t[k] * stretch; }
     };
     const auto give = [&](const Spot& a, const Spot& b, const Spot& c, size_t band, std::uint32_t id) {
@@ -911,7 +917,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
                     (a.v <= limits[l] ? low : high).push_back(a);
                     if ((a.v <= limits[l]) != (b.v <= limits[l])) { const Spot m = mix(a, b, (limits[l] - a.v) / (b.v - a.v)); low.push_back(m); high.push_back(m); }
                 }
-                for (size_t k = 2; k < low.size(); ++k) give(low[0], low[k - 1], low[k], show == PrintShow::Weak ? (l ? kBands - 1 : 0) : l, own[i].id);
+                for (size_t k = 2; k < low.size(); ++k) give(low[0], low[k - 1], low[k], show == PrintShow::Weak ? (l ? (breaks ? kBands - 1 : kBands * 3 / 4) : 0) : l, own[i].id);
                 poly.swap(high);
             }
         }
@@ -926,7 +932,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         const double l = std::sqrt(double(d[0]) * d[0] + double(d[1]) * d[1] + double(d[2]) * d[2]);
         if (area > 0 && l > 0) {
             for (int k = 0; k < 3; ++k) { d[k] = float(d[k] / l); at[k] /= area; }
-            const float size = std::max({out->max[0] - out->min[0], out->max[1] - out->min[1], out->max[2] - out->min[2]}) * 0.28f;
+            const float size = std::max({out->max[0] - out->min[0], out->max[1] - out->min[1], out->max[2] - out->min[2]}) * 0.42f; // seen also below a part that stands on its head
             // It ends on the face when it pushes on it, and begins there when it pulls
             double facing = 0;
             for (const size_t i : facesOf(m_setup.loaded, true)) spots(&base->triangles[i], 1e9, [&](const double*, const double* n, double share) { facing += (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * share; });
@@ -938,7 +944,7 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
             const float w[3] = {d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]};
             constexpr int kSides = 20;
             // along the arrow, its radius: a stick with a tip
-            const float line[5][2] = {{0, 0}, {0, 0.035f}, {0.66f, 0.035f}, {0.66f, 0.1f}, {1, 0}};
+            const float line[5][2] = {{0, 0}, {0, 0.04f}, {0.68f, 0.04f}, {0.68f, 0.11f}, {1, 0}};
             for (int part = 0; part < 4; ++part) for (int i = 0; i < kSides; ++i) {
                 const auto corner = [&](int row, int step) {
                     TriVertex v{};

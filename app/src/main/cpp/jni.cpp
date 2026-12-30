@@ -543,11 +543,11 @@ FN(jint, printLay)(JNIEnv*, jobject, jlong p, jint face) {
     guarded([&] { key = room(p).study.lay(std::uint32_t(face)); return std::string(); });
     return key;
 }
-// First how far it bends in mm and what it weighs in g; then key, side, grams of supports, mm² on the plate, height, N that it holds, and score of every orientation, the best first
+// First how far it bends in mm, what it weighs in g and the bend in mm of the last colour; then key, side, grams of supports, mm² on the plate, height, N that it holds, score and how the part is turned (9) of every orientation, the best first
 FN(jdoubleArray, printWays)(JNIEnv* env, jobject, jlong p) {
     const PrintStudy& s = room(p).study;
-    std::vector<double> v{s.bend(), s.grams()};
-    for (const auto& w : s.ways()) v.insert(v.end(), {double(w.key), double(w.side), s.supportGrams(w), w.contact, w.high, w.holds, w.score});
+    std::vector<double> v{s.bend(), s.grams(), s.bendScale()};
+    for (const auto& w : s.ways()) { v.insert(v.end(), {double(w.key), double(w.side), s.supportGrams(w), w.contact, w.high, w.holds, w.score}); v.insert(v.end(), w.turn.begin(), w.turn.end()); }
     return doubles(env, v);
 }
 FN(jdoubleArray, printTurn)(JNIEnv* env, jobject, jlong p, jint key) { const PrintWay* w = room(p).study.way(key); return doubles(env, w ? std::vector<double>(w->turn.begin(), w->turn.end()) : std::vector<double>()); }

@@ -161,6 +161,12 @@ private class Icon {
             "insert" -> { shape(4f, 13f, 20f, 13f, 20f, 21f, 4f, 21f, filled = true); accent.points(floatArrayOf(12f, 2.5f, 12f, 10.5f), false); accent.points(floatArrayOf(8.5f, 7f, 12f, 10.5f, 15.5f, 7f), false) }
             "align" -> { shape(3f, 13f, 21f, 13f, 21f, 21f, 3f, 21f, filled = true); shape(8f, 4f, 16f, 4f, 16f, 11f, 8f, 11f); accent.points(floatArrayOf(12f, 2f, 12f, 22f), false) }
             "newcomponent" -> { shape(3f, 9f, 10f, 5f, 17f, 9f, 17f, 17f, 10f, 21f, 3f, 17f, filled = true); line(3f, 9f, 10f, 13f, 17f, 9f); line(10f, 13f, 10f, 21f); accent.points(floatArrayOf(19f, 2.5f, 19f, 8.5f), false); accent.points(floatArrayOf(16f, 5.5f, 22f, 5.5f), false) }
+            "pushtop", "pushbottom", "pushfront", "pushback", "pushleft", "pushright" -> { // an arrow to that side of a cube, as the cube of the view stands
+                shape(12f, 7.5f, 16f, 9.7f, 12f, 12f, 8f, 9.7f); shape(8f, 9.7f, 12f, 12f, 12f, 16.5f, 8f, 14.3f, filled = true); shape(16f, 9.7f, 12f, 12f, 12f, 16.5f, 16f, 14.3f)
+                val (x, y) = when (name) { "pushtop" -> 0f to -1f; "pushbottom" -> 0f to 1f; "pushfront" -> -0.87f to 0.5f; "pushback" -> 0.87f to -0.5f; "pushleft" -> -0.87f to -0.5f; else -> 0.87f to 0.5f }
+                fun way(far: Float, aside: Float) = floatArrayOf(12 + x * far - y * aside, 12 + y * far + x * aside)
+                accent.points(way(11f, 0f) + way(5.6f, 0f), false); accent.points(way(8.2f, 2.6f) + way(5.6f, 0f) + way(8.2f, -2.6f), false)
+            }
             "force" -> { shape(4f, 16f, 20f, 16f, 20f, 21f, 4f, 21f, filled = true); accent.points(floatArrayOf(12f, 2.5f, 12f, 14f), false); accent.points(floatArrayOf(8f, 10f, 12f, 14f, 16f, 10f), false) }
             "simulate" -> { shape(3f, 5f, 21f, 5f, 21f, 19f, 3f, 19f, filled = true); solid.points(floatArrayOf(9.5f, 8f, 16f, 12f, 9.5f, 16f), true) }
             "stress" -> { shape(3f, 9f, 21f, 9f, 21f, 17f, 3f, 17f, filled = true); solid.points(floatArrayOf(3f, 9f, 9f, 9f, 6f, 17f, 3f, 17f), true); line(12f, 9f, 9f, 17f); line(17f, 9f, 14f, 17f) }

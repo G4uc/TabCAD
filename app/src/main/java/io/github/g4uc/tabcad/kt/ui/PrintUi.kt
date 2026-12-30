@@ -120,10 +120,17 @@ fun PrintWindow(work: Workspace, print: PrintStudio, ways: Boolean, modifier: Mo
                 ValueField(force, { force = it; val next = print.setup.copy(force = it.trim().replace(',', '.')); if (next.newtons > 0) work.printSetup(next) }, tr("Force"), Modifier.weight(1f), wrong = print.setup.copy(force = force).newtons <= 0) { enter(); focus.clearFocus() }
                 Units(print.setup.unit) { work.printSetup(print.setup.copy(unit = it)) }
             }
-            Pick(tr("Direction"), PrintSetup.WAYS.mapIndexed { i, w -> i to tr(w.first) }, s.way) { work.printSetup(print.setup.copy(way = it)) }
-            Faces(work, print, PrintPick.Loaded, tr("Force on"), tr("Top of the part"), print.loaded.size)
-            Faces(work, print, PrintPick.Held, tr("Held at"), tr("Bottom of the part"), print.held.size)
-            Label(tr("The force comes from the side of the part as it is modelled, however it lies on the plate."), Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), 11, LocalPalette.current.dim, lines = 4)
+            val now = print.now
+            val from = now?.wayOf(s.push) ?: 0
+            Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) { Label(tr("Direction"), Modifier.width(84.dp).padding(end = 4.dp), fit = true); Label(if (from < 0) tr("At an angle") else tr(PrintSetup.WAYS[from].first), Modifier.weight(1f).padding(start = 10.dp), bold = true, fit = true) }
+            Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+                PrintSetup.WAYS.forEachIndexed { i, (name, glyph, way) -> IconButton(glyph, tr(name), { work.printSetup(print.setup.copy(push = now?.ofPart(way) ?: way)) }, lit = i == from, size = 39.dp) }
+            }
+            // The highest and the lowest faces are meant as the part is modelled, but they are called by where they are now
+            fun side(up: Double) = (now?.wayOf(listOf(0.0, 0.0, -up)) ?: if (up > 0) 0 else 1).let { if (it < 0) tr("At an angle") else tr(PrintSetup.SIDES[it]) }
+            Faces(work, print, PrintPick.Loaded, tr("Force on"), side(1.0), print.loaded.size)
+            Faces(work, print, PrintPick.Held, tr("Held at"), side(-1.0), print.held.size)
+            Label(tr("The red arrow on the part shows the force. It stays with the part when you turn it."), Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), 11, LocalPalette.current.dim, lines = 4)
         }
     }
 }
@@ -139,7 +146,7 @@ private val RAMP = Brush.horizontalGradient(listOf(Color(0xFF2B6FD6), Color(0xFF
 
 /** The result for the orientation on the plate */
 @Composable
-fun PrintResult(work: Workspace, print: PrintStudio, modifier: Modifier) {
+fun PrintResult(print: PrintStudio, modifier: Modifier) {
     val c = LocalPalette.current
     val now = print.now ?: return
     Panel(modifier.width(216.dp)) {
@@ -147,6 +154,7 @@ fun PrintResult(work: Workspace, print: PrintStudio, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Label(now.name, Modifier.weight(1f), bold = true)
                 if (print.working) Label(tr("Working…"), size = 11, color = c.dim)
+                IconButton("left", tr("Hide the result"), { print.resultOpen = false }, size = 30.dp)
             }
             val problem = print.problem
             if (problem != null) LongLabel(problem, color = c.warning, lines = 3)
@@ -162,13 +170,16 @@ fun PrintResult(work: Workspace, print: PrintStudio, modifier: Modifier) {
             }
             if (problem == null && print.show != PrintShow.Plain) {
                 Spacer(Modifier.height(4.dp))
-                if (print.show == PrintShow.Weak) Row(verticalAlignment = Alignment.CenterVertically) { Spacer(Modifier.size(14.dp).background(Color(0xFFE2401F), Rounded)); Label(tr("Breaks first"), Modifier.padding(start = 6.dp), 12) }
+                if (print.show == PrintShow.Weak) Row(verticalAlignment = Alignment.CenterVertically) { Spacer(Modifier.size(14.dp).background(if (print.setup.newtons >= now.holds) Color(0xFFE2401F) else Color(0xFFF3C21B), Rounded)); Label(tr("Breaks first"), Modifier.padding(start = 6.dp), 12) }
                 else {
+                    if (print.show == PrintShow.Stress) Label(tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9))), size = 12, fit = true)
                     Spacer(Modifier.fillMaxWidth().height(10.dp).background(RAMP, Rounded))
                     Row {
-                        Label("0", size = 11, color = c.dim)
-                        val most = if (print.show == PrintShow.Bend) millimetres(print.bend) else tr("{0} % of the strength", rough(100 * print.setup.newtons / now.holds.coerceAtLeast(1e-9)))
-                        Label(most, Modifier.weight(1f), 11, c.dim, align = TextAlign.End, fit = true)
+                        // The colours stand for the same values whatever the force is, so they change with it; the middle one is a quarter
+                        fun at(part: Double) = if (print.show == PrintShow.Bend) millimetres(print.bendMost * part) else "${rough(100 * part)} %"
+                        Label("0", Modifier.weight(1f), 11, c.dim)
+                        Label(at(0.25), Modifier.weight(1f), 11, c.dim, align = TextAlign.Center, fit = true)
+                        Label(at(1.0), Modifier.weight(1f), 11, c.dim, align = TextAlign.End, fit = true)
                     }
                     if (print.show == PrintShow.Bend) Label(tr("Drawn larger than it is"), size = 11, color = c.dim)
                 }
@@ -183,22 +194,21 @@ private fun Fact(name: String, value: String, bold: Boolean = false, color: Colo
     Label(value, color = color, bold = bold)
 }
 
-/** The orientations below the part, on a screen that has room for them */
+/** The orientations below the part, on a screen that has room for them. Its heading hides it into the left edge. */
 @Composable
 fun PrintTable(work: Workspace, print: PrintStudio, modifier: Modifier) {
     val c = LocalPalette.current
-    val open = print.tableOpen
     Panel(modifier) {
-        Pressable({ print.tableOpen = !open }, Modifier.fillMaxWidth().height(32.dp), idle = c.bar, hint = tr("Orientations")) {
+        Pressable({ print.tableOpen = false }, Modifier.fillMaxWidth().height(32.dp), idle = c.bar, hint = tr("Hide the orientations")) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(tr("Orientation"), Modifier.weight(1.5f), 12, bold = true)
                 Label(tr("Supports"), Modifier.weight(1f), 12, c.dim, align = TextAlign.End)
                 Label(tr("Strength"), Modifier.weight(1f), 12, c.dim, align = TextAlign.End)
                 Label(tr("Rating"), Modifier.weight(1.2f), 12, c.dim, align = TextAlign.Center)
-                Glyph(if (open) "down" else "up", c.dim, c.dim, 18.dp)
+                Glyph("left", c.dim, c.dim, 18.dp)
             }
         }
-        if (open) Column(Modifier.heightIn(max = 134.dp).verticalScroll(rememberScrollState())) { WayRows(work, print, false) }
+        Column(Modifier.heightIn(max = 134.dp).verticalScroll(rememberScrollState())) { WayRows(work, print, false) }
     }
 }
 /** Whether the strength is there and belongs to the load that is entered */

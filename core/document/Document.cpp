@@ -3,6 +3,9 @@
 #include "core/sketch/Svg.h"
 #include "core/sketch/Bent.h"
 #include "core/kernel/TestPart.h"
+#include <GProp_GProps.hxx>
+#include <GProp_PrincipalProps.hxx>
+#include <BRepGProp.hxx>
 #include <unordered_map>
 #include <set>
 #include <TopoDS_Vertex.hxx>
@@ -1146,7 +1149,12 @@ std::string Document::setParameter(int index, const std::string& name, const std
     if (index == int(items.size())) s.model.parameters.items.push_back({name, text});
     else {
         const std::string old = items[size_t(index)].name;
-        if (old != name) s.model.rename(old, name);
+        if (old != name) {
+            s.model.rename(old, name);
+            std::map<std::string, std::string> renamed; // also in the other configurations
+            for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("configdata.", 0) == 0) { std::string t = v; if (replaceWord(t, old, name)) renamed[k] = t; }
+            if (!renamed.empty()) setLook(s, renamed);
+        }
         s.model.parameters.items[size_t(index)] = {name, text};
     }
     s.model.computeFrom(1, false);
@@ -1161,6 +1169,190 @@ std::string Document::removeParameter(int index) {
     s.model.parameters.items.erase(s.model.parameters.items.begin() + index);
     commit(std::move(s));
     return {};
+}
+
+// ---- configurations ---------------------------------------------------------------
+
+// "length=60 mm;width=2 * length;!4;" with the ids of the suppressed steps
+std::string Document::written(const Model& m) const {
+    std::string t;
+    for (const auto& p : m.parameters.items) t += p.name + "=" + p.text + ";";
+    for (const auto& s : m.steps) if (s->feature->suppressed) t += "!" + std::to_string(s->feature->id) + ";";
+    return t;
+}
+std::vector<std::string> Document::configurations() const {
+    std::vector<std::string> rows;
+    if (meshOnly()) return rows;
+    std::map<int, std::string> all; // in the order they were made
+    for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("config.", 0) == 0) all[std::atoi(k.c_str() + 7)] = v;
+    const int now = std::atoi(look("configuse").c_str());
+    for (const auto& [n, name] : all) rows.push_back(std::to_string(n) + "\t" + name + "\t" + (n == now ? "1" : "0"));
+    return rows;
+}
+std::string Document::configure(const std::string& command) {
+    if (meshOnly()) return kNoMesh;
+    std::istringstream in(command);
+    std::string what, id, name;
+    in >> what;
+    if (what != "add") in >> id;
+    std::getline(in >> std::ws, name);
+    for (char& c : name) if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+    State next = m_history[m_now];
+    const std::string now = look("configuse");
+    if (what == "add" || what == "name") {
+        if (name.empty()) return "Type a name.";
+        if (name.size() > 100) return "This name is too long.";
+        for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("config.", 0) == 0 && v == name && k != "config." + id) return "There is already a configuration with this name.";
+    }
+    if (what == "add") {
+        int n = 1;
+        for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("config.", 0) == 0) n = std::max(n, std::atoi(k.c_str() + 7) + 1);
+        const std::string is = written(model());
+        std::map<std::string, std::string> values;
+        if (now.empty()) { // the part as it was until now is the first one
+            if (name == "Default") return "There is already a configuration with this name.";
+            values = {{"config.1", "Default"}, {"configdata.1", is}};
+            n = 2;
+        } else values["configdata." + now] = is;
+        values["config." + std::to_string(n)] = name;
+        values["configdata." + std::to_string(n)] = is;
+        values["configuse"] = std::to_string(n);
+        setLook(next, values);
+        record(std::move(next));
+        return {};
+    }
+    if (look("config." + id).empty()) return "This configuration does not exist any more.";
+    if (what == "name") {
+        setLook(next, {{"config." + id, name}});
+        record(std::move(next));
+        return {};
+    }
+    if (what == "delete") {
+        if (id == now) return "This configuration is used now. Switch to another one first.";
+        std::map<std::string, std::string> gone{{"config." + id, ""}, {"configdata." + id, ""}};
+        if (configurations().size() == 2) gone["config." + now] = gone["configdata." + now] = gone["configuse"] = ""; // one alone is none
+        setLook(next, gone);
+        record(std::move(next));
+        return {};
+    }
+    if (what != "use") return "Unknown command.";
+    if (id == now) return {};
+    setLook(next, {{"configdata." + now, written(model())}, {"configuse", id}});
+    std::map<std::string, std::string> texts;
+    std::set<int> off;
+    std::istringstream data(look("configdata." + id));
+    for (std::string one; std::getline(data, one, ';');) {
+        if (one[0] == '!') off.insert(std::atoi(one.c_str() + 1));
+        else if (const size_t is = one.find('='); is != std::string::npos) texts[one.substr(0, is)] = one.substr(is + 1);
+    }
+    for (auto& p : next.model.parameters.items) if (const auto t = texts.find(p.name); t != texts.end()) p.text = t->second; // newer ones stay
+    for (size_t i = 1; i < next.model.steps.size(); ++i) {
+        const Step& s = *next.model.steps[i];
+        const bool suppressed = off.count(s.feature->id) > 0;
+        if (s.feature->suppressed == suppressed) continue;
+        auto f = std::make_shared<Feature>(*s.feature);
+        f->suppressed = suppressed;
+        auto changed = std::make_shared<Step>(s);
+        changed->feature = f;
+        changed->numbers = {-1e301}; // so that it is worked out again
+        next.model.steps[i] = changed;
+    }
+    next.model.computeFrom(1, false);
+    commit(std::move(next));
+    return {};
+}
+
+// ---- folders of steps --------------------------------------------------------------
+
+std::vector<Document::StepFolder> Document::stepFolders() const {
+    std::vector<StepFolder> out;
+    if (meshOnly()) return out;
+    std::string before;
+    for (int i = 1; i < int(steps().size()); ++i) {
+        const std::string id = look("stepin." + std::to_string(steps()[size_t(i)]->feature->id)), name = id.empty() ? "" : look("stepfolder." + id);
+        const auto known = std::find_if(out.begin(), out.end(), [&](const StepFolder& f) { return f.id == id; });
+        if (!name.empty() && id == before) known->last = i;
+        else if (!name.empty() && known == out.end()) out.push_back({id, name, i, i});
+        else { before.clear(); continue; } // a step that was dragged away from its folder is not in it
+        before = id;
+    }
+    return out;
+}
+std::string Document::fold(const std::string& command) {
+    if (meshOnly()) return kNoMesh;
+    std::istringstream in(command);
+    std::string what, id, rest;
+    in >> what >> id;
+    std::getline(in >> std::ws, rest);
+    for (char& c : rest) if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+    State next = m_history[m_now];
+    const auto folders = stepFolders();
+    const auto folder = [&](const std::string& f) { return std::find_if(folders.begin(), folders.end(), [&](const StepFolder& k) { return k.id == f; }); };
+    if (what == "new" || what == "in") {
+        const int step = std::atoi(id.c_str());
+        if (step < 1 || step >= int(steps().size())) return "This step does not exist any more.";
+        const std::string key = "stepin." + std::to_string(steps()[size_t(step)]->feature->id);
+        const auto around = std::find_if(folders.begin(), folders.end(), [&](const StepFolder& f) { return f.first <= step && step <= f.last; });
+        if (what == "in" && rest == "-") {
+            if (around == folders.end()) return "This step is in no folder.";
+            if (step != around->first && step != around->last) return "Only the first or the last step can leave a folder.";
+            std::map<std::string, std::string> gone{{key, ""}};
+            if (around->first == around->last) gone["stepfolder." + around->id] = "";
+            setLook(next, gone);
+        } else {
+            if (around != folders.end()) return "This step is in a folder already.";
+            if (what == "in") {
+                const auto to = folder(rest);
+                if (to == folders.end()) return "This folder does not exist any more.";
+                if (step != to->first - 1 && step != to->last + 1) return "Only a step right beside a folder can go into it.";
+                setLook(next, {{key, rest}});
+            } else {
+                if (rest.empty()) return "Type a name.";
+                if (rest.size() > 100) return "This name is too long.";
+                int n = 1;
+                while (!look("stepfolder.f" + std::to_string(n)).empty()) ++n;
+                std::map<std::string, std::string> values{{key, "f" + std::to_string(n)}, {"stepfolder.f" + std::to_string(n), rest}};
+                for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("stepin.", 0) == 0 && v == "f" + std::to_string(n) && k != key) values[k] = ""; // of a folder that is gone
+                setLook(next, values);
+            }
+        }
+    } else {
+        if (folder(id) == folders.end()) return "This folder does not exist any more.";
+        if (what == "name") {
+            if (rest.empty()) return "Type a name.";
+            if (rest.size() > 100) return "This name is too long.";
+            setLook(next, {{"stepfolder." + id, rest}});
+        } else if (what == "delete") {
+            std::map<std::string, std::string> gone{{"stepfolder." + id, ""}};
+            for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("stepin.", 0) == 0 && v == id) gone[k] = "";
+            setLook(next, gone);
+        } else return "Unknown command.";
+    }
+    record(std::move(next));
+    return {};
+}
+
+// ---- mass --------------------------------------------------------------------------
+
+std::vector<double> Document::mass(const std::vector<std::uint32_t>& ids, int revision) const {
+    if (meshOnly() || shown().empty()) return {};
+    Body of = shown();
+    if (!ids.empty() && revision == m_scene->content().revision) {
+        const auto keys = bodiesOf(ids);
+        std::vector<std::string> others;
+        for (const auto& k : bodyKeys(of)) if (std::find(keys.begin(), keys.end(), k) == keys.end()) others.push_back(k);
+        if (!keys.empty() && !others.empty()) of = without(of, others);
+    }
+    GProp_GProps volume, area;
+    BRepGProp::VolumeProperties(of.shape, volume);
+    BRepGProp::SurfaceProperties(of.shape, area);
+    Bnd_Box box;
+    BRepBndLib::AddOptimal(of.shape, box, Standard_False, Standard_False);
+    if (box.IsVoid()) return {};
+    const gp_Pnt c = volume.CentreOfMass(), a = box.CornerMin(), b = box.CornerMax();
+    double x = 0, y = 0, z = 0;
+    volume.PrincipalProperties().Moments(x, y, z);
+    return {volume.Mass(), area.Mass(), c.X(), c.Y(), c.Z(), b.X() - a.X(), b.Y() - a.Y(), b.Z() - a.Z(), x, y, z};
 }
 
 // ---- sketches ------------------------------------------------------------------------

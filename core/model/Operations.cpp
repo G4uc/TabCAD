@@ -1480,6 +1480,153 @@ Outcome repeat(const Body& in, const std::vector<TopoDS_Face>& of, const std::ve
         return joined.ok() ? Outcome{replaced(in, keys, joined.body), {}} : joined;
     });
 }
+ProfileFace profileAt(const ProfileFace& p, const gp_Trsf& where, const std::string& mark) {
+    ProfileFace r = moved(p, where);
+    r.up = p.up.Transformed(where);
+    for (auto& e : r.edges) e.second = mark + e.second;
+    return r;
+}
+Outcome stamp(const Body& in, const Body& tool, const std::vector<gp_Trsf>& places, Combine how, const std::string& step) {
+    return guarded("The copies cannot be made.", [&]() -> Outcome {
+        TopTools_IndexedMapOfShape faces;
+        TopExp::MapShapes(tool.shape, TopAbs_FACE, faces);
+        std::vector<Solid> copies;
+        for (size_t k = 0; k < places.size(); ++k) {
+            BRepBuilderAPI_Transform moved(tool.shape, places[k], Standard_True);
+            FaceNames names;
+            for (int i = 1; i <= faces.Extent(); ++i) names.set(moved.ModifiedShape(faces(i)), step + ":" + std::to_string(k + 2) + "." + shortened(tool.names[size_t(i - 1)]));
+            copies.push_back({moved.Shape(), std::move(names)});
+        }
+        return combine(in, std::move(copies), how, step);
+    });
+}
+
+Outcome draft(const Body& in, const std::vector<TopoDS_Face>& faces, const gp_Pln& neutral, const gp_Dir& pull, double degrees, const std::string& step) {
+    if (in.empty() || faces.empty()) return failed("Select the faces to lean.");
+    if (std::abs(degrees) < 1e-6) return failed("The angle is zero.");
+    const char* sorry = "These faces cannot lean this much. Try a smaller angle, or fewer faces.";
+    return guarded(sorry, [&]() -> Outcome {
+        const auto keys = owners(in, faces);
+        Body out = in;
+        for (const auto& key : keys) { // each body is one of its own
+            const Body one = only(out, {key});
+            TopTools_IndexedMapOfShape own;
+            TopExp::MapShapes(one.shape, TopAbs_FACE, own);
+            BRepOffsetAPI_DraftAngle lean(one.shape);
+            for (const auto& f : faces) {
+                const int at = own.FindIndex(f);
+                if (!at) continue;
+                const BRepAdaptor_Surface s(f, Standard_False);
+                if (s.GetType() != GeomAbs_Plane && s.GetType() != GeomAbs_Cylinder && s.GetType() != GeomAbs_Cone) return failed("Only flat and round faces can lean.");
+                if (s.GetType() == GeomAbs_Plane && s.Plane().Axis().Direction().IsParallel(pull, 1e-6)) return failed("A face that lies along the neutral plane cannot lean.");
+                lean.Add(TopoDS::Face(own(at)), pull, degrees * kPi / 180, neutral);
+                if (!lean.AddDone()) return failed(sorry);
+            }
+            lean.Build();
+            if (!lean.IsDone()) return failed(sorry);
+            const TopoDS_Shape result = onlySolids(lean.Shape());
+            if (!sound(result)) return failed(sorry);
+            FaceNames names;
+            follow(lean, one, names);
+            out = replaced(out, {key}, nameBody(result, names, one, step));
+        }
+        return {out, {}};
+    });
+}
+
+Outcome rib(const Body& in, const std::vector<TopoDS_Edge>& line, const gp_Dir& up, double from, double to, bool otherSide, const std::string& step) {
+    if (in.empty()) return failed("There is no body yet.");
+    if (line.empty()) return failed("Select a line of a sketch.");
+    const char* sorry = "The rib does not meet the body on every side. Move the line, or choose the other side.";
+    return guarded(sorry, [&]() -> Outcome {
+        BRepBuilderAPI_MakeWire connect;
+        TopTools_ListOfShape edges;
+        for (const auto& e : line) edges.Append(e);
+        connect.Add(edges);
+        if (!connect.IsDone()) return failed("The lines are not connected.");
+        std::vector<TopoDS_Edge> chain;
+        for (BRepTools_WireExplorer e(connect.Wire()); e.More(); e.Next()) chain.push_back(e.Current());
+        if (chain.size() != line.size() || connect.Wire().Closed()) return failed("The line of a rib must be open and have no branches.");
+        // Where the chain begins and ends, and which way it goes there
+        const auto tip = [&](const TopoDS_Edge& e, bool end, gp_Pnt& at, gp_Vec& way) {
+            const BRepAdaptor_Curve c(e);
+            const bool back = e.Orientation() == TopAbs_REVERSED;
+            c.D1(end != back ? c.LastParameter() : c.FirstParameter(), at, way);
+            if (back) way.Reverse();
+            way.Normalize();
+        };
+        gp_Pnt a, b;
+        gp_Vec wa, wb;
+        tip(chain.front(), false, a, wa);
+        tip(chain.back(), true, b, wb);
+        if (a.Distance(b) < 1e-4) return failed("The line of a rib must be open and have no branches.");
+        gp_Dir side = gp_Dir(gp_Vec(up).Crossed(gp_Vec(a, b)));
+        Bnd_Box box;
+        BRepBndLib::Add(in.shape, box, Standard_False);
+        const gp_Pnt low = box.CornerMin(), high = box.CornerMax();
+        GProp_GProps weight;
+        BRepGProp::VolumeProperties(in.shape, weight);
+        const gp_Pnt mid = weight.CentreOfMass();
+        if ((gp_Vec(a, mid).Dot(side) < 0) != otherSide) side.Reverse(); // to where most of the body is
+        const double far = 2 * low.Distance(high) + mid.Distance(a) + mid.Distance(b) + 10;
+        const gp_Vec lift = gp_Vec(up) * from;
+        const gp_Pnt a0 = a.Translated(wa * -far), b0 = b.Translated(wb * far);
+        double least = 0; // the whole outline must lie before the far line
+        for (const auto& p : {a0, b0}) least = std::max(least, gp_Vec(a, p).Dot(side));
+        const double deep = least + far;
+        const auto below = [&](const gp_Pnt& p) { return p.Translated(gp_Vec(side) * (deep - gp_Vec(a, p).Dot(side))); };
+        const gp_Pnt a1 = below(a0), b1 = below(b0);
+        BRepBuilderAPI_MakeWire outline;
+        const auto straight = [&](const gp_Pnt& p, const gp_Pnt& q) { outline.Add(BRepBuilderAPI_MakeEdge(p, q).Edge()); };
+        straight(a0, a);
+        for (const auto& e : chain) outline.Add(e);
+        straight(b, b0); straight(b0, b1); straight(b1, a1); straight(a1, a0);
+        if (!outline.IsDone()) return failed(sorry);
+        const BRepBuilderAPI_MakeFace face(outline.Wire(), Standard_True);
+        if (!face.IsDone()) return failed(sorry);
+        ProfileFace flat{face.Face(), up, {}};
+        int n = 0;
+        for (BRepTools_WireExplorer e(outline.Wire()); e.More(); e.Next()) flat.edges.push_back({e.Current(), "t" + std::to_string(n++)});
+        gp_Trsf t;
+        t.SetTranslation(lift);
+        const ProfileFace start = moved(flat, t);
+        BRepPrimAPI_MakePrism prism(start.face, gp_Vec(up) * (to - from));
+        FaceNames sides;
+        nameAll(prism.FirstShape(), step + ":start", sides);
+        nameAll(prism.LastShape(), step + ":end", sides);
+        nameSides(prism, start, step, sides);
+        TopoDS_Shape slab = prism.Shape();
+        if (volumeOf(slab) < 0) slab.Reverse();
+        const Body whole = nameBody(slab, sides, {}, step);
+        TopTools_ListOfShape of, by;
+        of.Append(whole.shape);
+        by.Append(in.shape);
+        BRepAlgoAPI_Cut cut;
+        cut.SetArguments(of);
+        cut.SetTools(by);
+        trust(cut, of, by);
+        cut.Build();
+        if (!cut.IsDone()) return failed(sorry);
+        FaceNames names;
+        follow(cut, whole, names);
+        // The piece that lies right under the line
+        const BRepAdaptor_Curve c(chain[chain.size() / 2]);
+        const gp_Pnt under = c.Value((c.FirstParameter() + c.LastParameter()) / 2).Translated(gp_Vec(side) * 1e-3 + gp_Vec(up) * ((from + to) / 2));
+        for (TopExp_Explorer s(cut.Shape(), TopAbs_SOLID); s.More(); s.Next()) {
+            BRepClass3d_SolidClassifier inside(s.Current(), under, 1e-7);
+            if (inside.State() != TopAbs_IN) continue;
+            Bnd_Box piece;
+            BRepBndLib::Add(s.Current(), piece, Standard_False);
+            Bnd_Box room = box; // it may not go past the body and the line
+            for (const auto& e : chain) for (const double h : {from, to}) { gp_Trsf t; t.SetTranslation(gp_Vec(up) * h); BRepBndLib::Add(e.Moved(TopLoc_Location(t)), room, Standard_False); }
+            const gp_Pnt p0 = piece.CornerMin(), p1 = piece.CornerMax(), r0 = room.CornerMin(), r1 = room.CornerMax();
+            for (int i = 1; i <= 3; ++i) if (p0.Coord(i) < r0.Coord(i) - 0.01 || p1.Coord(i) > r1.Coord(i) + 0.01) return failed(sorry);
+            return combine(in, {{s.Current(), names}}, Combine::Join, step);
+        }
+        return failed("The line of the rib lies inside the body. Draw it where the rib should end.");
+    });
+}
+
 Outcome combineBodies(const Body& in, const TopoDS_Face& target, const std::vector<TopoDS_Face>& tools, Combine how, bool keep, const std::string& step) {
     if (in.empty() || target.IsNull()) return failed("Select the target body.");
     return guarded("The bodies cannot be combined.", [&]() -> Outcome {

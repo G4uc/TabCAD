@@ -21,7 +21,7 @@ struct Projection { int id = 0; Item edge; }; // the curve or point of the sketc
 // What the user asked for in one step
 struct Feature {
     int id = 0;
-    std::string kind; // new body box sketch extrude revolve sweep loft shell fillet chamfer move thread mirror rectangular circular combine split hole
+    std::string kind; // new body box sketch extrude revolve sweep loft shell fillet chamfer move thread mirror rectangular circular combine split hole draft rib
                       // insert align svg joint asbuilt rigidgroup ground contact jointorigin
                       // offsetplane angleplane midplane tangentplane axis crossaxis normalaxis canvas
     std::map<std::string, std::string> values; // expressions and choices
@@ -73,8 +73,10 @@ struct Model {
 
     int find(int id) const; // index of the step with this id, or -1
     int nextId() const;
+    // The same step done once more at other places, on another body: patterns and mirrors of features
+    struct Again { Body onto; std::vector<gp_Trsf> places; std::string step; };
     // The result of `feature` after the first `count` steps
-    Step compute(std::shared_ptr<const Feature> feature, size_t count) const;
+    Step compute(std::shared_ptr<const Feature> feature, size_t count, const Again* again = nullptr) const;
     void computeFrom(size_t first, bool changed); // later steps; `changed` = something before them did
     void restore(); // sketches and numbers after reading a file; the bodies are kept
     bool uses(size_t step, int id) const; // the sketch, construction plane or axis
@@ -115,6 +117,7 @@ private:
     std::string construct(const Feature& f, const Body& before, size_t count, const AxisOf& axisOf, const Number& number, const std::string& problem, Step& out) const;
 };
 
+bool replaceWord(std::string& t, const std::string& from, const std::string& to); // in an expression; true when it was there
 gp_Ax3 facePlane(const gp_Pnt& on, const gp_Dir& up);
 // Adds the edge to the sketch as a fixed curve; false when its shape is not supported.
 bool project(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id);

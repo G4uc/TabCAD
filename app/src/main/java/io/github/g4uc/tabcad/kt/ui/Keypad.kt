@@ -95,19 +95,22 @@ internal fun NumberField(text: String, onText: (String) -> Unit, name: String, m
     if (text != latest[0]) { // changed from outside: a cursor at the end stays at the end
         if (!all && to >= latest[0].length) { from = text.length; to = text.length }
         latest[0] = text
+        taps.given = true
     }
     fun start() = if (all) 0 else from.coerceIn(0, latest[0].length)
     fun end() = if (all) latest[0].length else to.coerceIn(0, latest[0].length)
     fun select(a: Int, b: Int = a) { all = false; from = a; to = b }
-    fun say(new: String, cursor: Int = new.length) { latest[0] = new; select(cursor.coerceIn(0, new.length)); onText(new) }
+    fun say(new: String, cursor: Int = new.length) { latest[0] = new; taps.given = false; select(cursor.coerceIn(0, new.length)); onText(new) }
     fun replace(new: String) { val a = start(); say(latest[0].take(a) + new + latest[0].drop(end()), a + new.length) }
     fun tapped(at: Int) {
         val now = latest[0]
         val times = taps.count(at)
         if (!has) { taps.enter = if (now.isEmpty() || Form.number(now) != null) -1 else at; request.requestFocus() }
+        else if (times == 1 && taps.given && Form.number(now) != null) all = true // a number that nobody typed is replaced as a whole
         else if (times == 1) select(at)
         else if (times == 2) { val part = numberAt(now, at); select(part.first, part.last + 1) }
         else all = true
+        taps.given = false
         trace("number $now selected ${start()} ${end()}")
     }
     if (focused) LaunchedEffect(Unit) { request.requestFocus() }
@@ -185,6 +188,7 @@ internal fun numberAt(text: String, at: Int): IntRange {
 /** Taps that follow each other quickly at one place */
 private class Taps {
     var enter = -1 // where the tap that enters the field puts the cursor
+    var given = false // the text was put in by a button or an arrow
     private var last = 0L
     private var place = 0
     private var times = 0

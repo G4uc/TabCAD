@@ -4,6 +4,7 @@
 #include "Thread.h"
 #include "core/kernel/Fillet.h"
 #include "core/sketch/Bent.h"
+#include <list>
 #include <memory>
 #include <ElSLib.hxx>
 #include <BRepTopAdaptor_FClass2d.hxx>
@@ -1231,8 +1232,9 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
     std::vector<std::pair<TopoDS_Shape, TopoDS_Shape>> walls; // and the threads
     BRep_Builder builder;
     // Equal threads are one shape at several places, which is checked, measured and shown much sooner.
-    struct Kept { const ThreadPlace* like; TopoDS_Shape skin; TopTools_ListOfShape ends[2]; };
-    std::vector<Kept> kept;
+    struct Kept { ThreadPlace like; bool left; TopoDS_Shape skin; TopTools_ListOfShape ends[2]; };
+    // Also those of the last few steps, because the next hole of a part mostly has the same thread. Parts are worked on by several threads of the app.
+    static thread_local std::list<Kept> kept;
     for (const auto& p : places) {
         const ThreadSides sides = threadSides(p.big, p.small, p.flat, p.pitch, p.length, left);
         if (!sides.ok()) return {};
@@ -1246,16 +1248,17 @@ Body threaded(const Body& notch, const std::vector<ThreadPlace>& places, bool le
         if (old.IsNull()) return {};
         gp_Trsf t;
         t.SetTransformation(gp_Ax3(p.at), gp_Ax3());
-        auto same = std::find_if(kept.begin(), kept.end(), [&](const Kept& k) { return k.like->big == p.big && k.like->small == p.small && k.like->flat == p.flat && k.like->pitch == p.pitch && k.like->length == p.length; });
+        auto same = std::find_if(kept.begin(), kept.end(), [&](const Kept& k) { return k.left == left && k.like.big == p.big && k.like.small == p.small && k.like.flat == p.flat && k.like.pitch == p.pitch && k.like.length == p.length; });
         if (same == kept.end()) {
             BRepBuilderAPI_Transform there(sides.shell, t, Standard_True);
-            Kept k{&p, there.Shape(), {}};
+            Kept k{p, left, there.Shape(), {}};
             for (int end : {0, 1}) for (TopExp_Explorer o(sides.ends[end], TopAbs_EDGE); o.More(); o.Next()) k.ends[end].Append(there.ModifiedShape(o.Current()));
-            same = kept.insert(kept.end(), std::move(k));
+            if (kept.size() > 7) kept.pop_back();
+            same = kept.insert(kept.begin(), std::move(k));
         }
         gp_Trsf first;
-        first.SetTransformation(gp_Ax3(same->like->at), gp_Ax3());
-        const TopLoc_Location by = same->like == &p ? TopLoc_Location() : TopLoc_Location(t * first.Inverted());
+        first.SetTransformation(gp_Ax3(same->like.at), gp_Ax3());
+        const TopLoc_Location by = same->like.at.IsCoplanar(p.at, 0, 0) && same->like.at.Location().IsEqual(p.at.Location(), 0) && same->like.at.XDirection().IsEqual(p.at.XDirection(), 0) ? TopLoc_Location() : TopLoc_Location(t * first.Inverted());
         TopoDS_Shape ends[2];
         int found = 0;
         for (TopExp_Explorer e(old, TopAbs_EDGE); e.More(); e.Next()) {

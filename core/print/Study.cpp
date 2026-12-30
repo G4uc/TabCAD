@@ -635,7 +635,7 @@ double mises(const Stress& s) { return std::sqrt(std::max(0., ((s.xx - s.yy) * (
 std::vector<float> PrintStudy::load(const PrintWay& way) const {
     const Grid& g = *m_grid;
     const auto& m = printMaterials()[size_t(m_setup.material)];
-    const double fine = std::clamp(1 - 0.9 * (m_setup.layer - 0.2), 0.7, 1.2); // thin layers hold on to each other better
+    const double fine = std::clamp(1 - 0.9 * (m_setup.layer * 0.42 / m_setup.line - 0.2), 0.7, 1.2); // layers that are thin for their nozzle hold on to each other better
     const double inLayer = m.along * (1 + (fine - 1) * 0.3), between = m.across * fine, slide = between * 0.6, peak = printInfills()[size_t(m_setup.infill)].peak - 1;
     const double u[3] = {way.turn[6], way.turn[7], way.turn[8]};
     std::vector<float> out(g.strain.size());

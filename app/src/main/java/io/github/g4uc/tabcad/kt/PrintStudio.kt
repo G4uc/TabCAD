@@ -4,18 +4,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 
 /** How a part is printed and what pushes on it; kept in the settings as text. The numbers of material and infill are places in the lists of core/print/Study.cpp. */
-data class PrintSetup(val material: Int = 0, val infill: Int = 0, val walls: Int = 3, val layer: Double = 0.2, val density: Int = 20, val force: String = "50", val unit: String = "N", val way: Int = 0) {
+data class PrintSetup(val material: Int = 0, val infill: Int = 0, val walls: Int = 3, val layer: Double = 0.2, val density: Int = 20, val force: String = "50", val unit: String = "N", val way: Int = 0, val nozzle: Double = 0.4) {
     /** The force in N, or 0 when what is typed is no number above zero */
     val newtons get() = (Form.number(force) ?: 0.0).coerceIn(0.0, 1e7) * (UNITS.first { it.first == unit }.second)
-    fun values() = doubleArrayOf(material.toDouble(), infill.toDouble(), walls.toDouble(), layer, density / 100.0, newtons) + WAYS[way].second
-    override fun toString() = "$material $infill $walls $layer $density $force $unit $way"
+    fun values() = doubleArrayOf(material.toDouble(), infill.toDouble(), walls.toDouble(), layer, density / 100.0, newtons) + WAYS[way].second + (nozzle + 0.02) // a line is a little wider than the nozzle
+    override fun toString() = "$material $infill $walls $layer $density $force $unit $way $nozzle"
+    /** Another nozzle has other layers: it begins with its usual one, half as high as the nozzle is wide. */
+    fun withNozzle(to: Double) = if (to == nozzle) this else copy(nozzle = to, layer = NOZZLES.getValue(to).minBy { abs(it - to / 2) })
     companion object {
         val MATERIALS = listOf("PLA", "PETG", "ABS", "ASA", "PA-CF", "TPU")
         val INFILLS = listOf("Gyroid", "Grid", "Cubic", "Honeycomb", "Triangles", "Lines")
-        val LAYERS = listOf(0.08, 0.12, 0.16, 0.2, 0.24, 0.28)
+        /** The layers for every nozzle, in mm */
+        val NOZZLES = mapOf(0.2 to listOf(0.06, 0.08, 0.1, 0.12, 0.14), 0.4 to listOf(0.08, 0.12, 0.16, 0.2, 0.24, 0.28), 0.6 to listOf(0.18, 0.24, 0.3, 0.36, 0.42), 0.8 to listOf(0.24, 0.32, 0.4, 0.48, 0.56))
         val WALLS = listOf(2, 3, 4, 6)
         const val GRAVITY = 9.80665
         val UNITS = listOf("N" to 1.0, "g" to GRAVITY / 1000, "kg" to GRAVITY)
@@ -23,10 +27,11 @@ data class PrintSetup(val material: Int = 0, val infill: Int = 0, val walls: Int
         val WAYS = listOf("From above" to doubleArrayOf(0.0, 0.0, -1.0), "From below" to doubleArrayOf(0.0, 0.0, 1.0), "From the front" to doubleArrayOf(0.0, 1.0, 0.0), "From the back" to doubleArrayOf(0.0, -1.0, 0.0),
             "From the left" to doubleArrayOf(1.0, 0.0, 0.0), "From the right" to doubleArrayOf(-1.0, 0.0, 0.0))
         fun read(text: String?): PrintSetup {
-            val w = text?.split(' ')?.takeIf { it.size == 8 } ?: return PrintSetup()
+            val w = text?.split(' ')?.takeIf { it.size == 8 || it.size == 9 } ?: return PrintSetup() // without the nozzle in 6.3
             return runCatching {
-                PrintSetup(w[0].toInt().also { MATERIALS[it] }, w[1].toInt().also { INFILLS[it] }, w[2].toInt().also { require(it in WALLS) }, w[3].toDouble().also { require(it in LAYERS) }, w[4].toInt().also { require(it in 5..100) },
-                    w[5], w[6].also { u -> UNITS.first { it.first == u } }, w[7].toInt().also { WAYS[it] }).also { require(it.newtons > 0) }
+                val nozzle = w.getOrNull(8)?.toDouble() ?: 0.4
+                PrintSetup(w[0].toInt().also { MATERIALS[it] }, w[1].toInt().also { INFILLS[it] }, w[2].toInt().also { require(it in WALLS) }, w[3].toDouble().also { require(it in NOZZLES.getValue(nozzle)) }, w[4].toInt().also { require(it in 5..100) },
+                    w[5], w[6].also { u -> UNITS.first { it.first == u } }, w[7].toInt().also { WAYS[it] }, nozzle).also { require(it.newtons > 0) }
             }.getOrDefault(PrintSetup())
         }
     }

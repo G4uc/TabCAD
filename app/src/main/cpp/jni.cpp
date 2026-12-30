@@ -508,16 +508,17 @@ struct PrintRoom {
 };
 static PrintRoom& room(jlong h) { return *reinterpret_cast<PrintRoom*>(h); }
 static jdoubleArray doubles(JNIEnv* env, const std::vector<double>& v) { jdoubleArray a = env->NewDoubleArray(jsize(v.size())); env->SetDoubleArrayRegion(a, 0, jsize(v.size()), v.data()); return a; }
-// material, infill, walls, layer in mm, density from 0 to 1, force in N and its direction
+// material, infill, walls, layer in mm, density from 0 to 1, force in N and its direction, width of a line in mm
 static PrintSetup setupOf(JNIEnv* env, jdoubleArray values, jintArray fixed, jintArray loaded) {
-    double v[9] = {};
-    env->GetDoubleArrayRegion(values, 0, 9, v);
+    double v[10] = {};
+    env->GetDoubleArrayRegion(values, 0, 10, v);
     PrintSetup s;
     s.material = std::clamp(int(v[0]), 0, int(printMaterials().size()) - 1);
     s.infill = std::clamp(int(v[1]), 0, int(printInfills().size()) - 1);
     s.walls = std::clamp(int(v[2]), 1, 50);
     s.layer = v[3]; s.density = v[4]; s.force = v[5];
     for (int k = 0; k < 3; ++k) s.way[k] = v[6 + k];
+    s.line = std::clamp(v[9], 0.1, 2.);
     s.fixed = idList(env, fixed);
     s.loaded = idList(env, loaded);
     return s;

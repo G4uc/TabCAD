@@ -19,7 +19,7 @@ const std::vector<PrintInfill>& printInfills();
 
 struct PrintSetup {
     int material = 0, infill = 0, walls = 3;
-    double layer = 0.2, density = 0.2, line = 0.42; // mm, 0..1, mm
+    double layer = 0.2, density = 0.2, line = 0.42; // mm, 0..1, mm (as wide as the nozzle makes it)
     std::vector<std::uint32_t> fixed, loaded;       // faces; none = the lowest and the highest ones
     double force = 50, way[3] = {0, 0, -1};         // N, and where it pushes
 };

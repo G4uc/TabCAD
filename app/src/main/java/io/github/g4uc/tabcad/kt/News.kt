@@ -11,7 +11,8 @@ object News {
         "6.3.1" to listOf(
             tr("The pane of the layout Feature tree can be hidden and made wider or narrower."),
             tr("The menu around the pen has icons. Rest the pen above one, or hold a finger on it, to read its name."),
-            tr("Settings have a gear as their icon.")),
+            tr("Settings have a gear as their icon."),
+            tr("3D Print knows nozzles of 0.2, 0.4, 0.6 and 0.8 mm, each with its own layers.")),
         "6.3" to listOf(
             tr("New: 3D Print shows how much force a print holds and where it breaks, for the material, the infill, the layers and the walls."),
             tr("3D Print compares ways to lay the part: the supports that each needs and the force that it holds."),

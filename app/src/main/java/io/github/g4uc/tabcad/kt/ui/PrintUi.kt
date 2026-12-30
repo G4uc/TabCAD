@@ -105,7 +105,8 @@ fun PrintWindow(work: Workspace, print: PrintStudio, ways: Boolean, modifier: Mo
             if (ways && page) { WayRows(work, print, true); return@Column }
             Title(tr("PRINT"))
             Pick(tr("Material"), PrintSetup.MATERIALS.mapIndexed { i, t -> i to t }, s.material) { work.printSetup(s.copy(material = it)) }
-            Pick(tr("Layer"), PrintSetup.LAYERS.map { it to Texts.typed("%.2f".format(java.util.Locale.ROOT, it)) + " mm" }, s.layer) { work.printSetup(s.copy(layer = it)) }
+            Pick(tr("Nozzle"), PrintSetup.NOZZLES.keys.map { it to Texts.typed("%.1f".format(java.util.Locale.ROOT, it)) + " mm" }, s.nozzle) { work.printSetup(s.withNozzle(it)) }
+            Pick(tr("Layer"), PrintSetup.NOZZLES.getValue(s.nozzle).map { it to Texts.typed("%.2f".format(java.util.Locale.ROOT, it)) + " mm" }, s.layer) { work.printSetup(s.copy(layer = it)) }
             Pick(tr("Walls"), PrintSetup.WALLS.map { it to it.toString() }, s.walls) { work.printSetup(s.copy(walls = it)) }
             Pick(tr("Infill"), PrintSetup.INFILLS.mapIndexed { i, t -> i to tr(t) }, s.infill) { work.printSetup(s.copy(infill = it)) }
             var density by remember(s.density) { mutableStateOf(s.density) }

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,9 +107,17 @@ internal fun Slider(value: Float, range: ClosedFloatingPointRange<Float>, name: 
         fun at(x: Float) = change(range.start + ((x - edge) / (size.width - 2 * edge)).coerceIn(0f, 1f) * long)
         awaitEachGesture {
             val down = awaitFirstDown()
-            down.consume()
-            at(down.position.x)
-            drag(down.id) { it.consume(); at(it.position.x) }
+            // A drag up or down scrolls the window and changes nothing
+            val along = awaitHorizontalTouchSlopOrCancellation(down.id) { move, _ -> move.consume() }
+            if (along != null) {
+                at(along.position.x)
+                drag(along.id) { it.consume(); at(it.position.x) }
+            } else {
+                val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                if (up == null || up.pressed || up.isConsumed || (up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
+                up.consume()
+                at(up.position.x) // a tap
+            }
             end()
         }
     }) {

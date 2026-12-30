@@ -16,7 +16,8 @@ object News {
             tr("Windows like Extrude and 3D Print hide into the side with the arrow in their heading, and keep their size when you move them."),
             tr("In 3D Print the direction of the force is what you see, also when the part is turned."),
             tr("The bar of the view has Display Style: shaded with or without edges, hidden lines removed or visible, and wireframe."),
-            tr("An arrow at the end of the toolbar shows that there are more tools, such as Offset in a sketch.")),
+            tr("An arrow at the end of the toolbar shows that there are more tools, such as Offset in a sketch."),
+            tr("Scrolling a window over a slider no longer changes its value.")),
         "6.3" to listOf(
             tr("New: 3D Print shows how much force a print holds and where it breaks, for the material, the infill, the layers and the walls."),
             tr("3D Print compares ways to lay the part: the supports that each needs and the force that it holds."),

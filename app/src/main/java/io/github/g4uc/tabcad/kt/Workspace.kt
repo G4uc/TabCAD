@@ -737,7 +737,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             closing?.join()
             val handle = onKernel(part, 0L) { Native.printOpen(it) }
             if (handle == 0L) return@launch
-            val p = PrintStudio(part, handle, settings.print)
+            val p = PrintStudio(part, handle, settings.print.copy(push = PrintSetup().push))
             if (part !== current || part !in parts || sketch != null || sheet != null || looking) { freePrint(p); return@launch }
             print = p
             part.print = p

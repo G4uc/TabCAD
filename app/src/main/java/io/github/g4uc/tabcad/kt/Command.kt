@@ -172,7 +172,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
                     else -> true
                 }
             }
-            Where.Bar -> return this != Display || work.studio == null // Render has its own look
+            Where.Bar -> return this != Display || work.studio == null && work.print == null // Render has its own look, and 3D Print needs the walls
             else -> Unit
         }
         val sketch = work.scene.sketch

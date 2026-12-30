@@ -65,7 +65,7 @@ fun Modifier.movesWindow(place: WindowPlace?): Modifier = if (place == null) thi
             val finger = awaitFirstDown(requireUnconsumed = false).id
             var far = Offset.Zero
             var moving = false
-            while (true) {
+            try { while (true) {
                 val now = awaitPointerEvent().changes.firstOrNull { it.id == finger } ?: break
                 far += now.positionChange()
                 if (!moving && (!now.pressed || far.getDistance() < 4.dp.toPx())) { if (now.pressed) continue else break }
@@ -74,8 +74,7 @@ fun Modifier.movesWindow(place: WindowPlace?): Modifier = if (place == null) thi
                 place.move(Offset(far.x.toDp().value, far.y.toDp().value)) // the first time also the way until here, so that it stays under the finger
                 far = Offset.Zero
                 if (!now.pressed) break // only now, because Android guesses ahead while a finger moves and corrects it here
-            }
-            if (moving) place.drop()
+            } } finally { if (moving) place.drop() } // also when the window closes under the finger
         }
     }
     .pointerInput(place) { detectTapGestures(onDoubleTap = { place.settle(Offset.Zero) }) }

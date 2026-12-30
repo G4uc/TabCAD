@@ -842,8 +842,8 @@ std::shared_ptr<const Mesh> PrintStudy::picture(const PrintWay& way, PrintShow s
         for (size_t i = 0; i < value.size(); ++i) value[i] = std::sqrt(g.move[i][0] * g.move[i][0] + g.move[i][1] * g.move[i][1] + g.move[i][2] * g.move[i][2]);
         top = *std::max_element(value.begin(), value.end());
         const float real = float(m_setup.force / printMaterials()[size_t(m_setup.material)].stiff), limit = float(bendScale(*m_mesh)); // mm for a value
-        // Far more than it really bends, else nobody would see it, but more for a larger force
-        stretch = top > 0 ? std::max(real, limit * 4 * std::cbrt(std::min(1.f, top * real / limit)) / top) : 0;
+        // Far more than it really bends, else nobody would see it, and more for a larger force, but never so much that the part leaves the view
+        stretch = top > 0 ? limit * 4 * std::cbrt(std::min(1.f, top * real / limit)) / top : 0;
     } else if (show != PrintShow::Plain) {
         value = load(way);
         auto sorted = value;

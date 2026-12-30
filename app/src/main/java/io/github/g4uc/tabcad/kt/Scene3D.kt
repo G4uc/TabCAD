@@ -86,6 +86,9 @@ class Scene3D {
     var gridVisible by mutableStateOf(true); private set
     var originVisible by mutableStateOf(true); private set
     var shows by mutableStateOf(Shows.ShadedEdges); private set
+    /** 3D Print colours the walls, so they are always drawn there. */
+    var printing = false
+        set(value) { if (field != value) { field = value; restyle() } }
 
     var sketch by mutableStateOf<SketchState?>(null); private set
     /** Changes with everything that is drawn over the view. */
@@ -243,7 +246,7 @@ class Scene3D {
     fun toggleOrigin() { originVisible = !originVisible; restyle() }
     fun showAs(style: Shows) { shows = style; restyle(); trace("shows $style") }
     fun toggleBody() { clearSelection(); bodyVisible = !bodyVisible; restyle() }
-    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast, originVisible, shows.ordinal, colors))
+    private fun restyle() = perform(Native.viewStyle(handle, dark, bodyVisible, gridVisible, endless, contrast, originVisible, (if (printing) Shows.ShadedEdges else shows).ordinal, colors))
 
     /** The Render mode, or null for the usual view */
     fun setStudio(s: Studio?) {

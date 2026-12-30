@@ -657,7 +657,12 @@ void SceneRenderer::drawMarks(const Frame& f, float density, const Marks& marks,
             return;
         }
         if (id & (kCurveBit | kPlaneBit)) line(whole(f), edge, width * density, bias, m_frameBuffer, range(m_frameRanges, id), own);
-        if (id & kEdgeBit) line(f, edge, width * density, bias, m_lineBuffer, range(m_edgeRanges, id), own);
+        if (id & kEdgeBit) {
+            const bool through = style.shows == Shows::HiddenSeen && glIsEnabled(GL_DEPTH_TEST); // one behind can be tapped there, so it must be seen
+            if (through) glDisable(GL_DEPTH_TEST);
+            line(f, edge, width * density, bias, m_lineBuffer, range(m_edgeRanges, id), own);
+            if (through) glEnable(GL_DEPTH_TEST);
+        }
         else if (id & kCurveBit) line(whole(f), edge, width * density, bias, m_curveBuffer, range(m_curveRanges, id), own);
         else if (id & kAreaBit) {
             if (m_preview) glDisable(GL_DEPTH_TEST); // what is extruded stays in sight inside the new body

@@ -146,6 +146,9 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     fun nameOf(made: String) = browser.firstOrNull { it.made == made }?.name ?: made
 }
 
+/** What [Workspace.note] shows; a new one each time, also with the same text */
+class Notice(val text: String, val good: Boolean)
+
 /** The freehand pen of the sketch, which stays as it was set in the next sketch too */
 class FreePen {
     var width by mutableStateOf("2")
@@ -201,6 +204,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
     var current by mutableStateOf<Part?>(null)
         private set
     var problem by mutableStateOf<String?>(null)
+    /** Shows for a moment over the part that something was done, or why not */
+    var notice by mutableStateOf<Notice?>(null)
+    fun note(text: String, good: Boolean) { notice = Notice(text, good); trace("note $text") }
     /** The command whose window is open. */
     var form by mutableStateOf<Form?>(null)
         private set
@@ -329,6 +335,12 @@ class Workspace(private val context: Context, private val settings: Settings) {
     init {
         scene.onSelect = ::picked
         scene.onSketch = ::sketched
+        scene.onRule = { rule, came ->
+            val name = Command.entries.firstOrNull { it.rule == if (rule == Native.POINT_ON) Command.Coincident.rule else rule }?.title.orEmpty()
+            val text = if (came) tr("{0} added", name) else tr("{0} deleted", name)
+            current?.say(text)
+            note(text, true)
+        }
         scene.onHolding = { if (form != null) showPreview() }
     }
 
@@ -1495,6 +1507,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private fun sketched(changed: Boolean, message: String?) {
         val s = sketch ?: return
         message?.let(s.part::tell)
+        if (message != null && scene.sketch?.tool == Command.CONSTRAIN) note(core(message), false)
         if (changed) touch(s.part)
     }
     fun finishSketch() { scope.launch { leaveSketch() } }

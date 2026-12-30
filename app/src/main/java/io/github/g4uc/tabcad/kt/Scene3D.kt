@@ -56,6 +56,9 @@ data class Section(val plane: String, val x: Float, val y: Float, val z: Float, 
     fun flipped() = copy(front = !front)
 }
 
+/** A constraint of the sketch */
+data class Relation(val id: Int, val rule: Int, val picked: Boolean)
+
 /** A dimension waits for its size. */
 class Asking(val id: Int, val text: String)
 
@@ -98,6 +101,10 @@ class Scene3D {
     val hint get() = if (projecting) tr("Tap edges of the body") else treeHint(hinted)
     /** Constraints that fit the selected items. */
     var possible by mutableStateOf(emptySet<Int>()); private set
+    /** The constraints that hold the selected items */
+    var relations by mutableStateOf(emptyList<Relation>()); private set
+    /** A constraint has come, or gone when that is false. */
+    var onRule: (rule: Int, came: Boolean) -> Unit = { _, _ -> }
     var asking by mutableStateOf<Asking?>(null)
     /** Taps take edges of the body into the sketch. */
     var projecting by mutableStateOf(false); private set
@@ -360,7 +367,12 @@ class Scene3D {
         if (before?.same(now) == true) return
         val s = SketchState(now)
         sketch = s
-        if (before == null || s.version != before.version || s.selection != before.selection) possible = Native.sketchPossible(handle).toSet()
+        if (before == null || s.version != before.version || s.selection != before.selection) {
+            possible = Native.sketchPossible(handle).toSet()
+            relations = Native.sketchRelations(handle).toList().chunked(3) { Relation(it[0], it[1], it[2] != 0) }
+        }
+        val done = Native.sketchDone(handle)
+        if (done != 0) onRule(abs(done) - 1, done > 0)
         val message = if (s.news) Native.sketchMessage(handle) else null
         if (s.news) {
             val text = arrayOfNulls<String>(1)

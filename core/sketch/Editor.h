@@ -68,7 +68,12 @@ public:
     void leave() { m_hovering = false; m_hoverId = 0; m_hoverArea.clear(); }
     void escape(); // ends the line that is being drawn, then the tool
 
-    std::string constrain(Rule rule); // the selected items, or the ones tapped next
+    std::string constrain(Rule rule); // the selected items, which stay selected, or the ones tapped next
+    std::vector<int> relations() const; // the constraints of the selected items and of the ends of selected curves
+    void pickRule(int id) { if (m_sketch.rule(id)) { setTool(SketchTool::Select); m_areas.clear(); m_selected = {id}; } }
+    void dropRule(int id); // the rest stays selected
+    // Which constraint has just come (its number + 1) or gone (less than 0), once
+    int takeDone() { const int d = m_done; m_done = 0; return d; }
     // Mirror: taps choose what is copied, or the line
     void pickAxis(bool on) { if (m_tool == SketchTool::Mirror) m_onAxis = on; }
     bool picksAxis() const { return m_onAxis; }
@@ -105,7 +110,9 @@ public:
 private:
     const Sketch& full() const { return m_sketch.texts.empty() ? m_sketch : m_full; }
     const SketchText* textAt(Dot p) const;
-    struct Snap { Dot at; int point = 0, curve = 0, middle = 0; bool level = false, upright = false; };
+    struct Snap { Dot at; int point = 0, curve = 0, middle = 0; bool level = false, upright = false; int other = 0; }; // `other`: the second curve of a crossing
+    Snap corner(Dot p, double least, double most) const; // up to `most` away, less beside short lines; where curves meet or cross each other
+    static bool divide(Sketch& s, int point); // the curves that it lies on
     Snap snap(Dot p, double mm, const Dot* from = nullptr) const;
     Snap aim(Dot p, double mm) const; // the next point of the shape
     int hit(Dot p, double mm) const;      // a dimension, constraint, point or curve
@@ -143,6 +150,9 @@ private:
     void turnSize();                           // the size that was dragged measures another way now
     void sizeTap(int rule);
     void constrainTap(int id);
+    std::string hold(Rule rule); // for the selected items
+    struct Sign { size_t rule; Dot at; };
+    std::vector<Sign> signs(double mm) const; // where the icons of the constraints are
     void remember();
     void changed();
     std::vector<Dot> outline(const SketchCurve& c, double from, double to, double tolerance) const;
@@ -151,7 +161,6 @@ private:
     Mark band(Ink ink, double width, double mm) const; // the freehand line that is being drawn
     static void wordMarks(const Sketch& full, const SketchText& t, Ink ink, std::vector<Mark>& out);
     void dimension(std::vector<Mark>& out, Rule kind, const std::vector<int>& items, Dot label, const std::string& text, Ink ink, double mm) const;
-    Dot glyphAt(size_t rule, double mm) const;
     std::string sizeText(const SketchRule& r) const;
 
     Sketch m_sketch;
@@ -200,7 +209,7 @@ private:
     Dot m_picks[2]; // where the selected items were tapped, for Dimension
     std::int64_t m_ms = 0, m_tapMs = 0;
     int m_tapRule = 0; // the size that was tapped last
-    int m_freedoms = 0, m_editDimension = 0, m_version = 0;
+    int m_freedoms = 0, m_editDimension = 0, m_version = 0, m_done = 0;
     std::string m_message;
 };
 

@@ -111,7 +111,7 @@ public:
     // is less than 0. Where lines, arcs and circles go on into each other by a rule, or meet at corners, one dimension
     // with this text holds the copy at its distance; it goes into `rule`. Other copies are curves of their own.
     std::string offset(const std::vector<int>& ids, double distance, const std::string& text, Dot label, const Parameters* parameters, std::vector<int>& made, int& rule);
-    std::vector<int> chain(int curveId) const; // the curves that go on from this one, as long as there is one way only, in their order
+    std::vector<int> chain(int curveId) const; // the curves that go on from this one, as long as there is one way only, in their order. A curve that split() made stays alone.
     // A new text when its id is 0, otherwise the changed one. Returns what is wrong with it.
     std::string setText(SketchText t, const Parameters* parameters = nullptr, int* made = nullptr);
     void frame(int textId); // puts the rectangle around a text that has none
@@ -133,6 +133,9 @@ public:
     void setCentre(const std::vector<int>& ids); // makes centrelines of these lines, or usual lines again
     bool trim(int curveId, Dot near);                               // removes the piece between the nearest crossings
     void cut(int curveId, const std::vector<std::pair<double, double>>& keep); // leaves only these parts, as along() counts
+    // Two curves that meet at this point, which lies on the curve, instead of one. The first keeps the id. Not for closed,
+    // construction and fixed ones: false when it stays whole.
+    bool split(int curveId, int pointId);
     std::string roundCorner(int pointId, double r);                 // between two lines
     std::string mirror(const std::vector<int>& curveIds, int axis); // line `axis`
     // Moves a point, line, circle or arc as far as the rules allow.
@@ -179,6 +182,7 @@ struct Box { // around a curve, a little too large
 Box boxOf(const Sketch& s, const SketchCurve& c);
 struct Crossing { Dot at; double t; int with; }; // t: 0..1 along a line, degrees from the start along a circle or arc, see Bent.h for others
 std::vector<Crossing> crossings(const Sketch& s, int curveId, const std::vector<Box>* boxes = nullptr); // `boxes` around all curves save time
+std::vector<Crossing> trimStops(const Sketch& s, int curveId); // crossings, and points put on the curve by hand: `with` is then minus the point
 Dot along(const Sketch& s, const SketchCurve& c, double t); // the same t
 double sweep(const Sketch& s, const SketchCurve& c);        // degrees of a circle or arc, or how far `t` goes on the others
 double lengthOf(const Sketch& s, const SketchCurve& c, double from, double to);

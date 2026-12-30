@@ -301,7 +301,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
                 this == Cut -> work.start(Kind.Extrude, mapOf("operation" to "cut", "distance" to "-10")) // from the face into the part
                 this == Extrude && treeStyle -> work.start(Kind.Extrude, mapOf("operation" to "auto", "distance" to "10"))
                 kind != null -> work.start(kind)
-                rule >= 0 -> scene.constrain(rule)?.let { work.current?.tell(it) }
+                rule >= 0 -> scene.constrain(rule)?.let { work.current?.tell(it); work.note(core(it), false) }
                 tool >= 0 -> scene.useTool(tool)
             }
         }

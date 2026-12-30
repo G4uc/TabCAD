@@ -2,6 +2,8 @@ package io.github.g4uc.tabcad.kt.ui
 
 import android.graphics.Paint
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -71,6 +74,7 @@ import io.github.g4uc.tabcad.kt.inside
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWay
+import kotlinx.coroutines.delay
 
 /** Constraints; the ones that fit the selection stand out. */
 @Composable
@@ -89,6 +93,45 @@ fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {
         }
     }
 }
+/** The constraints of what is selected: a tap shows what one of them holds, the cross takes it away. */
+@Composable
+private fun Relations(scene: Scene3D) {
+    val c = LocalPalette.current
+    Label(tr("CONSTRAINTS"), Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp), 11, c.dim)
+    for (r in scene.relations.take(MOST_RELATIONS)) key(r.id) {
+        val command = Command.entries.firstOrNull { it.rule == if (r.rule == Native.POINT_ON) Command.Coincident.rule else r.rule } ?: return@key
+        Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pressable({ scene.sketchDo(Native.SKETCH_PICK_RULE, r.id.toDouble()) }, Modifier.weight(1f).height(34.dp), lit = r.picked, hint = tr("Constraint {0}", command.title)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Glyph(command.glyph, c.text, c.accent, 20.dp)
+                    Label(command.title, Modifier.padding(start = 8.dp).weight(1f), fit = true)
+                }
+            }
+            IconButton("close", tr("Delete {0}", command.title), { scene.sketchDo(Native.SKETCH_DROP_RULE, r.id.toDouble()) }, size = 34.dp)
+        }
+    }
+    if (scene.relations.size > MOST_RELATIONS) Label(tr("And {0} more. Select less to see them.", scene.relations.size - MOST_RELATIONS), Modifier.padding(horizontal = 12.dp, vertical = 2.dp), 11, c.dim, lines = 2)
+}
+private const val MOST_RELATIONS = 12
+
+/** What was just done, or why not: it fades away by itself and takes no touches. */
+@Composable
+fun FadingNotice(work: Workspace, modifier: Modifier) {
+    val notice = work.notice ?: return
+    val c = LocalPalette.current
+    val seen = remember(notice) { Animatable(1f) }
+    LaunchedEffect(notice) {
+        delay(if (notice.good) 1500 else 3000)
+        seen.animateTo(0f, tween(700))
+        if (work.notice === notice) work.notice = null
+    }
+    val ink = if (notice.good) c.accent else c.warning
+    Row(modifier.graphicsLayer { alpha = seen.value }.background(c.panel, Rounded).border(1.5.dp, ink, Rounded).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph(if (notice.good) "check" else "warning", ink, ink, 20.dp)
+        Label(notice.text, Modifier.padding(start = 8.dp), 14, bold = true, lines = 3)
+    }
+}
+
 @Composable
 internal fun Divider() = Spacer(Modifier.size(1.dp, 68.dp).background(LocalPalette.current.line))
 
@@ -143,6 +186,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
         }
         if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && sketch.centred > 0) Toggle(tr("Centerline"), sketch.centred == 2) { scene.useTool(Command.Centerline.tool) } // of the selected lines
         if (!writing && !edits) Toggle(tr("Construction"), sketch.construction) { scene.sketchDo(Native.SKETCH_CONSTRUCTION) }
+        if (sketch.tool == Command.Select.tool && !writing && !scene.projecting && scene.relations.isNotEmpty()) Relations(scene)
         Toggle(tr("Snap to grid"), snaps) { snaps = !snaps; scene.sketchDo(Native.SKETCH_GRID, if (snaps) 1.0 else 0.0) }
         if (work.current?.hasBody == true) Toggle(tr("Show bodies"), scene.bodiesInSketch) { scene.showBodies(!scene.bodiesInSketch) }
         if (sketch.tool == Command.Polygon.tool) Option(SIDES, sides, { focus.clearFocus() }) { t ->
@@ -463,6 +507,9 @@ fun SketchOverlay(scene: Scene3D) {
                     val p = at(0)
                     if (iconExists(text)) {
                         val size = 15.dp.toPx()
+                        val half = 9.dp.toPx() // a plate, so that a constraint is seen over lines and areas
+                        drawRoundRect(if (c.dark) Color(0xE62A303A) else Color(0xE6FFFFFF), Offset(p.x - half, p.y - half), Extent(2 * half, 2 * half), CornerRadius(3.dp.toPx()))
+                        drawRoundRect(color, Offset(p.x - half, p.y - half), Extent(2 * half, 2 * half), CornerRadius(3.dp.toPx()), style = Stroke((if (ink == SELECTED) 1.6f else 0.8f).dp.toPx()))
                         drawIcon(text, color, color, Offset(p.x - size / 2, p.y - size / 2), size)
                     } else if (text.isNotEmpty()) {
                         val w = paint.measureText(text) / 2 + 4.dp.toPx()

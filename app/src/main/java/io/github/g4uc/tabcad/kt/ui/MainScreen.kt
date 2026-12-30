@@ -191,6 +191,7 @@ fun MainScreen(work: Workspace, actions: Actions, palette: Palette) {
                     }
                     if (!focused) CubeAndCommand(work, actions, place, pane > 0, tight) // over the others, because its window can be moved
                     Refused(work, Modifier.align(Alignment.Center))
+                    FadingNotice(work, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 64.dp).widthIn(max = 420.dp))
                     AskSize(work)
                     MarkingMenu(work, actions, maxWidth.value, maxHeight.value)
                 }

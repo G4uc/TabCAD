@@ -957,7 +957,21 @@ std::vector<Crossing> crossings(const Sketch& s, int curveId, const std::vector<
 }
 
 // A point where a trimmed curve ends: an existing one, or a new one that stays on the cutter.
+std::vector<Crossing> trimStops(const Sketch& s, int curveId) {
+    auto out = crossings(s, curveId);
+    const auto* c = s.curve(curveId);
+    if (!c) return out;
+    for (const auto& p : s.points) {
+        if (!p.own || p.id == Sketch::kOrigin || p.id == c->a || p.id == c->b || p.id == c->c || std::find(c->through.begin(), c->through.end(), p.id) != c->through.end()) continue;
+        double t = 0;
+        if (distanceTo(s, *c, p.at, &t) > 1e-6 || std::any_of(out.begin(), out.end(), [&](const Crossing& x) { return size(x.at - p.at) < 1e-6; })) continue;
+        out.push_back({p.at, t, -p.id});
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Crossing& a, const Crossing& b) { return a.t < b.t; });
+    return out;
+}
 int Sketch::cutPoint(Dot where, int cutter) {
+    if (cutter < 0) return -cutter;
     const auto* c = curve(cutter);
     for (int p : {c->a, c->b}) if (p && size(at(p) - where) < 1e-6) return p;
     for (int p : c->through) if (size(at(p) - where) < 1e-6) return p;
@@ -974,7 +988,7 @@ bool Sketch::trim(int curveId, Dot near) {
     const double tiny = 1e-6 * end / std::max(lengthOf(*this, c, 0, end), 1e-9);
     double t = 0;
     distanceTo(*this, c, near, &t);
-    auto cuts = crossings(*this, curveId);
+    auto cuts = trimStops(*this, curveId);
     const bool closed = isClosed(c);
     if (!closed) cuts.erase(std::remove_if(cuts.begin(), cuts.end(), [&](const Crossing& x) { return x.t < tiny || x.t > end - tiny; }), cuts.end());
     const Crossing *before = nullptr, *after = nullptr;
@@ -1082,6 +1096,54 @@ void Sketch::cut(int curveId, const std::vector<std::pair<double, double>>& keep
     }
     forgetLengths(c);
     erase({});
+}
+
+bool Sketch::split(int curveId, int pointId) {
+    const auto* found = curve(curveId);
+    const auto* mark = point(pointId);
+    if (!found || !mark || found->fixed || found->construction || found->ink || found->text || isClosed(*found) || framedBy(curveId) || uses(*found, pointId)) return false;
+    const SketchCurve c = *found;
+    const double end = c.kind == CurveKind::Line ? 1 : sweep(*this, c), all = lengthOf(*this, c, 0, end);
+    double t = 0;
+    if (distanceTo(*this, c, mark->at, &t) > 1e-4 || lengthOf(*this, c, 0, t) < 1e-3 || lengthOf(*this, c, t, end) < 1e-3 || !(all > 0)) return false;
+    Sketch next = *this;
+    const auto middle = [&](const SketchRule& r) { return r.kind == Rule::Midpoint && has(r.items, curveId) && has(r.items, pointId); };
+    const bool halves = std::any_of(rules.begin(), rules.end(), middle);
+    int rest = 0;
+    if (c.kind == CurveKind::Line) rest = next.addLine(pointId, c.b);
+    else if (c.kind == CurveKind::Arc) { rest = next.addArc(c.c, pointId, c.b); next.curves.back().r = c.r; }
+    else if (c.kind == CurveKind::Ellipse) rest = next.addEllipse(c.c, c.through[0], c.through[1], pointId, c.b);
+    else {
+        const auto first = next.partOf(c, 0, t, c.a, pointId), second = next.partOf(c, t, end, pointId, c.b);
+        next.curves[size_t(next.curveIndex(curveId))].through = first;
+        rest = next.addSpline(second);
+    }
+    next.curves.back().hand = c.hand;
+    next.curves[size_t(next.curveIndex(curveId))].b = pointId;
+    for (auto& r : next.rules) if (has(r.items, curveId)) {
+        const auto go = [&](int& id) { if (id == curveId) id = rest; };
+        if (isDimension(r.kind) && r.items.size() == 1 && c.kind == CurveKind::Line) r.items = {c.a, c.b}; // the length is that of both together
+        else if (r.kind == Rule::Tangent) { // the one at the far end
+            const auto* o = curve(r.items[r.items[0] == curveId]);
+            int p = 0, q = 0;
+            if (o && (isBent(c) || isBent(*o)) && commonEnd(c, *o, p, q) && p == c.b) for (int& id : r.items) go(id);
+        } else if (r.kind == Rule::PointOn || (r.kind == Rule::Midpoint && !middle(r))) { // on the half where it is
+            double at = 0;
+            distanceTo(*this, c, this->at(r.items[0]), &at);
+            r.kind = Rule::PointOn;
+            if (at > t) go(r.items[1]);
+        }
+    }
+    next.rules.erase(std::remove_if(next.rules.begin(), next.rules.end(), [&](const SketchRule& r) { return r.kind == Rule::PointOn && has(r.items, curveId) && has(r.items, pointId); }), next.rules.end());
+    next.forgetLengths(c);
+    const auto rule = [&](Rule kind) { next.rules.push_back({next.m_next++, kind, {rest, curveId}, {}, 0, false, {}}); };
+    if (c.kind == CurveKind::Line) { rule(Rule::Collinear); if (halves) rule(Rule::Equal); }
+    else if (c.kind == CurveKind::Arc) rule(Rule::Equal);
+    else if (c.kind == CurveKind::Spline) { rule(Rule::Tangent); if (Sketch trial = next; !trial.solve()) next.rules.pop_back(); }
+    next.erase({});
+    if (!next.solve()) return false;
+    *this = std::move(next);
+    return true;
 }
 
 std::string Sketch::roundCorner(int pointId, double r) {

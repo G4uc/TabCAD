@@ -75,6 +75,16 @@ std::vector<int> Sketch::chain(int id) const {
     const auto* start = curve(id);
     if (!start) return {};
     std::vector<int> ids{id};
+    // Points that were put there by hand end the way. A line that such a point has divided is taken alone.
+    const auto own = [&](int p) { const auto* q = point(p); return q && q->own && p != kOrigin; };
+    const auto divided = [&](const SketchCurve& c, int p) {
+        if (!own(p)) return false;
+        const auto into = [&](const SketchCurve& k) { return Leg(*this, k, k.a == p).way(Leg(*this, k, k.a == p).t(true)); };
+        for (const auto& o : curves) if (o.id != c.id && !isClosed(o) && (o.a == p || o.b == p) && dot(into(c), into(o)) < -1 + 1e-6) return true;
+        return false;
+    };
+    if (!isClosed(*start) && (divided(*start, start->a) || divided(*start, start->b))) return ids;
+    int stops = 0;
     if (!isClosed(*start)) for (const bool ahead : {true, false}) {
         const SketchCurve* now = start;
         int end = ahead ? start->b : start->a;
@@ -82,12 +92,14 @@ std::vector<int> Sketch::chain(int id) const {
             const SketchCurve* next = nullptr;
             int ways = 0;
             for (const auto& c : curves) if (&c != now && c.construction == start->construction && !isClosed(c) && !framedBy(c.id)) for (int p : {c.a, c.b}) if (meet(*this, p, end)) { next = &c; ++ways; }
+            if (ways == 1 && (own(end) || own(meet(*this, next->a, end) ? next->a : next->b))) { stops = ahead ? end : stops && meet(*this, stops, end) ? -1 : 0; break; }
             if (ways != 1 || has(ids, next->id)) break;
             ids.push_back(next->id);
             now = next;
             end = meet(*this, next->a, end) ? next->b : next->a;
         }
     }
+    if (stops < 0) return {id}; // all the way round to the same point
     const auto legs = legsOf(*this, ids);
     if (legs.empty()) return {id};
     ids.clear();

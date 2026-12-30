@@ -680,6 +680,13 @@ FN(jintArray, sketchPossible)(JNIEnv* env, jobject, jlong h) {
     if (const auto* e = view(h).editor()) for (Rule r : e->possible()) v.push_back(jint(r));
     return ints(env, v);
 }
+// The constraints of the selected items: id, rule, and whether it is selected itself
+FN(jintArray, sketchRelations)(JNIEnv* env, jobject, jlong h) {
+    std::vector<jint> v;
+    if (const auto* e = view(h).editor()) for (int id : e->relations()) { const auto& s = e->selection(); v.insert(v.end(), {id, jint(e->sketch().rule(id)->kind), std::find(s.begin(), s.end(), id) != s.end()}); }
+    return ints(env, v);
+}
+FN(jint, sketchDone)(JNIEnv*, jobject, jlong h) { auto* e = view(h).editor(); return e ? e->takeDone() : 0; }
 // The selected areas, for Document::areaIds()
 FN(jstring, sketchAreas)(JNIEnv* env, jobject, jlong h) {
     std::string all;
@@ -819,6 +826,8 @@ FN(void, sketchDo)(JNIEnv*, jobject, jlong h, jint what, jdouble value) {
     case 14: e->setCopies(int(value)); break;
     case 15: e->pickAxis(value != 0); break;
     case 16: e->mirror(); break;
+    case 17: e->pickRule(int(value)); break;
+    case 18: e->dropRule(int(value)); break;
     default: break;
     }
 }

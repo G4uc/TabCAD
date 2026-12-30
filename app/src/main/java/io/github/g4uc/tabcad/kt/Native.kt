@@ -74,6 +74,9 @@ object Native {
     const val SKETCH_COPIES = 14
     const val SKETCH_PICK_AXIS = 15
     const val SKETCH_MIRROR = 16
+    const val POINT_ON = 1
+    const val SKETCH_PICK_RULE = 17
+    const val SKETCH_DROP_RULE = 18
 
     init { System.loadLibrary("tabcad") }
 
@@ -202,6 +205,9 @@ object Native {
     external fun sketchMarks(view: Long, texts: Array<String?>): FloatArray
     external fun sketchState(view: Long): IntArray
     external fun sketchPossible(view: Long): IntArray
+    external fun sketchRelations(view: Long): IntArray
+    /** Which constraint has just come (rule + 1) or gone (less than 0) */
+    external fun sketchDone(view: Long): Int
     external fun sketchAreas(view: Long): String
     external fun centreOf(doc: Long, areas: IntArray): Int
     external fun darken(doc: Long): Boolean

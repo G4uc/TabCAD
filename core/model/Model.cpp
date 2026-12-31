@@ -1009,7 +1009,12 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count, const 
             const double t = number("thickness", 0.01, kMaxSize);
             if (!problem.empty()) return stop(problem);
             const std::string where = f.value("side", "mid");
-            return rib(before, line, s.plane.Direction(), where == "mid" ? -t / 2 : where == "one" ? 0 : -t, where == "mid" ? t / 2 : where == "one" ? t : 0, f.value("flip") == "1", step);
+            const auto to = [&](bool other) { return rib(before, line, s.plane.Direction(), where == "mid" ? -t / 2 : where == "one" ? 0 : -t, where == "mid" ? t / 2 : where == "one" ? t : 0, other, step); };
+            if (f.value("flip") == "1") return to(true);
+            Outcome first = to(false);
+            if (first.ok()) return first;
+            Outcome second = to(true); // the middle of a long part can lie above the line
+            return second.ok() ? second : first;
         }
         if (f.kind == "fillet" || f.kind == "chamfer") {
             const char* key = f.kind == "fillet" ? "radius" : "distance";

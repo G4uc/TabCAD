@@ -66,6 +66,76 @@ double reach(const Body& body, const std::vector<ProfileFace>& profiles) { // fa
     return box.IsVoid() ? 1000 : std::sqrt(box.SquareExtent()) + 10;
 }
 // Puts the points of a projected curve where its edge is now.
+// A round edge that is not parallel to the sketch becomes an ellipse in it, any other curve a spline through points of it, and what is seen
+// from its side a line. False when it is only a point there, or no longer the kind of curve that it was.
+bool layBent(Sketch& s, const gp_Ax3& plane, const BRepAdaptor_Curve& c, int& id) {
+    const double u0 = c.FirstParameter(), u1 = c.LastParameter();
+    const auto at = [&](double u) { return flat(plane, c.Value(u)); };
+    const SketchCurve* known = s.curve(id);
+    if (!known && id) return false;
+    const SketchCurve was = known ? *known : SketchCurve{};
+    const auto put = [&](int p, Dot where) {
+        for (auto& q : s.points) if (p ? q.id == p : q.fixed && size(q.at - where) < 1e-7) { q.at = where; return q.id; }
+        p = s.addPoint(where);
+        s.points.back().fixed = true;
+        return p;
+    };
+    const auto done = [&] { if (!known) { s.curves.back().fixed = true; id = s.curves.back().id; } return true; };
+    constexpr int kLook = 64;
+    Dot low = at(u0), high = low; // the ends when it is seen from its side
+    double most = 0, off = 0;
+    const Dot first = low;
+    for (int i = 1; i <= kLook; ++i) { const Dot p = at(u0 + (u1 - u0) * i / kLook); if (size(p - first) > most) { most = size(p - first); high = p; } }
+    if (most < 1e-6) return false;
+    const Dot way = (high - first) * (1 / most);
+    double from = 0, to = 0;
+    for (int i = 0; i <= kLook; ++i) { const Dot d = at(u0 + (u1 - u0) * i / kLook) - first; const double t = dot(d, way); off = std::max(off, size(d - way * t)); from = std::min(from, t); to = std::max(to, t); }
+    const bool round = c.GetType() == GeomAbs_Circle || c.GetType() == GeomAbs_Ellipse;
+    if (off < 1e-6 && !round) {
+        if (known && was.kind != CurveKind::Line) return false;
+        const int a = put(was.a, first + way * from), b = put(was.b, first + way * to);
+        if (!known) s.addLine(a, b);
+        return done();
+    }
+    if (round) {
+        const gp_Ax2 own = c.GetType() == GeomAbs_Circle ? c.Circle().Position() : c.Ellipse().Position();
+        const double big = c.GetType() == GeomAbs_Circle ? c.Circle().Radius() : c.Ellipse().MajorRadius(), small = c.GetType() == GeomAbs_Circle ? big : c.Ellipse().MinorRadius();
+        const Dot middle = flat(plane, own.Location()), a = flat(plane, own.Location().Translated(gp_Vec(own.XDirection()) * big)) - middle, b = flat(plane, own.Location().Translated(gp_Vec(own.YDirection()) * small)) - middle;
+        const double turn = std::atan2(2 * dot(a, b), dot(a, a) - dot(b, b)) / 2, turned = a.x * b.y - a.y * b.x;
+        const Dot major = a * std::cos(turn) + b * std::sin(turn);
+        Dot minor = b * std::cos(turn) - a * std::sin(turn);
+        const bool full = u1 - u0 > 2 * kPi - 1e-9;
+        if (size(minor) < 1e-6) { // from its side
+            if (known && was.kind != CurveKind::Line) return false;
+            const Dot along = major * (1 / size(major));
+            double l = 1e300, h = -1e300;
+            const auto reach = [&](double u) { const double t = dot(at(u) - middle, along); l = std::min(l, t); h = std::max(h, t); };
+            reach(u0);
+            reach(u1);
+            for (int k = -4; k <= 8; ++k) if (const double u = turn + k * kPi; u > u0 && u < u1) reach(u); // where it turns back
+            const int p = put(was.a, middle + along * l), q = put(was.b, middle + along * h);
+            if (!known) s.addLine(p, q);
+            return done();
+        }
+        if (major.x * minor.y - major.y * minor.x < 0) minor = minor * -1.;
+        if (known && (was.kind != CurveKind::Ellipse || was.through.size() != 2 || (was.a == 0) != full)) return false;
+        const int centre = put(was.c, middle), p = put(known ? was.through[0] : 0, middle + major), q = put(known ? was.through[1] : 0, middle + minor);
+        const int e0 = full ? 0 : put(was.a, at(turned > 0 ? u0 : u1)), e1 = full ? 0 : put(was.b, at(turned > 0 ? u1 : u0));
+        if (!known) s.addEllipse(centre, p, q, e0, e1);
+        return done();
+    }
+    const bool closed = size(at(u1) - first) < 1e-7;
+    if (known && (was.kind != CurveKind::Spline || was.through.size() < 3 || (was.a == 0) != closed)) return false;
+    const int parts = known ? int(was.through.size()) - 1 : std::clamp(4 * c.NbIntervals(GeomAbs_C2), 12, 48);
+    std::vector<Dot> dots;
+    for (int i = 0; i <= parts; ++i) dots.push_back(at(u0 + (u1 - u0) * i / parts));
+    for (int i = 0; i < parts; ++i) if (size(dots[size_t(i) + 1] - dots[size_t(i)]) < 1e-6) return false; // it stands still there, as a coil seen from its side
+    std::vector<int> through;
+    for (int i = 0; i < parts + (closed ? 0 : 1); ++i) through.push_back(put(known ? was.through[size_t(i)] : 0, dots[size_t(i)]));
+    if (closed) through.push_back(through.front());
+    if (!known) s.addSpline(through);
+    return done();
+}
 bool lay(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
     const BRepAdaptor_Curve c(edge);
     const auto at = [&](double u) { return flat(plane, c.Value(u)); };
@@ -93,10 +163,9 @@ bool lay(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
         s.addLine(pa, pb);
         return finish();
     }
-    if (c.GetType() != GeomAbs_Circle) return false;
+    if (c.GetType() != GeomAbs_Circle || std::abs(std::abs(c.Circle().Axis().Direction().Dot(plane.Direction())) - 1) > 1e-9) return layBent(s, plane, c, id);
     const gp_Circ circle = c.Circle();
     const double side = circle.Axis().Direction().Dot(plane.Direction());
-    if (std::abs(std::abs(side) - 1) > 1e-9) return false;
     const bool full = u1 - u0 > 2 * kPi - 1e-9;
     if ((known && known->kind != (full ? CurveKind::Circle : CurveKind::Arc)) || (!known && id)) return false;
     int centre = known ? known->c : 0, pa = known ? known->a : 0, pb = known ? known->b : 0;
@@ -220,6 +289,7 @@ static bool leanedOn(const Sketch& s, int id) {
     const SketchCurve* c = s.curve(id);
     std::set<int> its{id};
     if (c) for (int p : {c->a, c->b, c->c}) if (p && p != Sketch::kOrigin) its.insert(p);
+    if (c) its.insert(c->through.begin(), c->through.end());
     for (const auto& r : s.rules) for (int i : r.items) if (its.count(i)) return true;
     for (const auto& o : s.curves) if (!o.fixed) {
         for (int p : {o.a, o.b, o.c}) if (its.count(p)) return true;
@@ -232,11 +302,39 @@ bool project(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
     return lay(s, plane, edge, id);
 }
 
+// The plane through these points that looks most like `up`. Two points: it leans only along the line between them. False when there is none.
+bool leaning(const std::vector<gp_Pnt>& through, const gp_Dir& up, gp_Ax3& plane) {
+    const gp_Pnt first = through[0];
+    gp_Vec along, across;
+    for (const auto& p : through) if (const gp_Vec v(first, p); v.Magnitude() > along.Magnitude()) along = v;
+    if (along.Magnitude() < 1e-6) return false;
+    const gp_Dir line(along);
+    for (const auto& p : through) if (const gp_Vec v(first, p), side = v - gp_Vec(line) * v.Dot(gp_Vec(line)); side.Magnitude() > across.Magnitude()) across = side;
+    if (across.Magnitude() < 1e-6 * along.Magnitude() + 1e-6) across = gp_Vec(up).Crossed(along);
+    if (across.Magnitude() < 1e-6 * along.Magnitude()) return false; // one right above the other
+    gp_Dir normal(along.Crossed(across));
+    if (normal.Dot(up) < 0) normal.Reverse();
+    if (normal.Dot(up) < 1e-6) return false;
+    for (const auto& p : through) if (std::abs(gp_Vec(first, p).Dot(gp_Vec(normal))) > 1e-4) return false;
+    plane = facePlane(first, normal);
+    return true;
+}
 std::string Model::locate(const Feature& f, const Body& body, size_t count, Step& out) const {
     const auto on = f.with("plane");
     if (on.empty()) return "Select a plane or a flat face.";
     gp_Ax3 plane;
     if (const auto e = planeOf(*on[0], body, count, plane); !e.empty()) return e == kNoFace ? "The face of this sketch does not exist any more." : e;
+    if (on.size() > 1) { // leaning: through the middles of all these faces
+        std::vector<gp_Pnt> middles;
+        for (const auto* i : on) {
+            const TopoDS_Face face = i->name[0] == 'f' ? findFace(body, i->name.substr(2), i->near) : TopoDS_Face();
+            if (face.IsNull()) return "The face of this sketch does not exist any more.";
+            GProp_GProps area;
+            BRepGProp::SurfaceProperties(face, area);
+            middles.push_back(area.CentreOfMass());
+        }
+        if (!leaning(middles, plane.Direction(), plane)) return "No plane goes through the middles of these faces.";
+    }
     const Value offset = parameters.value(f.value("offset", "0"));
     if (!offset.ok()) return offset.error;
     plane.SetLocation(plane.Location().Translated(gp_Vec(plane.Direction()) * offset.number));

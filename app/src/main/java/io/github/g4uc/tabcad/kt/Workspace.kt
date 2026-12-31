@@ -1675,9 +1675,11 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sketch ?: return
         val drawing = arrayOf<String?>(scene.drawingText())
         val revision = Native.viewRevision(scene.handle)
+        val whole = scene.projectsBodies
         scope.launch {
-            val error = onKernel(s.part, null) { Native.project(it, ids.toIntArray(), revision, drawing) }
+            val error = onKernel(s.part, null) { Native.project(it, (if (whole) listOf(0) + ids else ids).toIntArray(), revision, drawing) }
             if (sketch !== s) return@launch
+            trace("projected ${ids.size} whole $whole ${error ?: "ok"}")
             if (error == null) drawing[0]?.let(scene::replaceDrawing) else s.part.tell(error)
             if (scene.projecting) scene.select(emptyList())
         }

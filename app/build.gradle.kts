@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.g4uc.tabcad.kt"
         minSdk = 29 // the first Android that lets an app keep files in Documents without a permission
         targetSdk = 35
-        versionCode = 28
-        versionName = "6.4.1"
+        versionCode = 29
+        versionName = "6.4.2"
         externalNativeBuild {
             cmake {
                 targets += "tabcad"

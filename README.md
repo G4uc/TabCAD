@@ -2,17 +2,13 @@
 
 A lightweight, open-source CAD app for Android tablets and phones. Draw a sketch with the
 pen, pull it into a solid, round its edges, join parts that move, and get a
-drawing, a file for the 3D printer or a rendered picture. If you know Fusion 360, the ribbon, the
-browser and the timeline will feel familiar.
+drawing, a file for the 3D printer or a rendered picture. Every step stays in a list, so
+any of them can be changed later.
 
 **[Download the latest APK](https://github.com/G4uc/TabCAD/releases/latest)** ·
 [All versions and what is new](https://github.com/G4uc/TabCAD/releases)
 
-| Sketch | Model |
-| --- | --- |
-| ![Sketch with dimensions](docs/sketch.png) | ![Part with a shell](docs/model.png) |
-| **Render** | **Drawing** |
-| ![Rendered part](docs/render.png) | ![2D drawing](docs/drawing.png) |
+![A plate with a round pocket in the Design tab](docs/design.png)
 
 - About 25 MB, no account, no ads, no telemetry, works offline; the internet is used only when you tap Check for Updates
 - Made for a pen, but everything also works with fingers only
@@ -27,13 +23,84 @@ browser and the timeline will feel familiar.
 
 The files are in `Documents/TabCAD` and remain there even without the app.
 
+Version 6.3.1 is the stable one. Version 6.4 is [out for testing](https://github.com/G4uc/TabCAD/releases/tag/v6.4);
+what only it has is marked **6.4** below.
+
+## The tabs
+
+The large button at the top left goes from one tab to another. All pictures show the same small plate with a round
+pocket, on a tablet with version 6.4.
+
+### Design
+
+Here a part is made. Pull sketches into solids, drill holes, round edges, copy, mirror and split. The steps are in a row
+at the bottom: tap one to change it, and everything after it follows. The list at the left holds the bodies, sketches and planes.
+
+![Design tab with the plate](docs/design.png)
+
+### Sketch
+
+Draw on a plane or on a flat face with the pen, a finger or a mouse. Exact sizes and rules, such as parallel or tangent,
+hold the shape together, and closed areas are ready to be pulled into a solid.
+
+![Sketch on the top of the plate](docs/sketch.png)
+
+### Assemble
+
+Put parts from other files together, join them so that they turn or slide, and move them. It finds parts that are in each
+other, lists all parts and shows them pulled apart.
+
+![Assemble tab with the plate](docs/assemble.png)
+
+### Render
+
+A picture with real light and shadows: ten materials, six backgrounds, colours of your own. It is saved to the gallery or shared.
+
+![The plate in the Render tab](docs/render.png)
+
+### 3D Print
+
+Choose the material, nozzle, layers and infill, put a load on the part, and see where it would break and how it should lie
+on the printer. The numbers are an estimate.
+
+![The plate in the 3D Print tab](docs/print.png)
+
+### Drawing
+
+A sheet with views, sizes and a title block, made from the part. It is saved as PDF or DXF.
+
+![Drawing of the plate](docs/drawing.png)
+
+### Picture
+
+Turns a PNG or JPG picture into outlines for a sketch, or puts it on a plane to draw over it.
+
+![A picture of the plate and its outlines](docs/picture.png)
+
+### The other layout: a tree of steps
+
+In the settings the steps can stand in a tree at the left, with the window of the tool beside the part. This layout has tabs of its own:
+
+| Tab | What it is for |
+| --- | --- |
+| **Features** | solids, cuts, holes, patterns and planes |
+| **Sketch** | drawing, with sizes and rules |
+| **Evaluate** | measuring, sections and weight, and the way to pictures, drawings and printing |
+| **Assembly** | parts, joints and their motion |
+
+| Features | Sketch |
+| --- | --- |
+| ![Features tab](docs/tree-features.png) | ![Sketch tab](docs/tree-sketch.png) |
+| **Evaluate** | **Assembly** |
+| ![Evaluate tab with the weight of the plate](docs/tree-evaluate.png) | ![Assembly tab](docs/tree-assembly.png) |
+
 ## Your first part
 
 1. **Create Sketch**, then tap a plane. The view turns so that you look straight at it.
 2. Draw a **Rectangle** and a **Circle** in it. **Dimension** sets exact sizes.
 3. Tap the area between them, then **Extrude**. Pull the arrow or enter a distance, and tap OK.
 4. Select an edge and tap **Fillet**.
-5. Something should be different? Tap the step in the timeline at the bottom and choose Edit. Everything after it follows.
+5. Something should be different? Tap the step in the row at the bottom and choose Edit. Everything after it follows.
 
 The app shows the same with moving pictures when it starts for the first time, and in Settings under Tutorial.
 
@@ -68,9 +135,11 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Holes for metric screws from M3 to M12: clearance, tapped, counterbored or countersunk
 - Fillet, chamfer and shell, which also tell the largest value that still works
 - Rectangular and circular pattern, mirror, combine, split, move and copy
+- **6.4:** patterns and mirrors of single holes and extrusions, not only of whole bodies; draft of faces; ribs; volume, weight and
+  centre of mass; several sizes of one part in one file; steps in folders
 - Metric threads as real geometry, standard or fine, or with your own number of turns and width of the groove; with a clearance for printing
 - Parameters such as `width / 2 + 3 mm`, usable in every value
-- Timeline: edit, suppress, delete or insert steps
+- Steps can be edited, switched off, deleted or put in between
 - Construction planes (offset, at an angle, in the middle, tangent) and axes, for sketches, mirrors and patterns
 - Several bodies, with folders and components in the browser that bodies can be dragged into
 - Measure, with lengths, diameters and angles written on the part and the perpendicular distance, and a section analysis that looks inside from either side, also along your own planes
@@ -110,7 +179,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 **Working with it**
 - Short instructions with moving pictures at the first start, and again any time in the settings; they follow your pen and your settings
-- Two layouts: a timeline at the bottom, or a feature tree at the left with the command beside your part and names such as Extruded Boss/Base;
+- Two layouts: a row of steps at the bottom, or a tree of steps at the left with the window of the tool beside your part;
   in the tree steps are renamed, dragged to another place, and light up with the faces that they made
 - Several parts open in tabs, automatic backup, autosave, folders for your files
 - A toolbar of your own for every mode and both layouts: drag the tools to where you want them, the others are in menus
@@ -118,14 +187,14 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Focus mode with only the part and one bar, and fullscreen without the bars of Android
 - A lock that refuses every touch until you tap it again
 - Light, dark and high contrast look, really black for OLED displays, with a colour of your own from a colour wheel or a hex code
-- English, Slovak, Czech, German and French; the tools are called as in other CAD programs, and the files are the same in every language
+- English, Slovak, Czech, German and French; the files are the same in every language
 - The size of the interface and the colour of the icon can be chosen; for right- and left-handed people
 
 ## Files
 
 | | Open | Save or export |
 | --- | --- | --- |
-| `.tabcad` with timeline, sketches and drawing | yes | yes |
+| `.tabcad` with all steps, sketches and the drawing | yes | yes |
 | `.brep` | yes | |
 | `.stl`, `.obj`, `.3mf` | yes | yes |
 | `.png`, `.jpg` as outlines for a sketch or on a plane, `.svg` as a sketch | yes | |
@@ -149,7 +218,7 @@ which stands at the bottom of the settings. A better word in one of the language
 
 | Folder | What is in it |
 | --- | --- |
-| `core/` | geometry, sketches with their solver, timeline, drawings and files; C++17 without any Android code |
+| `core/` | geometry, sketches with their solver, steps, drawings and files; C++17 without any Android code |
 | `render/` | 3D view, Render mode, picking and pointer input; C++17 and OpenGL ES 3.0 |
 | `app/` | the Android app; Kotlin and Jetpack Compose |
 | `texts/` | checks that no translation is missing; the texts are in `app/src/main/assets/texts.txt` |

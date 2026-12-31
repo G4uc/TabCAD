@@ -112,7 +112,7 @@ class Scene3D {
     /** Taps take edges of the body into the sketch. */
     var projecting by mutableStateOf(false); private set
     /** Bodies are out of the way while a sketch is open, unless somebody wants to see them. */
-    var bodiesInSketch by mutableStateOf(false); private set
+    var bodiesInSketch by mutableStateOf(true); private set
     /** The drawing changed, or the editor has something to say. */
     var onSketch: (changed: Boolean, message: String?) -> Unit = { _, _ -> }
 
@@ -317,9 +317,9 @@ class Scene3D {
         menuAt = null
         this.sketch = null
         sketchOpen = true
-        bodiesInSketch = false
         rubber = 0.0
         perform(Native.viewOpenSketch(handle, sketch, fingerDraws))
+        Native.sketchDo(handle, Native.SKETCH_BODIES, if (bodiesInSketch) 1.0 else 0.0)
         straight = towardsEye()
     }
     fun closeSketch() {

@@ -1472,6 +1472,20 @@ std::string Document::finishSketch(const std::string& text) {
     commit(changed(at, std::make_shared<const Step>(std::move(s))));
     return {};
 }
+bool Document::emptySketch(const std::string& text) const {
+    Sketch s;
+    if (!m_draft || !Sketch::read(text, s) || !s.texts.empty()) return false;
+    if (m_draftStep > 0 && userOf(size_t(m_draftStep)) >= 0) return false;
+    std::set<int> came{Sketch::kOrigin};
+    if (const auto on = m_draft->with("plane"); !on.empty() && on[0]->name[0] == 'f') try {
+        const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
+        std::set<std::string> outline;
+        if (!face.IsNull()) for (TopExp_Explorer e(face, TopAbs_EDGE); e.More(); e.Next()) outline.insert("e:" + edgeName(shown(), TopoDS::Edge(e.Current())));
+        for (const auto& p : m_draft->projections) if (outline.count(p.edge.name)) if (const auto* c = s.curve(p.id)) came.insert({c->id, c->a, c->b, c->c});
+    } catch (const Standard_Failure&) { return false; }
+    const auto known = [&](const auto& x) { return came.count(x.id) > 0; };
+    return std::all_of(s.curves.begin(), s.curves.end(), known) && std::all_of(s.points.begin(), s.points.end(), known);
+}
 void Document::cancelSketch() {
     m_draft = nullptr;
     m_draftStep = -1;

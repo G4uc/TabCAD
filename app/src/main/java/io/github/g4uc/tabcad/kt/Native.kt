@@ -178,6 +178,8 @@ object Native {
     external fun finishSketch(doc: Long, drawing: String): String?
     external fun draft(doc: Long, drawing: String)
     external fun cancelSketch(doc: Long)
+    /** Nothing but the outline of its face, and no other step needs it */
+    external fun emptySketch(doc: Long, drawing: String): Boolean
 
     // The 3D view, UI thread
     external fun viewCreate(): Long

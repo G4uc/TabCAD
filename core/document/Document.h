@@ -84,6 +84,8 @@ public:
     std::string finishSketch(const std::string& text);
     void draft(const std::string& text) { m_draftText = text; } // so that a backup has the open sketch too
     void cancelSketch();
+    // Has the open sketch nothing but the outline of its face, which came by itself, and does no other step need it?
+    bool emptySketch(const std::string& text) const;
     bool sketching() const { return m_draft != nullptr; }
     gp_Ax3 sketchPlane() const { return m_draftPlane; }
 

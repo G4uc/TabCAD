@@ -525,6 +525,11 @@ FN(jstring, finishSketch)(JNIEnv* env, jobject, jlong h, jstring drawing) {
     return message(env, guarded([&] { return doc(h).finishSketch(s); }));
 }
 FN(void, draft)(JNIEnv* env, jobject, jlong h, jstring drawing) { doc(h).draft(str(env, drawing)); }
+FN(jboolean, emptySketch)(JNIEnv* env, jobject, jlong h, jstring drawing) {
+    bool empty = false;
+    guarded([&] { empty = doc(h).emptySketch(str(env, drawing)); return std::string(); });
+    return empty;
+}
 FN(void, cancelSketch)(JNIEnv*, jobject, jlong h) { guarded([&] { doc(h).cancelSketch(); return std::string(); }); }
 
 // ---- the 3D view, UI thread ------------------------------------------------------

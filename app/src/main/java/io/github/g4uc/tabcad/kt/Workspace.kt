@@ -613,7 +613,27 @@ class Workspace(private val context: Context, private val settings: Settings) {
             trace("browsed ${browsed.joinToString(" ")} items ${now.size}")
         }
     }
+    /** What the eye of an entry says: bodies can be out of the way of a sketch altogether. */
+    fun seen(item: BrowserItem) = item.visible && (sketch == null || scene.bodiesInSketch)
+    fun canShow(item: BrowserItem) = current?.canEdit == true && (sketch == null || sketch?.finishing == false && item.step != sketch?.step)
+    private fun showInSketch(s: SketchSession, item: BrowserItem) {
+        val on = !seen(item)
+        if (on && !scene.bodiesInSketch) scene.showBodies(true)
+        if (on == item.visible || s.part.busy) return
+        s.part.busy = true
+        launch {
+            val result = onKernel(s.part, null) { (if (item.step >= 0) Native.history(it, if (on) Native.SHOW else Native.HIDE, item.step) else Native.arrange(it, "hide ${item.id} ${if (on) 0 else 1}")) to Snapshot(it) }
+            s.part.busy = false
+            val (error, after) = result ?: return@launch
+            if (error != null) { s.part.tell(error); return@launch }
+            refresh(s.part, after)
+            touch(s.part)
+            s.part.say(tr(if (on) "{0} shown" else "{0} hidden", item.name))
+            if (shown === s.part) scene.contentChanged()
+        }
+    }
     fun showItem(item: BrowserItem) {
+        sketch?.let { showInSketch(it, item); return }
         if (item.step >= 0) showSketch(item.step, !item.visible)
         else arrange("hide ${item.id} ${if (item.visible) 1 else 0}", tr(if (item.visible) "{0} hidden" else "{0} shown", item.name))
     }
@@ -1631,16 +1651,23 @@ class Workspace(private val context: Context, private val settings: Settings) {
         s.finishing = true
         val state = scene.sketch
         val same = state != null && state.version == s.version
-        val drop = if (s.step < 0) state != null && state.items == 0 else same
         val text = scene.drawingText()
-        val result = onKernel(s.part, null) { (if (drop) { Native.cancelSketch(it); null } else Native.finishSketch(it, text)) to Snapshot(it) }
+        var drop = false
+        var empty = false
+        val result = onKernel(s.part, null) {
+            empty = (s.step < 0 || !same) && Native.emptySketch(it, text)
+            drop = empty || s.step >= 0 && same
+            val error = if (drop) { Native.cancelSketch(it); if (empty && s.step >= 0) Native.history(it, Native.DELETE, s.step) else null } else Native.finishSketch(it, text)
+            error to Snapshot(it)
+        }
         s.finishing = false
         if (result == null || sketch !== s) return true
         val (error, after) = result
         if (error != null) { s.part.tell(error); return false }
         sketch = null
         scene.closeSketch()
-        if (drop) { refresh(s.part, after); s.part.say(if (s.step < 0) tr("The empty sketch was left out") else tr("Sketch unchanged")); scene.contentChanged() }
+        if (empty && s.step >= 0) changed(s.part, after, tr("The empty sketch was left out"))
+        else if (drop) { refresh(s.part, after); s.part.say(if (s.step < 0) tr("The empty sketch was left out") else tr("Sketch unchanged")); scene.contentChanged() }
         else changed(s.part, after, if (s.step < 0) null else tr("Sketch changed"))
         return true
     }

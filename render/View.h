@@ -62,7 +62,7 @@ public:
     bool boxing() const { Lock l(m_mutex); return m_boxing; }
     void setPenMode(bool on) { Lock l(m_mutex); m_penMode = on; } // the pen selects lines, a finger only faces and areas
     void setPicking(bool on) { Lock l(m_mutex); m_picking = on; }
-    void showBodies(bool on) { Lock l(m_mutex); m_sketchBodies = on; } // while a sketch is open; otherwise they are out of the way
+    void showBodies(bool on) { Lock l(m_mutex); m_sketchBodies = on; } // while a sketch is open
     SketchEditor* editor() const { return m_editor.get(); } // null when no sketch is open
     std::vector<Mark> sketchMarks() const; // points in dp; also the box of a selection
     double dpSize() const;                 // of one dp in the plane, in millimetres
@@ -138,7 +138,7 @@ private:
     // sketch
     std::shared_ptr<SketchEditor> m_editor;
     Vec3 m_origin, m_x{1, 0, 0}, m_y{0, 1, 0};
-    bool m_penMode = false, m_fingerDraws = false, m_picking = false, m_stroke = false, m_sketchBodies = false;
+    bool m_penMode = false, m_fingerDraws = false, m_picking = false, m_stroke = false, m_sketchBodies = true;
 
     // pen and mouse
     Vec2 m_pressAt;

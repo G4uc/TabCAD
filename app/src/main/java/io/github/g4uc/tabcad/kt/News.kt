@@ -17,6 +17,7 @@ object News {
             tr("The tree has a search and folders, and its marker can be dragged."),
             tr("The view bar hides or shows all planes, axes and sketches at once."),
             tr("New: Plane Through Two Lines, for lines or edges that are parallel or cross each other."),
+            tr("Bodies stay in sight while you draw a sketch, and the eye in the browser hides and shows each of them. A sketch with nothing drawn in it is not kept."),
             tr("Rest the mouse or the pen above a tool to read what it does."),
             tr("Measure draws the distance of two items also in steps along X, Y and Z, right on the part. For two holes it goes from center to center.")),
         "6.3.1" to listOf(

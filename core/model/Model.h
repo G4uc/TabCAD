@@ -23,7 +23,7 @@ struct Feature {
     int id = 0;
     std::string kind; // new body box sketch extrude revolve sweep loft shell fillet chamfer move thread mirror rectangular circular combine split hole draft rib
                       // insert align svg joint asbuilt rigidgroup ground contact jointorigin
-                      // offsetplane angleplane midplane tangentplane axis crossaxis normalaxis canvas
+                      // offsetplane angleplane midplane linesplane tangentplane axis crossaxis normalaxis canvas
     std::map<std::string, std::string> values; // expressions and choices
     std::vector<Item> items;
     bool suppressed = false;

@@ -509,6 +509,26 @@ std::string Model::construct(const Feature& f, const Body& before, size_t count,
         out.plane = gp_Ax3(axis.Location(), from, along);
         return {};
     }
+    if (f.kind == "linesplane") {
+        gp_Ax1 a, b;
+        if (const auto why = axisOf("axis", a); !why.empty()) return why;
+        if (const auto why = axisOf("axis2", b); !why.empty()) return why;
+        a = upwards(a);
+        const gp_Vec along(a.Direction()), way(b.Direction()), from(a.Location(), b.Location()), apart = from - along * from.Dot(along); // square from the first line to a point of the second
+        gp_Pnt on;
+        gp_Vec n;
+        if (a.Direction().IsParallel(b.Direction(), 1e-6)) {
+            if (apart.Magnitude() < 1e-6) return "Both lines are at the same place.";
+            n = along.Crossed(apart);
+            on = a.Location().Translated(apart / 2);
+        } else {
+            n = along.Crossed(way);
+            if (std::abs(from.Dot(n) / n.Magnitude()) > 1e-5) return "These lines do not cross and are not parallel, so no plane goes through both.";
+            on = a.Location().Translated(along * (from.Crossed(way).Dot(n) / n.SquareMagnitude())); // where they cross
+        }
+        out.plane = gp_Ax3(on, upwards(gp_Ax1(on, gp_Dir(n))).Direction(), a.Direction());
+        return {};
+    }
     if (f.kind == "tangentplane") {
         const auto on = f.with("face");
         if (on.empty() || on[0]->name[0] != 'f') return "Select a round face.";

@@ -15,7 +15,9 @@ object News {
             tr("New: Configurations keep several sizes of one part, each with its own parameters and suppressed steps."),
             tr("In the layout Feature tree, a tapped face has a small menu: edit, suppress, sketch on it, look straight at it."),
             tr("The tree has a search and folders, and its marker can be dragged."),
-            tr("The view bar hides or shows all planes, axes and sketches at once.")),
+            tr("The view bar hides or shows all planes, axes and sketches at once."),
+            tr("New: Plane Through Two Lines, for lines or edges that are parallel or cross each other."),
+            tr("Rest the mouse or the pen above a tool to read what it does.")),
         "6.3.1" to listOf(
             tr("The pane of the layout Feature tree can be hidden and made wider or narrower."),
             tr("The menu around the pen has icons. Rest the pen above one, or hold a finger on it, to read its name."),

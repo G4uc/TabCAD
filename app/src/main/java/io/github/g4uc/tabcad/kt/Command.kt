@@ -36,6 +36,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     OffsetPlane("Offset Plane", "offsetplane", kind = Kind.OffsetPlane, short = "Plane"),
     AnglePlane("Plane at Angle", "angleplane", kind = Kind.AnglePlane, short = "At Angle"),
     Midplane("Midplane", "midplane", kind = Kind.Midplane),
+    LinesPlane("Plane Through Two Lines", "linesplane", kind = Kind.LinesPlane, short = "Two Lines"),
     TangentPlane("Tangent Plane", "tangentplane", kind = Kind.TangentPlane, short = "Tangent"),
     AxisAlong("Axis Along Edge or Cylinder", "axis", kind = Kind.Axis, short = "Axis"),
     CrossAxis("Axis of Two Planes", "crossaxis", kind = Kind.CrossAxis, short = "Cross Axis"),
@@ -200,7 +201,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Configurations -> part.canEdit
             PartsList -> !part.busy && !part.isMesh && part.hasBody
             NewComponent -> part.canEdit
-            OffsetPlane, AnglePlane, Midplane, CrossAxis, NormalAxis, AxisAlong, InsertPart -> part.canEdit
+            OffsetPlane, AnglePlane, Midplane, LinesPlane, CrossAxis, NormalAxis, AxisAlong, InsertPart -> part.canEdit
             Cut -> part.canEdit && part.hasBody
             Extrude, Revolve, Sweep, Loft -> part.canEdit && (part.hasBody || part.areas > 0)
             Sketch, Parameters, Save, ImportSvg, Picture -> part.canEdit

@@ -260,11 +260,5 @@ class AppActivity : ComponentActivity(), Actions {
 
     private companion object {
         const val FILE_TYPE = "application/octet-stream"
-        // The same letters as in Fusion
-        val KEYS = mapOf(KeyEvent.KEYCODE_E to Command.Extrude, KeyEvent.KEYCODE_F to Command.Fillet, KeyEvent.KEYCODE_S to Command.Sketch)
-        val SKETCH_KEYS = mapOf(
-            KeyEvent.KEYCODE_L to Command.Line, KeyEvent.KEYCODE_R to Command.Rectangle, KeyEvent.KEYCODE_C to Command.Circle, KeyEvent.KEYCODE_D to Command.Dimension,
-            KeyEvent.KEYCODE_T to Command.Trim, KeyEvent.KEYCODE_P to Command.Project, KeyEvent.KEYCODE_X to Command.Construction, KeyEvent.KEYCODE_O to Command.Offset,
-            KeyEvent.KEYCODE_DEL to Command.Delete, KeyEvent.KEYCODE_FORWARD_DEL to Command.Delete)
     }
 }

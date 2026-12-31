@@ -85,6 +85,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.g4uc.tabcad.kt.Texts
+import io.github.g4uc.tabcad.kt.Tip
 import io.github.g4uc.tabcad.kt.debug
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.trace
@@ -115,7 +116,7 @@ fun LongLabel(text: String, modifier: Modifier = Modifier, size: Int = 13, color
 @Composable
 fun Pressable(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, lit: Boolean = false, hint: String? = null,
-    idle: Color = Color.Transparent, border: Color = Color.Transparent, shape: Shape = Rounded, hintAt: Dp = 34.dp, hintOnHold: Boolean = false, content: @Composable BoxScope.() -> Unit,
+    idle: Color = Color.Transparent, border: Color = Color.Transparent, shape: Shape = Rounded, hintAt: Dp = 34.dp, hintOnHold: Boolean = false, tip: Tip? = null, tipBeside: Boolean = false, content: @Composable BoxScope.() -> Unit,
 ) {
     val c = LocalPalette.current
     val source = remember { MutableInteractionSource() }
@@ -130,7 +131,46 @@ fun Pressable(
         Alignment.Center,
     ) {
         content()
-        if (hint != null) Hint(hint, hovered && !pressed || held, hintAt, if (held) 0 else 600)
+        if (tip != null) TipWindow(tip, hovered, pressed, tipBeside) else if (hint != null) Hint(hint, hovered && !pressed || held, hintAt, if (held) 0 else 600)
+    }
+}
+
+/** Beside its control and never over it: a window under the mouse would take the mouse away from the control and blink. */
+private class TipPlace(private val gap: Int, private val beside: Boolean) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val (w, h) = popupContentSize
+        fun inside(at: Int, size: Int, all: Int) = at.coerceAtMost(all - size).coerceAtLeast(0)
+        if (beside) {
+            val right = anchorBounds.right + gap
+            val left = anchorBounds.left - gap - w
+            if (right + w <= windowSize.width || left >= 0) return IntOffset(if (right + w <= windowSize.width) right else left, inside(anchorBounds.top, h, windowSize.height))
+        }
+        val below = anchorBounds.bottom + gap
+        return IntOffset(inside(anchorBounds.center.x - w / 2, w, windowSize.width), if (below + h <= windowSize.height) below else (anchorBounds.top - gap - h).coerceAtLeast(0))
+    }
+}
+
+/** What a tool does, while the pen or mouse rests above it. After a press it stays away until the pen or mouse comes back. */
+@Composable
+private fun TipWindow(tip: Tip, hovered: Boolean, pressed: Boolean, beside: Boolean) {
+    var visible by remember { mutableStateOf(false) }
+    var quiet by remember { mutableStateOf(false) }
+    LaunchedEffect(hovered, pressed) {
+        visible = false
+        quiet = hovered && (quiet || pressed)
+        if (hovered && !quiet) { delay(700); visible = true; trace("tip ${tip.title}") }
+    }
+    if (!visible) return
+    val c = LocalPalette.current
+    val density = LocalDensity.current
+    val place = remember(density, beside) { with(density) { TipPlace(6.dp.roundToPx(), beside) } }
+    Popup(place, properties = PopupProperties(focusable = false)) {
+        Scaled(density) {
+            Column(Modifier.widthIn(max = 250.dp).background(c.raised, Rounded).border(1.dp, c.line, Rounded).padding(10.dp, 7.dp)) {
+                Label(if (tip.keys.isEmpty()) tip.title else "${tip.title}  (${tip.keys})", size = 13, bold = true)
+                Label(tip.text, Modifier.padding(top = 2.dp), 12, if (c.contrast) c.text else c.dim, lines = 5)
+            }
+        }
     }
 }
 
@@ -149,18 +189,18 @@ internal fun Hint(text: String, near: Boolean, at: Dp = 34.dp, wait: Long = 600)
 }
 
 @Composable
-fun IconButton(glyph: String, hint: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, lit: Boolean = false, size: Dp = 40.dp) {
+fun IconButton(glyph: String, hint: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, lit: Boolean = false, size: Dp = 40.dp, tip: Tip? = null) {
     val c = LocalPalette.current
-    Pressable(onClick, modifier.size(size), enabled, lit, hint) {
+    Pressable(onClick, modifier.size(size), enabled, lit, hint, tip = tip) {
         Glyph(glyph, if (enabled) c.text else c.off, if (enabled) c.accent else c.off, 22.dp)
     }
 }
 
 /** Ribbon tool: large icon with its name underneath. */
 @Composable
-fun RibbonTool(glyph: String, name: String, onClick: () -> Unit, enabled: Boolean = true, lit: Boolean = false, width: Dp = 62.dp) {
+fun RibbonTool(glyph: String, name: String, onClick: () -> Unit, enabled: Boolean = true, lit: Boolean = false, width: Dp = 62.dp, tip: Tip? = null) {
     val c = LocalPalette.current
-    Pressable(onClick, Modifier.widthIn(min = width).height(60.dp), enabled, lit, border = if (lit) c.accent else Color.Transparent) {
+    Pressable(onClick, Modifier.widthIn(min = width).height(60.dp), enabled, lit, border = if (lit) c.accent else Color.Transparent, tip = tip) {
         Column(Modifier.padding(horizontal = if (width < 50.dp) 2.dp else if (width < 62.dp) 4.dp else 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(glyph, if (enabled) c.text else c.off, if (enabled) c.accent else c.off, 30.dp)
             Spacer(Modifier.height(5.dp))
@@ -282,11 +322,11 @@ fun MenuPopup(open: Boolean, onClose: () -> Unit, drop: Dp = 40.dp, content: @Co
 
 /** A row of a menu; the chosen one has a stripe at its left. */
 @Composable
-fun MenuRow(onClick: () -> Unit, enabled: Boolean = true, picked: Boolean = false, tall: Boolean = false, hint: String? = null, content: @Composable BoxScope.() -> Unit) {
+fun MenuRow(onClick: () -> Unit, enabled: Boolean = true, picked: Boolean = false, tall: Boolean = false, hint: String? = null, tip: Tip? = null, content: @Composable BoxScope.() -> Unit) {
     val c = LocalPalette.current
     val low = LocalConfiguration.current.screenHeightDp < 480 // a phone on its side
     val tint = if (!picked) Color.Transparent else if (c.contrast) c.hover else c.accent.copy(alpha = 0.13f)
-    Pressable(onClick, Modifier.fillMaxWidth().height((if (low) 38 else 44).dp + if (tall) 8.dp else 0.dp).semantics { selected = picked }, enabled, hint = hint, idle = tint, shape = RowShape) {
+    Pressable(onClick, Modifier.fillMaxWidth().height((if (low) 38 else 44).dp + if (tall) 8.dp else 0.dp).semantics { selected = picked }, enabled, hint = hint, idle = tint, shape = RowShape, tip = tip, tipBeside = true) {
         if (picked) Spacer(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().background(c.accent))
         content()
     }
@@ -297,11 +337,11 @@ fun MenuItem(text: String, enabled: Boolean = true, onClick: () -> Unit) = Pictu
 
 /** The same with a picture in front. [note] says more about the chosen one and takes no room in the others; [danger] is for what takes something away. */
 @Composable
-fun PictureItem(text: String, enabled: Boolean, glyph: String?, picked: Boolean = false, note: String? = null, danger: Boolean = false, onClick: () -> Unit) {
+fun PictureItem(text: String, enabled: Boolean, glyph: String?, picked: Boolean = false, note: String? = null, danger: Boolean = false, tip: Tip? = null, onClick: () -> Unit) {
     val c = LocalPalette.current
     val more = note?.takeIf { picked }
     val ink = if (!enabled) c.off else if (danger) c.warning else c.text
-    MenuRow(onClick, enabled, picked, more != null) {
+    MenuRow(onClick, enabled, picked, more != null, tip = tip) {
         if (glyph != null) Glyph(glyph, ink, if (!enabled) c.off else if (danger) c.warning else c.accent, 21.dp, Modifier.align(Alignment.CenterStart).padding(start = 13.dp))
         Column(Modifier.align(Alignment.CenterStart).padding(start = if (glyph != null) 44.dp else 14.dp, end = 10.dp)) {
             Label(text, size = 14, color = ink, bold = picked, fit = true)

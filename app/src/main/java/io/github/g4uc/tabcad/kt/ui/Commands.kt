@@ -121,6 +121,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                     form.kind == Kind.OffsetPlane -> Label(tr("Pull the arrow or enter the distance."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.AnglePlane -> Label(tr("The angle is measured from level, or from the plane that you select."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.Midplane -> Label(tr("Halfway between two parallel planes, or between two sides of a corner."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.LinesPlane -> Label(tr("Two lines that are parallel or cross each other."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.TangentPlane -> Label(tr("The angle turns the plane around the cylinder."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.Axis -> Label(tr("A round face or a circle gives the axis through its center."), note, 11, c.dim, lines = 2)
                     form.kind == Kind.CrossAxis -> Label(tr("The line where both planes meet."), note, 11, c.dim, lines = 2)

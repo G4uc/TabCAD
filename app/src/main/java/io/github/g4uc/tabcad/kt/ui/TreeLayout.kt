@@ -49,6 +49,7 @@ import io.github.g4uc.tabcad.kt.Command
 import io.github.g4uc.tabcad.kt.PANE
 import io.github.g4uc.tabcad.kt.STRIP
 import io.github.g4uc.tabcad.kt.Settings
+import io.github.g4uc.tabcad.kt.Tip
 import io.github.g4uc.tabcad.kt.ToolGroup
 import io.github.g4uc.tabcad.kt.ToolTab
 import io.github.g4uc.tabcad.kt.Workspace
@@ -58,6 +59,7 @@ import io.github.g4uc.tabcad.kt.paneCalled
 import io.github.g4uc.tabcad.kt.paneDropped
 import io.github.g4uc.tabcad.kt.paneOpen
 import io.github.g4uc.tabcad.kt.paneWide
+import io.github.g4uc.tabcad.kt.tipIn
 import io.github.g4uc.tabcad.kt.tr
 
 /** They are large, all others stand in stacks. */
@@ -118,12 +120,12 @@ private fun Bar() = Spacer(Modifier.padding(horizontal = 3.dp).size(1.dp, 66.dp)
 
 /** A large picture with its name in two lines */
 @Composable
-private fun BigTool(command: Command, work: Workspace, actions: Actions) = Big(command.glyph, command.title, command.enabled(work), command.lit(work)) { command.run(work, actions) }
+private fun BigTool(command: Command, work: Workspace, actions: Actions) = Big(command.glyph, command.title, command.enabled(work), command.lit(work), command.tipIn(work)) { command.run(work, actions) }
 
 @Composable
-private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, onClick: () -> Unit) {
+private fun Big(glyph: String, title: String, on: Boolean, lit: Boolean, tip: Tip? = null, onClick: () -> Unit) {
     val c = LocalPalette.current
-    Pressable(onClick, Modifier.height(78.dp).widthIn(min = 60.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
+    Pressable(onClick, Modifier.height(78.dp).widthIn(min = 60.dp), on, lit, border = if (lit) c.accent else Color.Transparent, tip = tip) {
         Column(Modifier.padding(horizontal = 4.dp).height(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 32.dp, Modifier.padding(top = 2.dp))
             Label(title, Modifier.padding(top = 4.dp).widthIn(max = if (title.length > 26) 94.dp else 74.dp), 12, if (on) c.text else c.off, lines = 2, align = TextAlign.Center, fit = true)
@@ -139,7 +141,7 @@ private fun Stack(commands: List<Command>, work: Workspace, actions: Actions, wi
         for (t in commands) {
             val on = t.enabled(work)
             val lit = t.lit(work)
-            Pressable({ t.run(work, actions) }, Modifier.fillMaxWidth().height(26.dp), on, lit, border = if (lit) c.accent else Color.Transparent) {
+            Pressable({ t.run(work, actions) }, Modifier.fillMaxWidth().height(26.dp), on, lit, border = if (lit) c.accent else Color.Transparent, tip = t.tipIn(work), tipBeside = true) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 19.dp)
                     Label(t.title, Modifier.weight(1f).padding(start = 5.dp), 12, if (on) c.text else c.off, fit = true)
@@ -154,7 +156,7 @@ private fun ReferenceGeometry(more: List<Command>, work: Workspace, actions: Act
     var open by remember { mutableStateOf(false) }
     Box {
         Big("offsetplane", tr("Reference Geometry"), more.any { it.enabled(work) }, more.any { it.lit(work) }) { open = true }
-        MenuPopup(open, { open = false }, 80.dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph) { open = false; t.run(work, actions) } }
+        MenuPopup(open, { open = false }, 80.dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, tip = t.tipIn(work)) { open = false; t.run(work, actions) } }
     }
 }
 

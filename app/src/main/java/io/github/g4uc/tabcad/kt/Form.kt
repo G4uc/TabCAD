@@ -166,6 +166,7 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
     AnglePlane("angleplane", "Plane at Angle", "angleplane", listOf(Role("axis", "Line", "An edge, line or axis", STRAIGHT, AXES), flat("plane", "From", "Level, or a plane", true)), listOf(
         Size("angle", "Angle", "45", 15.0, "°", flips = true))),
     Midplane("midplane", "Midplane", "midplane", listOf(flat("plane", "First"), flat("plane2", "Second")), emptyList()),
+    LinesPlane("linesplane", "Plane Through Two Lines", "linesplane", listOf(Role("axis", "First", "An edge, line or axis", STRAIGHT, AXES), Role("axis2", "Second", "An edge, line or axis", STRAIGHT, AXES)), emptyList()),
     TangentPlane("tangentplane", "Tangent Plane", "tangentplane", listOf(Role("face", "Face", "A cylinder or cone", Native.FACES)), listOf(Size("angle", "Angle", "0", 15.0, "°", flips = true))),
     Axis("axis", "Axis Along Edge", "axis", listOf(Role("axis", "Edge", "An edge, line or round face", STRAIGHT)), emptyList()),
     CrossAxis("crossaxis", "Axis of Two Planes", "crossaxis", listOf(flat("plane", "First"), flat("plane2", "Second")), emptyList()),

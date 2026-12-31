@@ -90,6 +90,7 @@ import io.github.g4uc.tabcad.kt.byName
 import io.github.g4uc.tabcad.kt.inside
 import io.github.g4uc.tabcad.kt.paneWidth
 import io.github.g4uc.tabcad.kt.scaledDensity
+import io.github.g4uc.tabcad.kt.tipIn
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import java.io.File
@@ -431,7 +432,7 @@ internal fun MoreTools(section: ToolGroup, more: List<Command>, work: Workspace,
         var open by remember { mutableStateOf(false) }
         val lit = more.any { it.lit(work) }
         Pressable({ open = true }, Modifier.size(28.dp, height.dp), lit = lit, hint = tr("More of {0}", section.title), border = if (lit) c.accent else Color.Transparent) { Glyph("down", c.text, c.accent, 18.dp) }
-        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
+        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work), tip = t.tipIn(work)) { open = false; t.run(work, actions) } }
     }
 }
 
@@ -454,14 +455,14 @@ internal fun GroupTool(section: ToolGroup, more: List<Command>, work: Workspace,
                 }
             }
         }
-        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work)) { open = false; t.run(work, actions) } }
+        MenuPopup(open, { open = false }, (height + 2).dp) { for (t in more) PictureItem(t.title, t.enabled(work), t.glyph, picked = t.place == Where.Studio && t.lit(work), tip = t.tipIn(work)) { open = false; t.run(work, actions) } }
     }
 }
 
 @Composable
 fun Tool(command: Command, work: Workspace, actions: Actions, width: Int, title: String = command.title) =
-    if (command.isSwatch) Swatch(title, command.lit(work), command.enabled(work), { command.run(work, actions) }) { SwatchPicture(command) }
-    else RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp)
+    if (command.isSwatch) Swatch(title, command.lit(work), command.enabled(work), { command.run(work, actions) }, command.tipIn(work)) { SwatchPicture(command) }
+    else RibbonTool(command.glyph, title, { command.run(work, actions) }, command.enabled(work), command.lit(work), width.dp, command.tipIn(work))
 
 @Composable
 fun Group(title: String, tools: @Composable () -> Unit) {
@@ -526,7 +527,7 @@ private fun NavigationBar(work: Workspace, actions: Actions, modifier: Modifier)
                 if (t == Command.Lock) LockButton(work, actions)
                 else if (t == Command.Display) DisplayButton(work)
                 else if (t == Command.Items) ItemsButton(work)
-                else IconButton(t.glyph, if (t == Command.Section) tr("Section view") else t.title, { t.run(work, actions) }, enabled = t.enabled(work), lit = t.lit(work))
+                else IconButton(t.glyph, if (t == Command.Section) tr("Section view") else t.title, { t.run(work, actions) }, enabled = t.enabled(work), lit = t.lit(work), tip = t.tipIn(work))
             }
         }
     }

@@ -206,6 +206,7 @@ private class Icon {
             "offsetplane" -> { line(3f, 20f, 8f, 13f, 21f, 13f, 16f, 20f, 3f, 20f); shape(3f, 11f, 8f, 4f, 21f, 4f, 16f, 11f, filled = true); accent.points(floatArrayOf(12f, 16.5f, 12f, 8f), false) }
             "angleplane" -> { line(3f, 20f, 21f, 20f); shape(4f, 19f, 9f, 5f, 20f, 3f, 15f, 17f, filled = true); accent.arc(4f, 20f, 9f, -40f, 40f, true) }
             "midplane" -> { line(4f, 4f, 4f, 20f); line(20f, 4f, 20f, 20f); shape(9.5f, 7f, 14.5f, 3f, 14.5f, 17f, 9.5f, 21f, filled = true) }
+            "linesplane" -> { shape(4f, 18f, 8f, 6f, 20f, 6f, 16f, 18f, filled = true); accent.points(floatArrayOf(2.6f, 21.6f, 9.4f, 2f), false); accent.points(floatArrayOf(14.6f, 21.6f, 21.4f, 2f), false) }
             "tangentplane" -> { circle(11f, 15f, 6f); shape(2f, 9f, 6f, 4f, 21f, 4f, 17f, 9f, filled = true) }
             "axis" -> { line(12f, 2f, 12f, 8f); line(12f, 11f, 12f, 13f); line(12f, 16f, 12f, 22f); ink.addOval(Rect(5f, 9.5f, 19f, 14.5f)); fill.addOval(Rect(5f, 9.5f, 19f, 14.5f)) }
             "crossaxis" -> { shape(3f, 8f, 12f, 5f, 12f, 19f, 3f, 22f, filled = true); shape(12f, 5f, 21f, 8f, 21f, 22f, 12f, 19f); accent.points(floatArrayOf(12f, 2.5f, 12f, 21f), false) }

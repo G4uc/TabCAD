@@ -37,7 +37,7 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
         listOf(Command.Fillet, Command.Chamfer, Command.Shell, Command.Move, Command.Combine, Command.SplitBody, Command.Draft, Command.Parameters, Command.Configurations),
         setOf(Command.Fillet, Command.Chamfer, Command.Shell, Command.Move, Command.Combine, Command.Parameters)),
     Construct("CONSTRUCT", ToolTab.Solid,
-        listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis),
+        listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.LinesPlane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis),
         setOf(Command.OffsetPlane)),
     Assemble("PARTS", ToolTab.Assemble, listOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup, Command.Move), setOf(Command.InsertPart, Command.NewComponent, Command.Align, Command.Ground, Command.RigidGroup)),
     Joints("JOINTS", ToolTab.Assemble, listOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin), setOf(Command.Joint, Command.AsBuiltJoint, Command.JointOrigin)),
@@ -58,7 +58,7 @@ enum class ToolGroup(private val usual: String, val tab: ToolTab, val commands: 
     TreeCut("CUT", ToolTab.TreeFeatures, listOf(Command.Cut, Command.Hole, Command.Thread)),
     TreeModify("FEATURES", ToolTab.TreeFeatures, listOf(Command.Fillet, Command.RectangularPattern, Command.Chamfer, Command.Shell, Command.CircularPattern, Command.MirrorBody, Command.Combine, Command.SplitBody, Command.Draft, Command.Rib)),
     /** Its menu is a large tool with this name. */
-    TreeReference("REFERENCE GEOMETRY", ToolTab.TreeFeatures, listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis), emptySet()),
+    TreeReference("REFERENCE GEOMETRY", ToolTab.TreeFeatures, listOf(Command.OffsetPlane, Command.AnglePlane, Command.Midplane, Command.LinesPlane, Command.TangentPlane, Command.AxisAlong, Command.CrossAxis, Command.NormalAxis), emptySet()),
     TreeBodies("BODIES", ToolTab.TreeFeatures, listOf(Command.Move, Command.ImportSvg, Command.Parameters, Command.Configurations), setOf(Command.Move, Command.ImportSvg, Command.Parameters)),
     TreeDimension("DIMENSION", ToolTab.TreeSketch, listOf(Command.Dimension)),
     TreeEntities("ENTITIES", ToolTab.TreeSketch, listOf(Command.Line, Command.Rectangle, Command.Slot, Command.Circle, Command.Arc, Command.Polygon, Command.Spline, Command.Ellipse, Command.Text, Command.Corner, Command.Point, Command.Freehand)),

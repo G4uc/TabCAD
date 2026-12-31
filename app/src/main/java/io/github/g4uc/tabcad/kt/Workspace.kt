@@ -615,7 +615,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     /** What the eye of an entry says: bodies can be out of the way of a sketch altogether. */
     fun seen(item: BrowserItem) = item.visible && (sketch == null || scene.bodiesInSketch)
-    fun canShow(item: BrowserItem) = current?.canEdit == true && (sketch == null || sketch?.finishing == false && item.step != sketch?.step)
+    fun canShow(item: BrowserItem) = current?.canEdit == true && (sketch == null || sketch?.finishing == false && (item.step < 0 || item.step != sketch?.step))
     private fun showInSketch(s: SketchSession, item: BrowserItem) {
         val on = !seen(item)
         if (on && !scene.bodiesInSketch) scene.showBodies(true)

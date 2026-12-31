@@ -12,6 +12,11 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 curl -fsSL --retry 3 -o "$WORK/occt.tar.gz" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/$TAG.tar.gz"
 echo "$SHA  $WORK/occt.tar.gz" | sha256sum -c -
 tar -xzf "$WORK/occt.tar.gz" -C "$WORK"
+# Every try in the kernel takes one lock of the whole program when signals are turned into exceptions, and the cores wait for each other.
+# TabCAD never asks for that (OSD::SetSignal), so it is left out.
+FLAGS="$WORK/OCCT-${TAG#V}/adm/cmake/occt_defs_flags.cmake"
+grep -q 'add_definitions(-DOCC_CONVERT_SIGNALS)' "$FLAGS"
+sed -i 's/add_definitions(-DOCC_CONVERT_SIGNALS)/# no signals/' "$FLAGS"
 cmake -S "$WORK/OCCT-${TAG#V}" -B "$WORK/build" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \

@@ -7,6 +7,7 @@
 #include <BRepGProp.hxx>
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
+#include <ElCLib.hxx>
 #include <GCPnts_AbscissaPoint.hxx>
 #include <GProp_GProps.hxx>
 #include <Standard_Failure.hxx>
@@ -25,6 +26,7 @@
 #include <gp_Pln.hxx>
 #include <gp_Sphere.hxx>
 #include <gp_Torus.hxx>
+#include <numeric>
 #include <optional>
 
 namespace tabcad {
@@ -345,6 +347,55 @@ Measured measure(const std::vector<TopoDS_Shape>& items) {
     return out;
 }
 
+// Among more than two items: how far parallel edges, arcs around one centre and parallel faces are from the nearest one of their kind
+static void gaps(const std::vector<TopoDS_Shape>& items, Measured& out) {
+    constexpr size_t kMost = 12; // more of them would only hide the part
+    struct Gap { double size; size_t a, b; gp_Pnt p, q; };
+    std::vector<Gap> all;
+    std::vector<Traits> kinds;
+    for (const auto& s : items) kinds.push_back(endless(s) ? Traits{} : look(s));
+    for (size_t i = 0; i < items.size(); ++i) for (size_t k = 0; k < i; ++k) {
+        const Traits &s = kinds[k], &t = kinds[i];
+        gp_Pnt p, q;
+        if (s.line && t.line) {
+            if (!s.line->Direction().IsParallel(t.line->Direction(), 1e-6)) continue;
+            const gp_Pnt start = s.line->Location();
+            const gp_Vec way(s.line->Direction());
+            const BRepAdaptor_Curve a(TopoDS::Edge(items[k])), b(TopoDS::Edge(items[i]));
+            const auto on = [&](const gp_Pnt& x) { return gp_Vec(start, x).Dot(way); };
+            const auto [a0, a1] = std::minmax({on(a.Value(a.FirstParameter())), on(a.Value(a.LastParameter()))});
+            const auto [b0, b1] = std::minmax({on(b.Value(b.FirstParameter())), on(b.Value(b.LastParameter()))});
+            const double from = std::max(a0, b0), to = std::min(a1, b1);
+            if (to - from < 1e-6) continue; // they do not lie beside each other
+            p = start.Translated(way * (from + (to - from) * 0.3)); // clear of their lengths in the middle
+            q = t.line->Location().Translated(way * gp_Vec(t.line->Location(), p).Dot(way));
+        } else if (s.round && t.round) {
+            const gp_Circ a = BRepAdaptor_Curve(TopoDS::Edge(items[k])).Circle(), b = BRepAdaptor_Curve(TopoDS::Edge(items[i])).Circle();
+            if (a.Location().Distance(b.Location()) > 1e-6 || !a.Axis().Direction().IsParallel(b.Axis().Direction(), 1e-6) || std::abs(a.Radius() - b.Radius()) < 1e-6) continue;
+            const BRepAdaptor_Curve c(TopoDS::Edge(items[k])), d(TopoDS::Edge(items[i]));
+            bool found = false;
+            for (double f : {0.5, 0.2, 0.8, 0.05, 0.95}) { // a place where both of them are
+                p = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * f);
+                q = b.Location().Translated(gp_Vec(b.Location(), p).Normalized() * b.Radius());
+                double u = ElCLib::Parameter(b, q);
+                while (u < d.FirstParameter() - 1e-9) u += 2 * M_PI;
+                if ((found = u <= d.LastParameter() + 1e-9)) break;
+            }
+            if (!found) continue;
+        } else if (!(s.plane && t.plane && items.size() <= 20 && facing(items[k], items[i], s, t, p, q))) continue;
+        if (const double size = p.Distance(q); size > 1e-6) all.push_back({size, k, i, p, q});
+    }
+    std::stable_sort(all.begin(), all.end(), [](const Gap& a, const Gap& b) { return a.size < b.size - 1e-9; });
+    std::vector<size_t> group(items.size());
+    std::iota(group.begin(), group.end(), size_t(0));
+    for (const auto& g : all) {
+        if (out.lines.size() >= kMost) break;
+        const size_t a = group[g.a], b = group[g.b];
+        if (a == b) continue; // the steps between them say it already
+        for (auto& x : group) if (x == b) x = a;
+        out.lines.push_back({g.p, g.q, mm(g.size)});
+    }
+}
 Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
     Measured out;
     std::vector<gp_Pnt> centres; // of the arcs so far
@@ -387,6 +438,7 @@ Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
         const bool met = items[0].ShapeType() == TopAbs_EDGE && items[1].ShapeType() == TopAbs_EDGE && TopExp::CommonVertex(TopoDS::Edge(items[0]), TopoDS::Edge(items[1]), corner);
         if (!met) out.sizes.insert(out.sizes.end(), two.sizes.begin(), two.sizes.end());
     } catch (const Standard_Failure&) {}
+    if (items.size() > 2) try { gaps(items, out); } catch (const Standard_Failure&) {}
     out.rows.clear();
     return out;
 }

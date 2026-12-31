@@ -131,7 +131,7 @@ fun CommandWindow(work: Workspace, modifier: Modifier) {
                     form.kind == Kind.Ground -> Label(treeNote(tr("A grounded part stays where it is: no joint, Align or Move takes it away.")), note, 11, c.dim, lines = 3)
                     form.kind == Kind.Contact -> Label(treeNote(tr("When a joint is driven, these parts stop where they touch.")), note, 11, c.dim, lines = 3)
                     form.kind == Kind.JointOrigin -> Label(treeNote(tr("A place for joints that is not in the middle of a face. It goes with its part.")), note, 11, c.dim, lines = 3)
-                    form.active?.adds == true -> Label(tr("Tap the sections one after the other."), note, 11, c.dim, lines = 2)
+                    form.kind == Kind.Loft && form.active?.adds == true -> Label(tr("Tap the sections one after the other."), note, 11, c.dim, lines = 2)
                     form.kind.roles.isNotEmpty() -> Label(tr("Hold a finger on the screen to select more."), note, 11, c.dim, lines = 2)
                 }
                 if (preview.failed && preview.searching) Label(tr("Looking for the largest value…"), note, 11, c.dim)

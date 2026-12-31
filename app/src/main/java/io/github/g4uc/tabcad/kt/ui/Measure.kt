@@ -78,7 +78,7 @@ fun SizesOnPart(work: Workspace) {
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val lines = all.map { (line, ink) -> Triple(seen(line.at, 0), seen(line.at, 3), ink) }
     val arcs = arcsOf(all.map { it.first }, ::seen)
-    val taken = ArrayList(placeOf(arcs))
+    val taken = ArrayList<Rect>()
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in lines.withIndex()) {
@@ -99,7 +99,7 @@ fun SizesOnPart(work: Workspace) {
             besides(arcs[i], value, a, b, wide)?.let { box = Rect(Offset(it.x - wide / 2, it.y - 13f), Extent(wide, 26f)) }
             for (step in 0 until 24) { // the nearest free place under it or over it
                 val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
-                if (taken.none { it.overlaps(at) }) { box = at; break }
+                if (free(at, i, taken, arcs)) { box = at; break }
             }
             taken += box
             Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(1.5.dp, ink, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
@@ -159,8 +159,10 @@ private fun besides(arc: List<Offset>?, value: String, a: Offset, b: Offset, wid
 }
 /** Does a value that lies in this arc hide it? */
 private fun small(arc: List<Offset>, wide: Float) = (arc.last() - arc.first()).getDistance() < wide + 24
-/** The place that small arcs take, so that no value lies over them */
-private fun placeOf(arcs: List<List<Offset>?>) = arcs.filterNotNull().filter { small(it, 50f) }.map { arc -> Rect(arc.minOf { it.x }, arc.minOf { it.y }, arc.maxOf { it.x }, arc.maxOf { it.y }) }
+/** Is this place free for the value of number [i]: no other value there, and no small arc of another angle? */
+private fun free(place: Rect, i: Int, taken: List<Rect>, arcs: List<List<Offset>?>) = taken.none { it.overlaps(place) } && arcs.withIndex().none { (k, arc) ->
+    k != i && arc != null && small(arc, 50f) && Rect(arc.minOf { it.x }, arc.minOf { it.y }, arc.maxOf { it.x }, arc.maxOf { it.y }).overlaps(place)
+}
 
 /** Lengths are blue, radii and diameters violet, areas green, angles orange. */
 private fun sizeInk(value: String, dark: Boolean) = when {
@@ -195,7 +197,7 @@ fun MeasuredLines(work: Workspace) {
                 drawCircle(c.warning, 4.dp.toPx(), b)
             }
         }
-        val taken = ArrayList(placeOf(arcs))
+        val taken = ArrayList<Rect>()
         for ((i, s) in shown.withIndex()) {
             val (a, b) = s
             val value = all[i].value
@@ -206,8 +208,8 @@ fun MeasuredLines(work: Workspace) {
             val at = (if (i > steps.last) besides(arcs[i], value, a, b, wide) else null) ?: ((a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f))
             var box = Rect(Offset(at.x - wide / 2, at.y - 13f), Extent(wide, 26f))
             for (step in 0 until 24) { // the nearest free place under it or over it
-                val free = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
-                if (taken.none { it.overlaps(free) }) { box = free; break }
+                val place = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
+                if (free(place, i, taken, arcs)) { box = place; break }
             }
             taken += box
             Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(if (i in steps) 1.5.dp else 1.dp, if (i in steps) axisInk(value, c.dark) else c.line, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }

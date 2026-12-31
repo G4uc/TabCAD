@@ -377,13 +377,13 @@ FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
     return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
 static void drawn(const Measured& m, std::vector<std::string>& l) {
-    for (const auto* all : {&m.lines, &m.sizes}) for (const auto& [a, b, value] : *all) {
+    for (const auto* all : {&m.lines, &m.ways, &m.sizes}) for (const auto& [a, b, value] : *all) {
         char t[200];
-        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : all == &m.ways ? '=' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
         l.push_back(t + value);
     }
 }
-// Rows of a label and a value, titles without a value, and lines to draw as "@", for the sizes of an item "#", with six numbers and what is written there
+// Rows of a label and a value, titles without a value, and lines to draw as "@", their steps along the axes as "=", for the sizes of an item "#", with six numbers and what is written there
 FN(jobjectArray, measure)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
     std::vector<std::string> l;
     const std::vector<std::uint32_t> picked = idList(env, ids);

@@ -31,6 +31,7 @@ import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.core
 import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -77,7 +78,7 @@ fun SizesOnPart(work: Workspace) {
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val lines = all.map { (line, ink) -> Triple(seen(line.at, 0), seen(line.at, 3), ink) }
     val arcs = arcsOf(all.map { it.first }, ::seen)
-    val taken = ArrayList<Rect>()
+    val taken = ArrayList(placeOf(arcs))
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in lines.withIndex()) {
@@ -95,7 +96,7 @@ fun SizesOnPart(work: Workspace) {
             val (a, b, ink) = s
             val wide = 18f + value.length * 8f
             var box = Rect(Offset((a.x + b.x) / 2 - wide / 2, (a.y + b.y) / 2 - 30f), Extent(wide, 26f))
-            besides(arcs[i], value, a, b)?.let { box = Rect(Offset(it.x - wide / 2, it.y - 13f), Extent(wide, 26f)) }
+            besides(arcs[i], value, a, b, wide)?.let { box = Rect(Offset(it.x - wide / 2, it.y - 13f), Extent(wide, 26f)) }
             for (step in 0 until 24) { // the nearest free place under it or over it
                 val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
                 if (taken.none { it.overlaps(at) }) { box = at; break }
@@ -117,7 +118,7 @@ private fun arcsOf(all: List<Measured.Line>, seen: (DoubleArray, Int) -> Offset)
         if (scale < 1e-6) return@map null
         val before = corners.count { (it - corner).getDistance() < 12f }
         corners += corner
-        val far = minOf((46.0 + 34 * before) / scale, at[13] * minOf(0.45 + 0.2 * before, 0.95))
+        val far = minOf((46.0 + 34 * before) / scale, at[13] * minOf(0.6 + 0.2 * before, 0.95))
         val steps = maxOf(8, (at[12] * 16).toInt())
         List(steps + 1) { seen(way(at[12] * it / steps, far), 0) }
     }
@@ -146,8 +147,20 @@ private fun DrawScope.drawRadius(value: String, a: Offset, b: Offset, ink: Color
     }
     return true
 }
-/** Where the value of an angle or a radius belongs: in the arc, or on the line near the arrow. */
-private fun besides(arc: List<Offset>?, value: String, a: Offset, b: Offset) = arc?.let { it[it.size / 2] } ?: if (value.startsWith("R ") && a != b) a + (b - a) * 0.7f else null
+/** Where the middle of the value of an angle or a radius belongs: in the arc, or on the line near the arrow; right behind them when it would hide them. */
+private fun besides(arc: List<Offset>?, value: String, a: Offset, b: Offset, wide: Float): Offset? {
+    val radius = value.startsWith("R ") && a != b
+    if (arc == null && !radius) return null
+    val end = arc?.let { it[it.size / 2] } ?: b
+    val long = (end - a).getDistance()
+    if (if (arc != null) !small(arc, wide) else long > wide + 40) return if (arc != null) end else a + (b - a) * 0.7f
+    val way = if (long > 0.5f) (end - a) / long else Offset(0f, -1f)
+    return end + way * (minOf(wide / 2 / maxOf(abs(way.x), 0.01f), 13f / maxOf(abs(way.y), 0.01f)) + 6f)
+}
+/** Does a value that lies in this arc hide it? */
+private fun small(arc: List<Offset>, wide: Float) = (arc.last() - arc.first()).getDistance() < wide + 24
+/** The place that small arcs take, so that no value lies over them */
+private fun placeOf(arcs: List<List<Offset>?>) = arcs.filterNotNull().filter { small(it, 50f) }.map { arc -> Rect(arc.minOf { it.x }, arc.minOf { it.y }, arc.maxOf { it.x }, arc.maxOf { it.y }) }
 
 /** Lengths are blue, radii and diameters violet, areas green, angles orange. */
 private fun sizeInk(value: String, dark: Boolean) = when {
@@ -182,15 +195,15 @@ fun MeasuredLines(work: Workspace) {
                 drawCircle(c.warning, 4.dp.toPx(), b)
             }
         }
-        val taken = ArrayList<Rect>()
+        val taken = ArrayList(placeOf(arcs))
         for ((i, s) in shown.withIndex()) {
             val (a, b) = s
             val value = all[i].value
             if (i in steps && hypot(b.x - a.x, b.y - a.y) < 6f) continue // seen from its end, the window says it
             val long = hypot(b.x - a.x, b.y - a.y)
             val side = if (long > 1) Offset(-(b.y - a.y) / long, (b.x - a.x) / long) else Offset(0f, -1f)
-            val at = (if (i > steps.last) besides(arcs[i], value, a, b) else null) ?: ((a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f))
             val wide = 18f + value.length * 8f
+            val at = (if (i > steps.last) besides(arcs[i], value, a, b, wide) else null) ?: ((a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f))
             var box = Rect(Offset(at.x - wide / 2, at.y - 13f), Extent(wide, 26f))
             for (step in 0 until 24) { // the nearest free place under it or over it
                 val free = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))

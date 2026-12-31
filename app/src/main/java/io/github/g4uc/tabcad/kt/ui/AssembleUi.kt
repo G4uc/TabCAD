@@ -172,7 +172,7 @@ private fun ColumnScope.Mass(work: Workspace, bench: Bench) {
     val density = if (material == "own") Form.number(own)?.takeIf { it > 0 } else material.toDouble()
     @Composable fun Line(name: String, value: String) = Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp), Arrangement.SpaceBetween) {
         Label(name, color = LocalPalette.current.dim)
-        Label(value, Modifier.weight(1f).padding(start = 8.dp), bold = true, lines = 2, align = TextAlign.End) // three numbers may need a second line
+        Label(value, Modifier.weight(1f).padding(start = 8.dp), bold = true, lines = 3, align = TextAlign.End) // on a phone each of three numbers may need its own line
     }
     Scrolled(480.dp) {
         if (m.isEmpty()) { Note(tr("Nothing is shown.")); return@Scrolled }

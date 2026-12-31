@@ -17,6 +17,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.withSign
 import kotlin.math.abs
+import kotlin.math.asin
 
 /** The open sketch as the toolbar sees it; the numbers come from sketchState() in jni.cpp. */
 class SketchState(private val n: IntArray) {
@@ -111,7 +112,7 @@ class Scene3D {
     /** Taps take edges of the body into the sketch. */
     var projecting by mutableStateOf(false); private set
     /** Bodies are out of the way while a sketch is open, unless somebody wants to see them. */
-    var bodiesInSketch by mutableStateOf(false); private set
+    var bodiesInSketch by mutableStateOf(true); private set
     /** The drawing changed, or the editor has something to say. */
     var onSketch: (changed: Boolean, message: String?) -> Unit = { _, _ -> }
 
@@ -219,7 +220,10 @@ class Scene3D {
     /** Then only the pen selects lines, and a finger faces and areas */
     fun setPenMode(on: Boolean) = Native.viewPenMode(handle, on)
     fun setLeftHanded(left: Boolean) = Native.viewHand(handle, left)
-    fun touched() { turn?.cancel() }
+    /** Where the view was touched the last time, in dp */
+    var touchedAt = Offset.Zero
+    var onTouched: () -> Unit = {}
+    fun touched(at: Offset) { turn?.cancel(); touchedAt = at; onTouched() }
     /** The view has another size, as when the tablet is turned: what is drawn over it finds its new place. */
     fun resized() {
         if (!sized) { sized = true; fit() }
@@ -299,6 +303,13 @@ class Scene3D {
         return floatArrayOf((cos(p) * cos(y)).toFloat(), (cos(p) * sin(y)).toFloat(), sin(p).toFloat())
     }
 
+    /** Straight onto a face that looks along [n] */
+    fun lookOnto(n: FloatArray) {
+        val upright = abs(n[2]) > 0.999f
+        turnTo(if (upright) Math.round(yaw / 90) * 90f else Math.toDegrees(atan2(n[1], n[0]).toDouble()).toFloat(), Math.toDegrees(asin(n[2].coerceIn(-1f, 1f)).toDouble()).toFloat())
+        trace("view onto ${n[0]} ${n[1]} ${n[2]}")
+    }
+
     // ---- sketch ------------------------------------------------------------------
 
     fun openSketch(sketch: Long, fingerDraws: Boolean) {
@@ -306,9 +317,9 @@ class Scene3D {
         menuAt = null
         this.sketch = null
         sketchOpen = true
-        bodiesInSketch = false
         rubber = 0.0
         perform(Native.viewOpenSketch(handle, sketch, fingerDraws))
+        Native.sketchDo(handle, Native.SKETCH_BODIES, if (bodiesInSketch) 1.0 else 0.0)
         straight = towardsEye()
     }
     fun closeSketch() {
@@ -363,7 +374,7 @@ class Scene3D {
         hinted = Native.sketchHint(handle)
         Native.viewPicking(handle, on)
         redraw() // the bodies come and go
-        pickable(if (on) Native.EDGES else Native.ANYTHING, boxes = true)
+        pickable(if (on) Native.EDGES or Native.FACES else Native.ANYTHING, boxes = true)
         select(emptyList())
     }
     private fun updateSketch() {

@@ -71,6 +71,7 @@ import io.github.g4uc.tabcad.kt.Words
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.core
 import io.github.g4uc.tabcad.kt.inside
+import io.github.g4uc.tabcad.kt.tipIn
 import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeStyle
 import io.github.g4uc.tabcad.kt.treeWay
@@ -86,7 +87,7 @@ fun SmallTools(tools: List<Command>, work: Workspace, actions: Actions) {
             for (t in row) {
                 val fits = t.rule in possible
                 val on = if (t.rule < 0) t.enabled(work) else work.scene.sketch != null && (possible.isEmpty() || fits) // tools of other sections can stand here, too
-                Pressable({ t.run(work, actions) }, Modifier.size(38.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (fits) c.accent else Color.Transparent) {
+                Pressable({ t.run(work, actions) }, Modifier.size(38.dp, 30.dp), lit = t.lit(work), hint = t.title, border = if (fits) c.accent else Color.Transparent, tip = t.tipIn(work)) {
                     Glyph(t.glyph, if (on) c.text else c.off, if (on) c.accent else c.off, 20.dp)
                 }
             }

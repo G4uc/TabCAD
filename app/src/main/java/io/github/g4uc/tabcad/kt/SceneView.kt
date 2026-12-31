@@ -108,7 +108,7 @@ class SceneView(context: Context, private val scene: Scene3D, private val settin
             masked == MotionEvent.ACTION_MOVE -> 1
             else -> return true
         }
-        if (action == 0) scene.touched()
+        if (action == 0) scene.touched(Offset(e.getX(e.actionIndex) / density, e.getY(e.actionIndex) / density))
         val pen = Pen.indexIn(e)
         if (pen < 0 || (0 until e.pointerCount).all { Pen.isPen(e.getToolType(it)) }) send(e, action, leaving, tool(e, e.actionIndex)) { true }
         else { // the pen and fingers in one event: each gets its own part

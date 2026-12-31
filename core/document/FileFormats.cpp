@@ -113,6 +113,7 @@ struct Reader {
         at += n;
         return raw.substr(at - n, n);
     }
+    std::string words() { std::string t = text(); for (char& c : t) if ((c >= 0 && c < 32) || c == 127) c = '?'; return t; } // in any language, as somebody typed it
     std::string line() { std::string t = text(); for (char& c : t) if (c < 32 || c > 126) c = '?'; return t; } // shown to the user
 };
 void put(std::string& b, const std::string& t) { put(b, std::uint32_t(t.size())); b += t; }
@@ -211,7 +212,7 @@ bool parseTimeline(const std::string& raw, const TopoDS_Shape& current, LoadedFi
         if (!ids.insert(feature->id).second) return false;
         feature->kind = r.line();
         feature->suppressed = r.number<std::uint8_t>() != 0;
-        for (std::uint32_t n = r.count(100000); n && r.good; --n) { const std::string k = r.line(); feature->values[k] = r.line(); }
+        for (std::uint32_t n = r.count(100000); n && r.good; --n) { const std::string k = r.line(); feature->values[k] = r.words(); }
         for (std::uint32_t n = r.count(100000); n && r.good; --n) feature->items.push_back(readItem(r));
         const bool sketch = r.number<std::uint8_t>() != 0;
         if (sketch != (feature->kind == "sketch" || feature->kind == "svg")) return false;
@@ -220,7 +221,7 @@ bool parseTimeline(const std::string& raw, const TopoDS_Shape& current, LoadedFi
             for (std::uint32_t n = r.count(100000); n && r.good; --n) { Projection p; p.id = r.number<std::int32_t>(); p.edge = readItem(r); feature->projections.push_back(p); }
         }
         s->feature = feature;
-        s->label = r.line();
+        s->label = r.words();
         s->error = r.line();
         if (feature->kind == "insert") {
             if (version < kWithParts) return false;

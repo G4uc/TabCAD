@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,13 +57,15 @@ class StepInfo(val kind: String, val suppressed: Boolean, val visible: Boolean, 
 class BrowserItem(val kind: String, val id: String, val depth: Int, val visible: Boolean, val step: Int, val paint: String, val named: Boolean, val made: String) { val name get() = if (named) made else core(made) }
 /** What Measure found: labels with their values, titles without one, and lines for the view. */
 class Measured(answer: Array<String>) {
-    val rows = answer.filter { it[0] != '@' && it[0] != '#' }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
+    val rows = answer.filter { it[0] !in "@=#" }.map { it.split('\t', limit = 2).let { r -> r[0] to r[1] } }
     /** Between two items; the first one is the distance */
     val lines = drawn(answer, '@')
+    /** The way between them in steps along X, Y and Z */
+    val ways = drawn(answer, '=')
     /** Of an item itself */
     val sizes = drawn(answer, '#')
     class Line(val at: DoubleArray, private val said: String) {
-        val value get() = said.indexOf(' ').takeIf { said[0] == 'R' || said[0] == 'Ø' }?.let { said.take(it + 1) + core(said.drop(it + 1)) } ?: core(said)
+        val value get() = said.indexOf(' ').takeIf { said[0] in "RØXYZ" }?.let { said.take(it + 1) + core(said.drop(it + 1)) } ?: core(said)
     }
     private fun drawn(answer: Array<String>, mark: Char) = answer.filter { it[0] == mark }.map { it.split('\t', limit = 3).let { r -> Line(r[1].split(' ').map(String::toDouble).toDoubleArray(), r[2]) } }
 }
@@ -100,8 +103,17 @@ class Bench(val tool: Command) {
         if (two.leader == one.step) { a = two.link[0]; b = two.link[1] } else if (one.leader == two.step) { a = one.link[1]; b = one.link[0] }
     }
     var rows by mutableStateOf(emptyList<List<String>>())
+    /** Of [Native.mass] */
+    var mass by mutableStateOf(DoubleArray(0))
+    var of by mutableStateOf(false) // only of what was selected
     var apart by mutableFloatStateOf(0f)
 }
+/** At a tapped face: the [step] that made it, the first [sketch] of that or -1, and where the face looks to when it is flat; [at] is in dp. */
+class FaceMenu(val part: Part, val id: Int, val at: Offset, val step: Int, val sketch: Int, val normal: FloatArray?)
+/** A size of the part, with its own parameters and suppressed steps */
+class ConfigInfo(val nr: Int, val name: String, val used: Boolean)
+/** Steps beside each other that the tree shows below one name */
+class StepFolder(val id: String, val first: Int, val last: Int, val name: String)
 class ParameterInfo(val name: String, val text: String, val value: String) { val wrong get() = value.startsWith("!") }
 
 /** One open part as the UI sees it. The model itself is in C++. */
@@ -129,6 +141,8 @@ class Part(val handle: Long, name: String, val id: String = UUID.randomUUID().to
     /** The picture that was opened last, also when its tab is closed */
     var picture: Picture? = null
     var parameters by mutableStateOf(emptyList<ParameterInfo>())
+    var configs by mutableStateOf(emptyList<ConfigInfo>())
+    var folders by mutableStateOf(emptyList<StepFolder>())
     var message by mutableStateOf("")
         private set
     var changes = 0
@@ -338,11 +352,14 @@ class Workspace(private val context: Context, private val settings: Settings) {
     private var browsing = false
     /** Steps that made what is selected in the view, for the tree */
     var makers by mutableStateOf(emptySet<Int>()); private set
+    /** What can be done with the face that was tapped, in the layout with the tree */
+    var faceMenu by mutableStateOf<FaceMenu?>(null)
     private var shown: Part? = null
     private val restored = scope.launch { restore() }
 
     init {
         scene.onSelect = ::picked
+        scene.onTouched = { faceMenu = null }
         scene.onSketch = ::sketched
         scene.onContent = ::renewSizes
         scene.onRule = { rule, came ->
@@ -376,6 +393,8 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val steps = Native.steps(handle).map { line -> line.split('\t', limit = 9).let { StepInfo(it[0], it[1] == "1", it[2] == "1", it[3] == "1", it[4].toInt(), it[5] == "1", it[6].toInt(), it[7], it[8]) } }
         val state: IntArray = Native.state(handle)
         val browser = Native.browser(handle).map { line -> line.split('\t', limit = 8).let { BrowserItem(it[0], it[1], it[2].toInt(), it[3] == "1", it[4].toInt(), it[5], it[6] == "1", it[7]) } }
+        val configs = Native.configurations(handle).map { it.split('\t').let { c -> ConfigInfo(c[0].toInt(), c[1], c[2] == "1") } }
+        val folders = Native.stepFolders(handle).map { it.split('\t', limit = 4).let { f -> StepFolder(f[0], f[1].toInt(), f[2].toInt(), f[3]) } }
         val parameters = Native.parameters(handle).toList().chunked(3) { ParameterInfo(it[0], it[1], it[2]) }
     }
     private fun refresh(part: Part, s: Snapshot) {
@@ -389,6 +408,9 @@ class Workspace(private val context: Context, private val settings: Settings) {
         part.areas = s.state[5]
         part.hasDrawing = s.state[6] != 0
         part.parameters = s.parameters
+        part.configs = s.configs
+        part.folders = s.folders
+        if (part === current) faceMenu = null // its step can have another number now
         trace("step ${part.step} of ${s.steps.size - 1}: ${s.steps.drop(1).joinToString { it.label + if (it.error.isEmpty()) "" else " (${it.error})" }}")
     }
 
@@ -531,10 +553,20 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     private fun findMakers(ids: List<Int>) {
         val part = current
+        faceMenu = null
         if (!treeStyle || part == null || ids.isEmpty() || part.isMesh || sketch != null) { makers = emptySet(); return }
+        val face = ids.singleOrNull()?.takeIf { !scene.quiet && !scene.holding && kindOf(it) == Native.FACES && form == null && bench == null && !measuring && !sectioning && !looking && print == null }
+        val at = scene.touchedAt
+        val revision = Native.viewRevision(scene.handle)
         launch {
-            val found = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() } ?: return@launch
-            if (part !== current || scene.selected != ids || found == makers) return@launch
+            val (found, normal) = onKernel(part, null) { Native.stepsOf(it, ids.toIntArray()).toSet() to face?.let { f -> Native.facePlane(it, f, revision) } } ?: return@launch
+            if (part !== current || scene.selected != ids) return@launch
+            val step = found.filter { part.steps.getOrNull(it)?.isSketch == false }.maxOrNull()
+            if (face != null && step != null && form == null && part.canEdit) {
+                faceMenu = FaceMenu(part, face, at, step, part.steps.indexOfFirst { it.isSketch && it.user == step }, normal)
+                trace("face menu step $step flat ${normal != null}")
+            }
+            if (found == makers) return@launch
             makers = found
             trace("makers ${found.sorted().joinToString(" ")}")
         }
@@ -581,7 +613,27 @@ class Workspace(private val context: Context, private val settings: Settings) {
             trace("browsed ${browsed.joinToString(" ")} items ${now.size}")
         }
     }
+    /** What the eye of an entry says: bodies can be out of the way of a sketch altogether. */
+    fun seen(item: BrowserItem) = item.visible && (sketch == null || scene.bodiesInSketch)
+    fun canShow(item: BrowserItem) = current?.canEdit == true && (sketch == null || sketch?.finishing == false && (item.step < 0 || item.step != sketch?.step))
+    private fun showInSketch(s: SketchSession, item: BrowserItem) {
+        val on = !seen(item)
+        if (on && !scene.bodiesInSketch) scene.showBodies(true)
+        if (on == item.visible || s.part.busy) return
+        s.part.busy = true
+        launch {
+            val result = onKernel(s.part, null) { (if (item.step >= 0) Native.history(it, if (on) Native.SHOW else Native.HIDE, item.step) else Native.arrange(it, "hide ${item.id} ${if (on) 0 else 1}")) to Snapshot(it) }
+            s.part.busy = false
+            val (error, after) = result ?: return@launch
+            if (error != null) { s.part.tell(error); return@launch }
+            refresh(s.part, after)
+            touch(s.part)
+            s.part.say(tr(if (on) "{0} shown" else "{0} hidden", item.name))
+            if (shown === s.part) scene.contentChanged()
+        }
+    }
     fun showItem(item: BrowserItem) {
+        sketch?.let { showInSketch(it, item); return }
         if (item.step >= 0) showSketch(item.step, !item.visible)
         else arrange("hide ${item.id} ${if (item.visible) 1 else 0}", tr(if (item.visible) "{0} hidden" else "{0} shown", item.name))
     }
@@ -1051,11 +1103,14 @@ class Workspace(private val context: Context, private val settings: Settings) {
             val b = Bench(tool)
             bench = b
             trace("bench $tool")
+            val picked = scene.selected.toIntArray()
+            val revision = Native.viewRevision(scene.handle)
             val (joints, rows) = onKernel(part, null) { doc ->
                 when (tool) {
                     Command.DriveJoints, Command.MotionLink -> Native.joints(doc) to emptyArray<String>()
                     Command.Interference -> emptyArray<String>() to Native.interference(doc)
                     Command.PartsList -> emptyArray<String>() to Native.partsList(doc)
+                    Command.MassProperties -> { b.mass = Native.mass(doc, picked, revision); b.of = picked.isNotEmpty(); emptyArray<String>() to emptyArray<String>() }
                     else -> emptyArray<String>() to emptyArray<String>()
                 }
             } ?: return@launch
@@ -1116,6 +1171,35 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val revision = Native.viewRevision(scene.handle)
         benchWanted = false
         change(part, tr("{0} moved", b.joint?.label ?: tr("Joint"))) { Native.drive(it, step, spec, revision, false, arrayOfNulls(1)).also { e -> if (e != null) b.error = e } }
+    }
+    /** The window stays open, so that several sizes can be looked at one after another. */
+    fun configure(command: String, done: String) {
+        val part = current ?: return
+        val b = bench ?: return
+        if (!part.canEdit) return
+        part.busy = true
+        launch {
+            val result = onKernel(part, null) { Native.configure(it, command) to Snapshot(it) }
+            part.busy = false
+            val (error, after) = result ?: return@launch
+            b.error = error
+            if (error != null) return@launch
+            changed(part, after, done)
+            trace("configure $command")
+            if (part === current && form == null) bench = b
+        }
+    }
+    fun fold(command: String, done: String) {
+        val part = current ?: return
+        if (form != null) closeForm()
+        change(part, done) { Native.fold(it, command) }
+        trace("fold $command")
+    }
+    fun showAll(kind: String, on: Boolean, done: String) {
+        val part = current ?: return
+        if (form != null) closeForm()
+        change(part, done) { Native.showAll(it, kind, on) }
+        trace("show all $kind $on")
     }
     fun keepLink(ends: Boolean) {
         val b = bench ?: return
@@ -1241,6 +1325,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
             if (fitting.isEmpty() && role.kinds and Native.AREAS != 0 && part.areas == 1) fitting = listOf(Native.AREA_BIT or 1) // there is no other
             if (fitting.isEmpty() && role.key == "body" && part.browser.count { it.kind == "body" } == 1) fitting = listOf(1) // any face stands for the only body
             next.picks[role.key] = fitting.map(Int::toString)
+            if (kind.roles.any { it.key == "feature" }) next.picks["feature"] = picked.filter { kindOf(it) == Native.FACES }.map(Int::toString) // for when the choice goes from bodies to features
             val other = kind.roles.getOrNull(1)
             if (fitting.size == 2 && (other?.key == "plane2" || other?.key == "to")) { next.picks[role.key] = listOf("${fitting[0]}"); next.picks[other.key] = listOf("${fitting[1]}") }
         }
@@ -1566,16 +1651,23 @@ class Workspace(private val context: Context, private val settings: Settings) {
         s.finishing = true
         val state = scene.sketch
         val same = state != null && state.version == s.version
-        val drop = if (s.step < 0) state != null && state.items == 0 else same
         val text = scene.drawingText()
-        val result = onKernel(s.part, null) { (if (drop) { Native.cancelSketch(it); null } else Native.finishSketch(it, text)) to Snapshot(it) }
+        var drop = false
+        var empty = false
+        val result = onKernel(s.part, null) {
+            empty = (s.step < 0 || !same) && Native.emptySketch(it, text)
+            drop = empty || s.step >= 0 && same
+            val error = if (drop) { Native.cancelSketch(it); if (empty && s.step >= 0) Native.history(it, Native.DELETE, s.step) else null } else Native.finishSketch(it, text)
+            error to Snapshot(it)
+        }
         s.finishing = false
         if (result == null || sketch !== s) return true
         val (error, after) = result
         if (error != null) { s.part.tell(error); return false }
         sketch = null
         scene.closeSketch()
-        if (drop) { refresh(s.part, after); s.part.say(if (s.step < 0) tr("The empty sketch was left out") else tr("Sketch unchanged")); scene.contentChanged() }
+        if (empty && s.step >= 0) changed(s.part, after, tr("The empty sketch was left out"))
+        else if (drop) { refresh(s.part, after); s.part.say(if (s.step < 0) tr("The empty sketch was left out") else tr("Sketch unchanged")); scene.contentChanged() }
         else changed(s.part, after, if (s.step < 0) null else tr("Sketch changed"))
         return true
     }

@@ -47,7 +47,7 @@ internal val TREE_COMMANDS = mapOf(
 internal val TREE_BRIEF = mapOf(Command.Extrude to "Boss-Extrude", Command.Revolve to "Revolve", Command.Sweep to "Sweep", Command.Loft to "Loft", Command.Dimension to "Smart Dim.",
     Command.Move to "Move/Copy", Command.JointOrigin to "Mate Ref.", Command.DriveJoints to "Mate Control")
 internal val TREE_KINDS = mapOf(Kind.Extrude to "Boss-Extrude", Kind.Hole to "Hole Wizard", Kind.Rectangular to "LPattern", Kind.Circular to "CirPattern", Kind.Split to "Split", Kind.OffsetPlane to "Plane", Kind.AnglePlane to "Plane", Kind.Midplane to "Plane",
-    Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy",
+    Kind.LinesPlane to "Plane", Kind.TangentPlane to "Plane", Kind.Axis to "Axis", Kind.CrossAxis to "Axis", Kind.NormalAxis to "Axis", Kind.Insert to "Insert Component", Kind.Move to "Body-Move/Copy",
     Kind.Joint to "Mate", Kind.AsBuilt to "As-Built Mate", Kind.JointOrigin to "Mate Reference", Kind.Ground to "Fix", Kind.RigidGroup to "Lock Mate", Kind.Contact to "Contact", Kind.Canvas to "Sketch Picture")
 
 /** Boss-Extrude1, Cut-Extrude1, Sketch1: every kind is counted for itself. What somebody named keeps its name, and parts are counted by theirs: Bolt<1>. */
@@ -65,15 +65,18 @@ fun treeNames(steps: List<StepInfo>): List<String> {
     return names.asList()
 }
 /** A line of the tree. [below] another one stands a sketch that it is made of, and [sketches] tells that there are such ones. */
-class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean)
+class TreeRow(val step: Int, val below: Boolean, val sketches: Boolean, /** Its heading; [step] is the first one in it then. */ val folder: StepFolder? = null, val inside: Boolean = false)
 /** A sketch is only shown below its step when that is [open], or when something is wrong with the sketch or it is [edited]. */
-fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int): List<TreeRow> {
+fun treeRows(steps: List<StepInfo>, now: Int, open: Set<Int>, edited: Int, folders: List<StepFolder> = emptyList(), shut: Set<String> = emptySet()): List<TreeRow> {
     fun over(i: Int) = steps[i].user.takeIf { it in (i + 1)..now && steps[it].user < 0 } ?: -1 // not a step that is not built yet, or that stands below another one
     val under = steps.indices.filter { over(it) >= 0 }.groupBy { over(it) }
     val rows = ArrayList<TreeRow>()
-    for (i in steps.indices) if (steps[i].kind != "new" && over(i) < 0) {
-        rows += TreeRow(i, false, i in under)
-        for (k in under[i].orEmpty()) if (i in open || k == edited || steps[k].error.isNotEmpty()) rows += TreeRow(k, true, false)
+    for (i in steps.indices) {
+        val folder = folders.firstOrNull { i in it.first..it.last }
+        if (folder?.first == i) rows += TreeRow(i, false, false, folder)
+        if (steps[i].kind == "new" || over(i) >= 0 || folder != null && folder.id in shut) continue
+        rows += TreeRow(i, false, i in under, inside = folder != null)
+        for (k in under[i].orEmpty()) if (i in open || k == edited || steps[k].error.isNotEmpty()) rows += TreeRow(k, true, false, inside = folder != null)
     }
     return rows
 }
@@ -102,8 +105,8 @@ fun treeRole(kind: Kind, role: Role) = tr(if (!treeStyle) role.label else when (
     Kind.Mirror to "plane" -> "Mirror Plane"
     Kind.Combine to "target" -> "Main Body"
     Kind.Split to "plane" -> "Trim Tool"
-    Kind.OffsetPlane to "plane", Kind.Midplane to "plane", Kind.AnglePlane to "axis" -> "Reference 1"
-    Kind.Midplane to "plane2", Kind.AnglePlane to "plane" -> "Reference 2"
+    Kind.OffsetPlane to "plane", Kind.Midplane to "plane", Kind.AnglePlane to "axis", Kind.LinesPlane to "axis" -> "Reference 1"
+    Kind.Midplane to "plane2", Kind.AnglePlane to "plane", Kind.LinesPlane to "axis2" -> "Reference 2"
     else -> role.label
 })
 /** The ways to draw a shape */

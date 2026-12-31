@@ -3,6 +3,7 @@
 #include "core/sketch/Regions.h"
 #include <gp_Ax1.hxx>
 #include <gp_Ax3.hxx>
+#include <gp_Pln.hxx>
 #include <gp_Trsf.hxx>
 
 namespace tabcad {
@@ -72,6 +73,14 @@ Outcome carry(const Body& in, const std::vector<std::string>& keys, const gp_Trs
 std::vector<std::string> bodiesAt(const Body& in, const TopoDS_Shape& faceOrEdge);
 // Copies of the bodies that these faces belong to, one at each of `places`: bodies of their own, or joined with them.
 Outcome repeat(const Body& in, const std::vector<TopoDS_Face>& of, const std::vector<gp_Trsf>& places, bool join, const std::string& step);
+// The profile at another place, also mirrored; `mark` goes before the names of its edges
+ProfileFace profileAt(const ProfileFace& p, const gp_Trsf& where, const std::string& mark);
+// Joins `tool` with the bodies, or cuts it out, once at each of `places`
+Outcome stamp(const Body& in, const Body& tool, const std::vector<gp_Trsf>& places, Combine how, const std::string& step);
+// Leans flat and round faces by an angle in degrees. What lies in the neutral plane stays, and along `pull` the body gets narrower.
+Outcome draft(const Body& in, const std::vector<TopoDS_Face>& faces, const gp_Pln& neutral, const gp_Dir& pull, double degrees, const std::string& step);
+// A wall under connected lines of a sketch, as far as the body goes: `from` and `to` along the normal of the sketch.
+Outcome rib(const Body& in, const std::vector<TopoDS_Edge>& line, const gp_Dir& up, double from, double to, bool otherSide, const std::string& step);
 // Joins, cuts or intersects whole bodies. With `keep` the tools also stay as they were.
 Outcome combineBodies(const Body& in, const TopoDS_Face& target, const std::vector<TopoDS_Face>& tools, Combine how, bool keep, const std::string& step);
 // Cuts the bodies in two along a plane; both sides stay.

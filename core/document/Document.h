@@ -84,6 +84,8 @@ public:
     std::string finishSketch(const std::string& text);
     void draft(const std::string& text) { m_draftText = text; } // so that a backup has the open sketch too
     void cancelSketch();
+    // Has the open sketch nothing but the outline of its face, which came by itself, and does no other step need it?
+    bool emptySketch(const std::string& text) const;
     bool sketching() const { return m_draft != nullptr; }
     gp_Ax3 sketchPlane() const { return m_draftPlane; }
 
@@ -98,6 +100,7 @@ public:
     std::vector<int> stepsOf(const std::vector<std::uint32_t>& ids) const; // that made these faces, edges, areas ... of the view
     std::string suppress(int step, bool on);
     std::string show(int step, bool visible); // a sketch
+    std::string showAll(const std::string& kind, bool on); // every "sketch", "plane" or "axis"
     bool visible(int step) const;
 
     // The tree at the side. Bodies are b1, b2 ..., sketches s and the id of their step, folders and components g1, g2 ...
@@ -118,6 +121,18 @@ public:
     const Parameters& parameters() const { return model().parameters; }
     std::string setParameter(int index, const std::string& name, const std::string& text); // behind the last one: new
     std::string removeParameter(int index);
+
+    // Sizes of the same part: each configuration remembers the parameters and which steps are suppressed. Rows of a number,
+    // a name and 1 for the one that is used now, with tabs between them. "add Long" (as the part is now), "use 2", "name 2 Short", "delete 2"
+    std::vector<std::string> configurations() const;
+    std::string configure(const std::string& command);
+    // Folders of the timeline, for steps beside each other: "new 3 Holes" (with step 3 in it), "in 4 f1" ("in 4 -": out of it), "name f1 Holes", "delete f1"
+    struct StepFolder { std::string id, name; int first = 0, last = 0; };
+    std::vector<StepFolder> stepFolders() const;
+    std::string fold(const std::string& command);
+    // Of the bodies that these faces belong to, or of all that are shown: volume, area, centre x y z, size of the box around
+    // them x y z, and the main moments of inertia for a density of 1. In mm; nothing without a body.
+    std::vector<double> mass(const std::vector<std::uint32_t>& ids, int revision) const;
 
     // The 2D drawing. A command is one line, for example "paper A3", "view 2" (on or off),
     // "tap 120 80 3 1" (x, y, reach in mm, 1 = with the dimension tool) or "move 0 1 5 0".
@@ -192,6 +207,8 @@ private:
     std::string home(const std::string& id) const; // the folder that it is in
     bool folded(std::string id) const; // a folder around it is hidden
     std::vector<std::string> hiddenBodies() const;
+    std::map<std::string, std::string> insides() const; // "stepin.4" of every step and its folder, empty outside of one
+    std::string written(const Model& m) const; // what a configuration remembers
     static void setLook(State& s, const std::map<std::string, std::string>& values); // empty ones are removed
     std::string feature(int step, const std::string& spec, int revision, std::shared_ptr<Feature>& out) const;
     bool item(std::uint32_t id, Item& out) const;

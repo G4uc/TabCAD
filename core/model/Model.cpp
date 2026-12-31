@@ -16,6 +16,7 @@
 #include <TopExp_Explorer.hxx>
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopoDS.hxx>
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -29,12 +30,6 @@
 #include <gp_Pln.hxx>
 
 namespace tabcad {
-namespace {
-constexpr double kPi = 3.14159265358979323846;
-constexpr double kMaxSize = 100000; // mm
-constexpr int kMostCopies = 200; // bodies in one pattern, so that a tablet can still hold them
-const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "depth", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2", "rise", "turns", "groovewidth", "opacity",
-    "turn", "slide", "slide2", "way", "turnlow", "turnhigh", "slidelow", "slidehigh", "slide2low", "slide2high", "tilt", "linka", "linkb"};
 bool replaceWord(std::string& t, const std::string& from, const std::string& to) { // true when it was there
     const auto part = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
     bool any = false;
@@ -46,6 +41,12 @@ bool replaceWord(std::string& t, const std::string& from, const std::string& to)
     }
     return any;
 }
+namespace {
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kMaxSize = 100000; // mm
+constexpr int kMostCopies = 200; // bodies in one pattern, so that a tablet can still hold them
+const char* const kExpressions[] = {"length", "width", "height", "distance", "distance2", "angle", "thickness", "depth", "radius", "offset", "taper", "x", "y", "z", "turnx", "turny", "turnz", "gap", "count", "count2", "rise", "turns", "groovewidth", "opacity",
+    "turn", "slide", "slide2", "way", "turnlow", "turnhigh", "slidelow", "slidehigh", "slide2low", "slide2high", "tilt", "linka", "linkb"};
 template <class... T> std::string format(const char* f, T... v) { char b[200]; std::snprintf(b, sizeof b, f, v...); return b; }
 
 // "3:12,-14" -> 3 and "12,-14"
@@ -213,6 +214,18 @@ gp_Ax3 facePlane(const gp_Pnt& on, const gp_Dir& up) {
     const gp_Dir x = std::abs(up.Z()) > 0.9999 ? gp_Dir(1, 0, 0) : gp_Dir(gp_Vec(0, 0, 1).Crossed(gp_Vec(up)));
     const gp_Vec v(gp_Pnt(0, 0, 0), on);
     return gp_Ax3(gp_Pnt(0, 0, 0).Translated(gp_Vec(up) * v.Dot(gp_Vec(up))), up, x);
+}
+// Does something that was drawn hold on to this curve or point of the body?
+static bool leanedOn(const Sketch& s, int id) {
+    const SketchCurve* c = s.curve(id);
+    std::set<int> its{id};
+    if (c) for (int p : {c->a, c->b, c->c}) if (p && p != Sketch::kOrigin) its.insert(p);
+    for (const auto& r : s.rules) for (int i : r.items) if (its.count(i)) return true;
+    for (const auto& o : s.curves) if (!o.fixed) {
+        for (int p : {o.a, o.b, o.c}) if (its.count(p)) return true;
+        for (int p : o.through) if (its.count(p)) return true;
+    }
+    return std::any_of(s.texts.begin(), s.texts.end(), [&](const SketchText& t) { return its.count(t.at) > 0; });
 }
 bool project(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
     id = 0;
@@ -429,6 +442,8 @@ std::string Model::label(const Feature& f, const std::map<std::string, double>& 
     if (f.kind == "move") return f.value("copy") == "1" ? "Copy" : "Move";
     if (f.kind == "thread") return "Thread";
     if (f.kind == "mirror") return "Mirror";
+    if (f.kind == "draft") return format("Draft %g deg", number("angle"));
+    if (f.kind == "rib") return format("Rib %g mm", number("thickness"));
     if (f.kind == "combine") return "Combine";
     if (f.kind == "split") return "Split Body";
     if (f.kind == "rectangular") return "Rectangular Pattern";
@@ -507,6 +522,26 @@ std::string Model::construct(const Feature& f, const Body& before, size_t count,
         out.plane = gp_Ax3(axis.Location(), from, along);
         return {};
     }
+    if (f.kind == "linesplane") {
+        gp_Ax1 a, b;
+        if (const auto why = axisOf("axis", a); !why.empty()) return why;
+        if (const auto why = axisOf("axis2", b); !why.empty()) return why;
+        a = upwards(a);
+        const gp_Vec along(a.Direction()), way(b.Direction()), from(a.Location(), b.Location()), apart = from - along * from.Dot(along); // square from the first line to a point of the second
+        gp_Pnt on;
+        gp_Vec n;
+        if (a.Direction().IsParallel(b.Direction(), 1e-6)) {
+            if (apart.Magnitude() < 1e-6) return "Both lines are at the same place.";
+            n = along.Crossed(apart);
+            on = a.Location().Translated(apart / 2);
+        } else {
+            n = along.Crossed(way);
+            if (std::abs(from.Dot(n) / n.Magnitude()) > 1e-5) return "These lines do not cross and are not parallel, so no plane goes through both.";
+            on = a.Location().Translated(along * (from.Crossed(way).Dot(n) / n.SquareMagnitude())); // where they cross
+        }
+        out.plane = gp_Ax3(on, upwards(gp_Ax1(on, gp_Dir(n))).Direction(), a.Direction());
+        return {};
+    }
     if (f.kind == "tangentplane") {
         const auto on = f.with("face");
         if (on.empty() || on[0]->name[0] != 'f') return "Select a round face.";
@@ -573,13 +608,13 @@ std::string Model::construct(const Feature& f, const Body& before, size_t count,
     return "This step was made by a newer version.";
 }
 
-Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const {
+Step Model::compute(std::shared_ptr<const Feature> feature, size_t count, const Again* again) const {
     const Feature& f = *feature;
     Step out;
     out.feature = feature;
     out.numbers = numbers(f);
     Body before = count ? steps[count - 1]->body : Body(), apart;
-    if (const std::string skip = f.value("skip"); !skip.empty() && !before.empty()) { // bodies that were hidden take no part
+    if (const std::string skip = f.value("skip"); !skip.empty() && !before.empty() && !again) { // bodies that were hidden take no part
         std::istringstream in(skip);
         const std::vector<std::string> hidden{std::istream_iterator<std::string>(in), {}};
         std::vector<std::string> others;
@@ -601,7 +636,8 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         }
         return v.number;
     };
-    const std::string step = std::to_string(f.id);
+    const std::string step = again ? again->step : std::to_string(f.id);
+    const Body& onto = again ? again->onto : before; // what changes; faces and edges are looked for in `before`
     std::string called; // the size of a thread
     const auto run = [&]() -> Outcome {
         const auto stop = [](const std::string& why) { return Outcome{{}, why}; };
@@ -687,6 +723,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                 int id = p.id;
                 if (!s.curve(id) && !s.point(id)) continue; // erased
                 const TopoDS_Edge edge = findEdge(before, p.edge.name.substr(2), p.edge.near);
+                if (edge.IsNull() && !leanedOn(s, id)) { s.erase({id}); continue; } // nothing misses it
                 if (edge.IsNull() || !lay(s, out.plane, edge, id)) return stop("An edge that this sketch follows does not exist any more.");
             }
             if (!f.projections.empty() && !s.solve()) return stop("The sketch does not fit the changed body.");
@@ -700,32 +737,43 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         if (f.kind == "extrude" || f.kind == "revolve" || f.kind == "sweep" || f.kind == "loft")
             if (const auto e = profiles(f, before, count, f.kind == "loft", faces); !e.empty()) return stop(e);
         const std::string direction = f.value("direction", "one");
+        // Copies of what a step made: the solid is made once and put at every place
+        const auto done = [&](const std::function<Outcome(const Body&, Combine)>& make) -> Outcome {
+            if (!again) return make(before, how);
+            const Outcome one = make({}, Combine::Join);
+            return one.ok() ? stamp(onto, one.body, again->places, how, step) : one;
+        };
+        if (again && f.kind == "extrude") { // its profiles go to the places, so that it can end somewhere else there
+            std::vector<ProfileFace> all;
+            for (size_t k = 0; k < again->places.size(); ++k) for (const auto& p : faces) all.push_back(profileAt(p, again->places[k], std::to_string(k + 2) + "."));
+            faces = std::move(all);
+        }
         if (f.kind == "extrude") {
             GProp_GProps middleOf;
             BRepGProp::SurfaceProperties(faces[0].face, middleOf);
             if (f.value("extent") == "until") {
                 TopoDS_Face target;
                 if (const auto why = untilOf(f, before, count, target); !why.empty()) return stop(why);
-                return extrudeUntil(before, faces, target, how, step);
+                return extrudeUntil(onto, faces, target, how, step);
             }
             if (f.value("extent") != "all") out.pulls = {gp_Ax1(middleOf.CentreOfMass(), faces[0].up)};
             if (f.value("extent") == "all") {
-                const double far = reach(before, faces);
-                if (direction != "one") return extrude(before, faces, -far, far, how, step);
-                const Outcome up = extrude(before, faces, 0, far, how, step); // the side where the body is
-                return up.ok() ? up : extrude(before, faces, -far, 0, how, step);
+                const double far = reach(onto, faces);
+                if (direction != "one") return extrude(onto, faces, -far, far, how, step);
+                const Outcome up = extrude(onto, faces, 0, far, how, step); // the side where the body is
+                return up.ok() ? up : extrude(onto, faces, -far, 0, how, step);
             }
             const double d = number("distance", -kMaxSize, kMaxSize), other = direction == "two" ? number("distance2", -kMaxSize, kMaxSize) : 0;
             const double taper = f.value("taper").empty() || f.value("wall", "0") != "0" ? 0 : number("taper", -80, 80);
             if (!problem.empty()) return stop(problem);
-            return extrude(before, faces, direction == "symmetric" ? -d / 2 : -other, direction == "symmetric" ? d / 2 : d, how, step, taper);
+            return extrude(onto, faces, direction == "symmetric" ? -d / 2 : -other, direction == "symmetric" ? d / 2 : d, how, step, taper);
         }
         if (f.kind == "revolve") {
             const double a = number("angle", -360, 360);
             if (!problem.empty()) return stop(problem);
             gp_Ax1 axis;
             if (const auto why = axisOf("axis", axis); !why.empty()) return stop(why);
-            return revolve(before, faces, axis, direction == "symmetric" ? -a / 2 : 0, direction == "symmetric" ? a / 2 : a, how, step);
+            return done([&](const Body& in, Combine as) { return revolve(in, faces, axis, direction == "symmetric" ? -a / 2 : 0, direction == "symmetric" ? a / 2 : a, as, step); });
         }
         if (f.kind == "sweep") {
             std::vector<TopoDS_Edge> path;
@@ -737,9 +785,9 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                 const Step& s = *steps[size_t(find(id))];
                 for (const int c : chainOf(*s.sketch, std::atoi(rest.c_str()))) path.push_back(curveEdge(*s.sketch, *s.sketch->curve(c), s.plane));
             }
-            return sweepAlong(before, faces, path, how, step);
+            return done([&](const Body& in, Combine as) { return sweepAlong(in, faces, path, as, step); });
         }
-        if (f.kind == "loft") return loft(before, faces, f.value("ruled") == "1", how, step);
+        if (f.kind == "loft") return done([&](const Body& in, Combine as) { return loft(in, faces, f.value("ruled") == "1", as, step); });
         if (f.kind == "shell") {
             const double t = number("thickness", 0.001, kMaxSize);
             if (!problem.empty()) return stop(problem);
@@ -757,6 +805,29 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             }
             return of.empty() ? "Select a face of the body." : "";
         };
+        // Bodies are copied whole, or the steps that made the picked faces are done again at the places.
+        const bool ofSteps = f.value("of") == "feature";
+        const auto sources = [&](std::vector<size_t>& at) -> std::string {
+            for (const Item* i : f.with("feature")) {
+                const int k = i->name[0] == 'f' ? find(std::atoi(i->name.c_str() + 2)) : -1;
+                if (k < 0 || size_t(k) >= count || !steps[size_t(k)]->stands()) return i->name[0] == 'f' ? "The step that this one repeats does not exist any more." : "Select a face of a hole or an extrusion.";
+                static const char* const able[] = {"extrude", "revolve", "sweep", "loft", "hole"};
+                if (std::none_of(std::begin(able), std::end(able), [&](const char* a) { return steps[size_t(k)]->feature->kind == a; })) return "Only an extrusion, a revolution, a sweep, a loft or a hole can be repeated. For anything else copy the body.";
+                if (std::find(at.begin(), at.end(), size_t(k)) == at.end()) at.push_back(size_t(k));
+            }
+            std::sort(at.begin(), at.end());
+            return at.empty() ? "Select a face of a hole or an extrusion." : "";
+        };
+        const auto redo = [&](const std::vector<size_t>& at, const std::vector<gp_Trsf>& places) -> Outcome {
+            Outcome r{before, {}};
+            for (const size_t k : at) {
+                const Again next{r.body, places, step};
+                Step one = compute(steps[k]->feature, k, &next);
+                if (!one.error.empty()) return stop(one.error);
+                r.body = one.body;
+            }
+            return r;
+        };
         const auto holds = [&](const std::vector<TopoDS_Face>& of) { // is one of these parts grounded?
             const auto fixed = grounded(count);
             for (const auto& face : of) if (!fixed.empty()) for (const auto& k : bodiesAt(before, face)) if (std::find(fixed.begin(), fixed.end(), k) != fixed.end()) return true;
@@ -771,7 +842,8 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         }
         if (f.kind == "split" || f.kind == "mirror") {
             std::vector<TopoDS_Face> of;
-            if (const auto why = facesOf("body", of); !why.empty()) return stop(why);
+            std::vector<size_t> again;
+            if (const auto why = ofSteps && f.kind == "mirror" ? sources(again) : facesOf("body", of); !why.empty()) return stop(why);
             const auto on = f.with("plane");
             gp_Ax3 plane;
             if (on.empty()) return stop("Select a plane, a flat face or a line of a sketch.");
@@ -782,11 +854,13 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             if (f.kind == "split") return split(before, of, plane, step);
             gp_Trsf t;
             t.SetMirror(gp_Ax2(plane.Location(), plane.Direction()));
+            if (ofSteps) return redo(again, {t});
             return repeat(before, of, {t}, how == Combine::Join, step);
         }
         if (f.kind == "rectangular" || f.kind == "circular") {
             std::vector<TopoDS_Face> of;
-            if (const auto why = facesOf("body", of); !why.empty()) return stop(why);
+            std::vector<size_t> again;
+            if (const auto why = ofSteps ? sources(again) : facesOf("body", of); !why.empty()) return stop(why);
             const auto quantity = [&](const char* key) {
                 if (f.value(key).empty()) return 1;
                 const double v = number(key, 1, kMostCopies);
@@ -819,10 +893,12 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
                     other = second.Direction();
                     if (n1 > 1 && n2 > 1 && way.IsParallel(other, 1e-6)) return stop("The two directions must be different.");
                 }
-                const gp_Pnt at = middleOf(before, of); // where the arrows start
+                const auto picked = f.with("feature");
+                const gp_Pnt at = ofSteps ? picked[0]->near : middleOf(before, of); // where the arrows start
                 out.pulls = {gp_Ax1(at, way), gp_Ax1(at, other)};
                 for (int j = 0; j < n2; ++j) for (int i = 0; i < n1; ++i) if (i || j) { gp_Trsf t; t.SetTranslation(gp_Vec(way) * (d1 * i) + gp_Vec(other) * (d2 * j)); places.push_back(t); }
             }
+            if (ofSteps) return redo(again, places);
             return repeat(before, of, places, how == Combine::Join, step);
         }
         if (f.kind == "insert") {
@@ -906,7 +982,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             const double x = number("x", -kMaxSize, kMaxSize), y = number("y", -kMaxSize, kMaxSize);
             const bool all = f.value("extent", "all") == "all";
             HoleShape h;
-            h.length = all ? 2 * reach(before, {}) : number("depth", 0.1, kMaxSize);
+            h.length = all ? 2 * reach(onto, {}) : number("depth", 0.1, kMaxSize);
             if (!problem.empty()) return stop(problem);
             if (before.empty()) return stop("There is no body yet.");
             h.tip = !all;
@@ -915,6 +991,11 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             if (type == "sink") h.head = size->sink / 2;
             std::vector<gp_Ax1> at;
             if (const auto why = holesAt(f, before, count, x, y, at, out.pulls); !why.empty()) return stop(why);
+            if (again) {
+                std::vector<gp_Ax1> there;
+                for (const auto& t : again->places) for (const auto& a : at) there.push_back(a.Transformed(t));
+                at = std::move(there);
+            }
             called = format("M%g", size->nominal);
             const auto threads = [&](Outcome made, bool bored) -> Outcome {
                 if (!made.ok()) return made;
@@ -932,10 +1013,42 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
             if (tapped && all) { // straight through: at once as wide as the thread needs it
                 HoleShape wide = h;
                 wide.radius = threadBore(size->nominal);
-                if (Outcome quick = threads(drill(before, at, wide, step), true); quick.ok()) return quick;
+                if (Outcome quick = threads(drill(onto, at, wide, step), true); quick.ok()) return quick;
             }
-            Outcome made = drill(before, at, h, step);
+            Outcome made = drill(onto, at, h, step);
             return tapped ? threads(std::move(made), false) : made;
+        }
+        if (f.kind == "draft") {
+            std::vector<TopoDS_Face> of;
+            if (const auto why = facesOf("face", of); !why.empty()) return stop(why);
+            const auto on = f.with("plane");
+            gp_Ax3 plane;
+            if (on.empty()) return stop("Select a plane or a flat face.");
+            if (const auto why = planeOf(*on[0], before, count, plane); !why.empty()) return stop(why);
+            const double angle = number("angle", -80, 80);
+            if (!problem.empty()) return stop(problem);
+            // Away from a face the body lies behind it, so it gets narrower to the inside.
+            const gp_Dir pull = (on[0]->name[0] == 'f') != (f.value("flip") == "1") ? plane.Direction().Reversed() : plane.Direction();
+            return draft(before, of, gp_Pln(plane), pull, angle, step);
+        }
+        if (f.kind == "rib") {
+            const auto on = f.with("line");
+            int id = 0;
+            std::string rest;
+            if (on.empty() || on[0]->name[0] != 'c' || !split(on[0]->name, id, rest)) return stop("Select a line of a sketch.");
+            std::vector<TopoDS_Edge> line;
+            if (const auto why = edgesOf("line", line); !why.empty()) return stop(why);
+            const Step& s = *steps[size_t(find(id))];
+            if (on.size() == 1) for (const int c : chainOf(*s.sketch, std::atoi(rest.c_str()))) line.push_back(curveEdge(*s.sketch, *s.sketch->curve(c), s.plane));
+            const double t = number("thickness", 0.01, kMaxSize);
+            if (!problem.empty()) return stop(problem);
+            const std::string where = f.value("side", "mid");
+            const auto to = [&](bool other) { return rib(before, line, s.plane.Direction(), where == "mid" ? -t / 2 : where == "one" ? 0 : -t, where == "mid" ? t / 2 : where == "one" ? t : 0, other, step); };
+            if (f.value("flip") == "1") return to(true);
+            Outcome first = to(false);
+            if (first.ok()) return first;
+            Outcome second = to(true); // the middle of a long part can lie above the line
+            return second.ok() ? second : first;
         }
         if (f.kind == "fillet" || f.kind == "chamfer") {
             const char* key = f.kind == "fillet" ? "radius" : "distance";
@@ -948,9 +1061,10 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count) const 
         return stop("This step was made by a newer version.");
     };
     out.body = count ? steps[count - 1]->body : Body();
-    if (!f.suppressed) {
+    if (!f.suppressed || again) {
         Outcome r;
         try { r = run(); } catch (const Standard_Failure&) { r.error = "The geometry kernel could not do this."; }
+        if (again) { out.body = r.body; out.error = r.error; return out; }
         if (r.ok()) out.body = together(r.body, apart);
         else { out.error = r.error; out.sketch = nullptr; out.regions = nullptr; out.together.clear(); out.marked.clear(); }
     } else for (const auto& [k, v] : f.values) n[k] = parameters.value(v).number;

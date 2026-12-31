@@ -191,7 +191,7 @@ unsigned View::openSketch(std::shared_ptr<SketchEditor> editor, const gp_Ax3& pl
         m_x = v(plane.XDirection().XYZ());
         m_y = v(plane.YDirection().XYZ());
         m_fingerDraws = fingerDraws;
-        m_picking = m_stroke = m_sketchBodies = false;
+        m_picking = m_stroke = false;
         m_marks = {};
     }
     return lookAtSketch() | Selection | Drawing;

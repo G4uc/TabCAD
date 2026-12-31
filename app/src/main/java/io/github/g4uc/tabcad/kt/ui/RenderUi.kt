@@ -55,6 +55,7 @@ import io.github.g4uc.tabcad.kt.Material
 import io.github.g4uc.tabcad.kt.Paint
 import io.github.g4uc.tabcad.kt.Settings
 import io.github.g4uc.tabcad.kt.Studio
+import io.github.g4uc.tabcad.kt.Tip
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.tr
 import kotlin.math.atan2
@@ -76,9 +77,9 @@ internal fun SwatchPicture(command: Command, small: Boolean = false) {
 }
 
 @Composable
-internal fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+internal fun Swatch(name: String, lit: Boolean, enabled: Boolean, onClick: () -> Unit, tip: Tip? = null, picture: @Composable () -> Unit) {
     val c = LocalPalette.current
-    Pressable(onClick, Modifier.size(48.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent) {
+    Pressable(onClick, Modifier.size(48.dp, 60.dp), enabled, lit, name, border = if (lit) c.accent else Color.Transparent, tip = tip) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(36.dp), Alignment.Center) { picture() }
             Label(name, size = 11, color = if (enabled) c.text else c.off, fit = true)

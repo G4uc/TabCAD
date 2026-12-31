@@ -188,6 +188,28 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
     const auto down = [](const gp_Pln& l, const gp_Pnt& p) { return p.Translated(gp_Vec(l.Axis().Direction()) * -gp_Vec(l.Location(), p).Dot(gp_Vec(l.Axis().Direction()))); };
     double distance = -1;
     gp_Pnt p, q, first;
+    // The same way in steps along the axes, in the rows and on the part
+    const auto along = [&](const gp_Pnt& p, const gp_Pnt& q) {
+        const gp_Vec d(p, q);
+        const double way[] = {d.X(), d.Y(), d.Z()};
+        if (std::max({std::abs(way[0]), std::abs(way[1]), std::abs(way[2])}) > d.Magnitude() - 1e-6) return; // it runs along an axis
+        out.rows.insert(out.rows.end(), {{"Along X", mm(std::abs(way[0]))}, {"Along Y", mm(std::abs(way[1]))}, {"Along Z", mm(std::abs(way[2]))}});
+        gp_Pnt from = p;
+        for (int k = 0; k < 3; ++k) if (std::abs(way[k]) > 5e-4) {
+            gp_Pnt to = from;
+            to.SetCoord(k + 1, q.Coord(k + 1));
+            out.ways.push_back({from, to, std::string(1, "XYZ"[k]) + " " + mm(std::abs(way[k]))});
+            from = to;
+        }
+    };
+    // For two holes the way from center to center counts, not the one between their edges
+    gp_Pnt from, to;
+    bool centers = false;
+    if (s.axis && t.axis && ((s.round && t.round) || s.axis->Direction().IsParallel(t.axis->Direction(), 1e-7))) {
+        from = s.axis->Location();
+        to = s.round && t.round ? t.axis->Location() : foot(*t.axis, from);
+        centers = from.Distance(to) > 1e-6;
+    }
     if (facing(a, b, s, t, p, q)) distance = p.Distance(q);
     else if (const BRepExtrema_DistShapeShape gap(a, b); gap.IsDone() && gap.NbSolution() > 0) { p = gap.PointOnShape1(1); q = gap.PointOnShape2(1); distance = gap.Value(); }
     first = p;
@@ -200,9 +222,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         out.rows.push_back({"Distance", mm(distance)});
         if (distance > 1e-6) {
             out.lines.push_back({p, q, mm(distance)});
-            const gp_Vec d(p, q);
-            if (std::max({std::abs(d.X()), std::abs(d.Y()), std::abs(d.Z())}) < distance - 1e-6) // else it runs along an axis
-                out.rows.insert(out.rows.end(), {{"Along X", mm(std::abs(d.X()))}, {"Along Y", mm(std::abs(d.Y()))}, {"Along Z", mm(std::abs(d.Z()))}});
+            if (!centers) along(p, q);
         }
     }
     const auto other = [&](const char* label, double v, const gp_Pnt& p, const gp_Pnt& q) {
@@ -241,6 +261,7 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         const gp_Pnt p = s.axis->Location(), q = t.axis->Location();
         if (s.round && t.round) other("Between centers", p.Distance(q), p, q);
         else if (s.axis->Direction().IsParallel(t.axis->Direction(), tiny)) other("Between axes", p.Distance(foot(*t.axis, p)), p, foot(*t.axis, p));
+        if (centers) along(from, to);
     } else if (s.axis || t.axis) {
         const Traits &round = s.axis ? s : t, &with = s.axis ? t : s;
         const gp_Pnt c = round.axis->Location();

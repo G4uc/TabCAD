@@ -115,6 +115,18 @@ object Native {
     external fun interference(doc: Long): Array<String>
     /** Number, name, how many, mm³ of one, material */
     external fun partsList(doc: Long): Array<String>
+    /** "add Long", "use 2", "name 2 Short", "delete 2" */
+    external fun configure(doc: Long, command: String): String?
+    /** Rows of a number, a name and 1 for the one in use, with tabs between them */
+    external fun configurations(doc: Long): Array<String>
+    /** "new 3 Holes", "in 4 f1", "in 4 -", "name f1 Holes", "delete f1" */
+    external fun fold(doc: Long, command: String): String?
+    /** Rows of an id, the first and the last step, and the name */
+    external fun stepFolders(doc: Long): Array<String>
+    /** Every "sketch", "plane" or "axis" */
+    external fun showAll(doc: Long, kind: String, on: Boolean): String?
+    /** Volume, area, centre x y z, size x y z, main moments of inertia for a density of 1; in mm. Of all bodies when nothing is selected. */
+    external fun mass(doc: Long, ids: IntArray, revision: Int): DoubleArray
     external fun explode(doc: Long, factor: Double)
     external fun studio(doc: Long): FloatArray
     /** 3D Print, see core/print/Study.h: a study of the part as it is now, or 0. It belongs to the caller until printFree(). */
@@ -166,6 +178,8 @@ object Native {
     external fun finishSketch(doc: Long, drawing: String): String?
     external fun draft(doc: Long, drawing: String)
     external fun cancelSketch(doc: Long)
+    /** Nothing but the outline of its face, and no other step needs it */
+    external fun emptySketch(doc: Long, drawing: String): Boolean
 
     // The 3D view, UI thread
     external fun viewCreate(): Long

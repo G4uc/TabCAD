@@ -323,6 +323,22 @@ FN(jstring, link)(JNIEnv* env, jobject, jlong h, jint first, jint second, jstrin
     const std::string x = str(env, a), y = str(env, b);
     return message(env, guarded([&] { return doc(h).link(first, second, x, y); }));
 }
+FN(jstring, configure)(JNIEnv* env, jobject, jlong h, jstring command) { const std::string c = str(env, command); return message(env, guarded([&] { return doc(h).configure(c); })); }
+FN(jstring, fold)(JNIEnv* env, jobject, jlong h, jstring command) { const std::string c = str(env, command); return message(env, guarded([&] { return doc(h).fold(c); })); }
+FN(jstring, showAll)(JNIEnv* env, jobject, jlong h, jstring kind, jboolean on) { const std::string k = str(env, kind); return message(env, guarded([&] { return doc(h).showAll(k, on); })); }
+FN(jobjectArray, configurations)(JNIEnv* env, jobject, jlong h) { return strings(env, doc(h).configurations()); }
+FN(jobjectArray, stepFolders)(JNIEnv* env, jobject, jlong h) {
+    std::vector<std::string> l;
+    for (const auto& f : doc(h).stepFolders()) l.push_back(f.id + "\t" + std::to_string(f.first) + "\t" + std::to_string(f.last) + "\t" + f.name);
+    return strings(env, l);
+}
+FN(jdoubleArray, mass)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
+    std::vector<double> m;
+    guarded([&] { m = doc(h).mass(idList(env, ids), revision); return std::string(); });
+    jdoubleArray out = env->NewDoubleArray(jsize(m.size()));
+    if (out && !m.empty()) env->SetDoubleArrayRegion(out, 0, jsize(m.size()), m.data());
+    return out;
+}
 FN(jobjectArray, interference)(JNIEnv* env, jobject, jlong h) {
     std::vector<std::string> l;
     guarded([&] { l = doc(h).interference(); return std::string(); });
@@ -361,13 +377,13 @@ FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
     return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
 static void drawn(const Measured& m, std::vector<std::string>& l) {
-    for (const auto* all : {&m.lines, &m.sizes}) for (const auto& [a, b, value] : *all) {
+    for (const auto* all : {&m.lines, &m.ways, &m.sizes}) for (const auto& [a, b, value] : *all) {
         char t[200];
-        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : all == &m.ways ? '=' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
         l.push_back(t + value);
     }
 }
-// Rows of a label and a value, titles without a value, and lines to draw as "@", for the sizes of an item "#", with six numbers and what is written there
+// Rows of a label and a value, titles without a value, and lines to draw as "@", their steps along the axes as "=", for the sizes of an item "#", with six numbers and what is written there
 FN(jobjectArray, measure)(JNIEnv* env, jobject, jlong h, jintArray ids, jint revision) {
     std::vector<std::string> l;
     const std::vector<std::uint32_t> picked = idList(env, ids);
@@ -509,6 +525,11 @@ FN(jstring, finishSketch)(JNIEnv* env, jobject, jlong h, jstring drawing) {
     return message(env, guarded([&] { return doc(h).finishSketch(s); }));
 }
 FN(void, draft)(JNIEnv* env, jobject, jlong h, jstring drawing) { doc(h).draft(str(env, drawing)); }
+FN(jboolean, emptySketch)(JNIEnv* env, jobject, jlong h, jstring drawing) {
+    bool empty = false;
+    guarded([&] { empty = doc(h).emptySketch(str(env, drawing)); return std::string(); });
+    return empty;
+}
 FN(void, cancelSketch)(JNIEnv*, jobject, jlong h) { guarded([&] { doc(h).cancelSketch(); return std::string(); }); }
 
 // ---- the 3D view, UI thread ------------------------------------------------------

@@ -215,14 +215,14 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
         Row(Modifier.fillMaxWidth().height(ROW), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width((2 + item.depth * 16).dp))
             if (full) Pressable(onFold, Modifier.width(24.dp).height(34.dp), hint = tr("Fold {0}", item.name)) { Glyph(if (shut) "right" else "down", c.dim, c.dim, 18.dp) } else Spacer(Modifier.width(24.dp))
-            IconButton(if (item.visible) "eye" else "eyeoff", tr("Show or hide {0}", item.name), { work.showItem(item) }, enabled = free, size = 32.dp)
+            IconButton(if (work.seen(item)) "eye" else "eyeoff", tr("Show or hide {0}", item.name), { work.showItem(item) }, enabled = free || work.canShow(item), size = 32.dp)
             Pressable({ // the first tap selects at once, a second one soon after it opens the menu
                 val now = SystemClock.uptimeMillis()
                 if (now - tapped < 400) { tapped = 0; moving = false; open = free } else { tapped = now; work.browse(item) }
             }, Modifier.weight(1f).height(34.dp), lit = item.id in work.browsed, hint = item.name) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(when (item.kind) { "body" -> "block"; "svg" -> "importsvg"; "canvas" -> "picture"; else -> item.kind }, c.dim, c.accent, 17.dp)
-                    Label(item.name, Modifier.weight(1f).padding(start = 6.dp, end = 6.dp), color = if (item.visible) c.text else c.dim)
+                    Label(item.name, Modifier.weight(1f).padding(start = 6.dp, end = 6.dp), color = if (work.seen(item)) c.text else c.dim)
                     Paint.read(item.paint)?.let { Spacer(Modifier.padding(end = 10.dp).size(11.dp).background(Color(0xFF000000.toInt() or it.shown), CircleShape).border(1.dp, c.line, CircleShape)) }
                 }
             }
@@ -248,11 +248,11 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
 }
 
 @Composable
-internal fun Rename(old: String, onClose: () -> Unit, onName: (String) -> Unit) {
+internal fun Rename(old: String, onClose: () -> Unit, title: String = tr("Rename {0}", old), onName: (String) -> Unit) {
     var name by remember { mutableStateOf(old) }
     val first = remember { FocusRequester() }
     fun done() { if (name.trim() == old) onClose() else if (name.isNotBlank()) onName(name.trim()) } // else the name in this language would be kept as one that was given
-    MessageBox(tr("Rename {0}", old), onClose) {
+    MessageBox(title, onClose) {
         Column {
             TextBox(name, { name = it.take(60) }, tr("New name"), Modifier.fillMaxWidth().focusRequester(first), tr("Name"), {}, ::done, letters = true)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {

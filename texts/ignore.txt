@@ -136,3 +136,10 @@ windowY
 {} kN
 paneFolded
 paneWide
+Ctrl+Z
+Ctrl+Y
+Ctrl+S
+Ctrl+O
+Ctrl+N
+Del
+RØXYZ

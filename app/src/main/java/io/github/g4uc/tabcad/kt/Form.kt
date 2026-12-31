@@ -25,10 +25,14 @@ private val AXES = listOf("a:X" to "X", "a:Y" to "Y", "a:Z" to "Z")
 private val PROFILE = Role("profile", "Profile", "Select an area or flat face", Native.AREAS or Native.FACES)
 private val JOINING = listOf("join" to "Join", "cut" to "Cut", "intersect" to "Intersect", "new" to "New Body")
 private val BODIES = Role("body", "Bodies", "Tap a body", Native.FACES)
+private val COPIED = Role("body", "Bodies", "Tap a body", Native.FACES) { it["of"] != "feature" }
+private val FEATURES = Role("feature", "Features", "Tap a hole or an extrusion", Native.FACES, adds = true) { it["of"] == "feature" }
+/** What a pattern or a mirror copies: whole bodies, or what single steps made */
+private val COPYING = Choice("of", "Copies", listOf("body" to "Bodies", "feature" to "Features"))
 private val PLANE = Role("plane", "Plane", "A plane, flat face or line", Native.FACES or Native.CURVES or Native.PLANES, PLANES)
 private fun flat(key: String, label: String, prompt: String = "A plane or flat face", optional: Boolean = false) = Role(key, label, prompt, Native.FACES or Native.PLANES, PLANES, optional = optional)
 private val STRAIGHT = Native.ALL and Native.AREAS.inv() // edges and lines; a round face stands for its axis
-private val COPIES = Choice("operation", "Operation", listOf("new" to "New Body", "join" to "Join"))
+private val COPIES = Choice("operation", "Operation", listOf("new" to "New Body", "join" to "Join")) { it["of"] != "feature" }
 private val THREADS = listOf("0" to "Automatic") + listOf("2", "2.5", "3", "4", "5", "6", "8", "10", "12", "14", "16", "18", "20", "24", "30", "36").map { it to "M$it" }
 private val PITCHES = listOf("0" to "Standard", "fine" to "Fine", "turns" to "Number of Turns", "own" to "Own Pitch")
 /** Millimetres from one turn to the next: standard and fine. The same as in core/model/Thread.cpp */
@@ -133,26 +137,36 @@ enum class Kind(val id: String, private val usual: String, val glyph: String, va
         Size("x", "X Distance", "0", 1.0, flips = true),
         Size("y", "Y Distance", "0", 1.0, flips = true),
         Choice("flip", "Side", listOf("0" to "Into the Body", "1" to "Turned Over")))),
-    Rectangular("rectangular", "Rectangular Pattern", "pattern", listOf(BODIES, Role("axis", "Direction 1", "An edge, line or axis", STRAIGHT, AXES), Role("axis2", "Direction 2", "Beside the first", STRAIGHT, AXES, optional = true)), listOf(
+    Rectangular("rectangular", "Rectangular Pattern", "pattern", listOf(COPIED, FEATURES, Role("axis", "Direction 1", "An edge, line or axis", STRAIGHT, AXES), Role("axis2", "Direction 2", "Beside the first", STRAIGHT, AXES, optional = true)), listOf(
+        COPYING,
         Choice("spacing", "Type", listOf("spacing" to "Spacing", "extent" to "Extent")),
         Size("count", "Quantity 1", "3", 1.0, ""),
         Size("distance", "Distance 1", "20", 1.0, flips = true),
         Size("count2", "Quantity 2", "1", 1.0, ""),
         Size("distance2", "Distance 2", "20", 1.0, flips = true) { it["count2"]?.trim() != "1" },
         COPIES)),
-    Circular("circular", "Circular Pattern", "circular", listOf(BODIES, Role("axis", "Axis", "A line, axis or round face", STRAIGHT, AXES)), listOf(
+    Circular("circular", "Circular Pattern", "circular", listOf(COPIED, FEATURES, Role("axis", "Axis", "A line, axis or round face", STRAIGHT, AXES)), listOf(
+        COPYING,
         Size("count", "Quantity", "6", 1.0, ""),
         Size("angle", "Angle", "360", 15.0, "°", flips = true),
         COPIES)),
-    Mirror("mirror", "Mirror", "mirror", listOf(BODIES, PLANE), listOf(Size("offset", "Offset", "0", 1.0, flips = true), COPIES)),
+    Mirror("mirror", "Mirror", "mirror", listOf(COPIED, FEATURES, PLANE), listOf(COPYING, Size("offset", "Offset", "0", 1.0, flips = true), COPIES)),
     Combine("combine", "Combine", "combine", listOf(Role("target", "Target", "Tap the body to change", Native.FACES), Role("tool", "Tools", "Tap the other bodies", Native.FACES, adds = true)), listOf(
         Choice("operation", "Operation", listOf("join" to "Join", "cut" to "Cut", "intersect" to "Intersect")),
         Choice("keep", "Keep Tools", listOf("0" to "No", "1" to "Yes")))),
     Split("split", "Split Body", "split", listOf(BODIES, PLANE), listOf(Size("offset", "Offset", "0", 1.0, flips = true))),
+    Draft("draft", "Draft", "draft", listOf(Role("face", "Faces", "Tap the faces to lean", Native.FACES, adds = true), flat("plane", "Neutral Plane")), listOf(
+        Size("angle", "Angle", "3", 1.0, "°", flips = true),
+        Choice("flip", "Side", listOf("0" to "Usual§side", "1" to "Turned Over")))),
+    Rib("rib", "Rib", "rib", listOf(Role("line", "Line", "An open line of a sketch", Native.CURVES)), listOf(
+        Size("thickness", "Thickness", "3", 0.5),
+        Choice("side", "Wall", listOf("mid" to "Centered", "one" to "First Side", "two" to "Second Side")),
+        Choice("flip", "Side", listOf("0" to "To the Body", "1" to "Turned Over")))),
     OffsetPlane("offsetplane", "Offset Plane", "offsetplane", listOf(flat("plane", "Plane")), listOf(Size("distance", "Distance", "10", 1.0, flips = true))),
     AnglePlane("angleplane", "Plane at Angle", "angleplane", listOf(Role("axis", "Line", "An edge, line or axis", STRAIGHT, AXES), flat("plane", "From", "Level, or a plane", true)), listOf(
         Size("angle", "Angle", "45", 15.0, "°", flips = true))),
     Midplane("midplane", "Midplane", "midplane", listOf(flat("plane", "First"), flat("plane2", "Second")), emptyList()),
+    LinesPlane("linesplane", "Plane Through Two Lines", "linesplane", listOf(Role("axis", "First", "An edge, line or axis", STRAIGHT, AXES), Role("axis2", "Second", "An edge, line or axis", STRAIGHT, AXES)), emptyList()),
     TangentPlane("tangentplane", "Tangent Plane", "tangentplane", listOf(Role("face", "Face", "A cylinder or cone", Native.FACES)), listOf(Size("angle", "Angle", "0", 15.0, "°", flips = true))),
     Axis("axis", "Axis Along Edge", "axis", listOf(Role("axis", "Edge", "An edge, line or round face", STRAIGHT)), emptyList()),
     CrossAxis("crossaxis", "Axis of Two Planes", "crossaxis", listOf(flat("plane", "First"), flat("plane2", "Second")), emptyList()),

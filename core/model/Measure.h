@@ -11,6 +11,7 @@ struct Measured {
     std::vector<std::pair<std::string, std::string>> rows; // a label with its value; a title has no value
     struct Line { gp_Pnt first, second; std::string value; };
     std::vector<Line> lines; // between two items, to be drawn; the first one is the distance
+    std::vector<Line> ways; // between two items along X, Y and Z, one after the other, as "X 20 mm"; empty when it runs along one of them
     std::vector<Line> sizes; // the same for the sizes of an item; both ends are one point where only the value is written
 };
 // Construction planes and axes reach so far to both sides, and have no size of their own

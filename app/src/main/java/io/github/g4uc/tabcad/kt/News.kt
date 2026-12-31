@@ -8,6 +8,22 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.4.1" to listOf(
+            tr("A sketch on a face also takes the outlines of the other faces at the same height, so you can draw over all of them."),
+            tr("In a sketch, Project also takes a whole face: tap it for all of its edges."),
+            tr("When you pull a size below zero, its arrow points the way of the cut.")),
+        "6.4" to listOf(
+            tr("Rectangular Pattern, Circular Pattern and Mirror also copy features: tap a hole or an extrusion instead of a body."),
+            tr("New: Draft leans faces by an angle, and Rib makes a supporting wall from one line of a sketch."),
+            tr("New: Mass Properties shows the mass, the volume, the surface and the center of mass for a material."),
+            tr("New: Configurations keep several sizes of one part, each with its own parameters and suppressed steps."),
+            tr("In the layout Feature tree, a tapped face has a small menu: edit, suppress, sketch on it, look straight at it."),
+            tr("The tree has a search and folders, and its marker can be dragged."),
+            tr("The view bar hides or shows all planes, axes and sketches at once."),
+            tr("New: Plane Through Two Lines, for lines or edges that are parallel or cross each other."),
+            tr("Bodies stay in sight while you draw a sketch, and the eye in the browser hides and shows each of them. A sketch with nothing drawn in it is not kept."),
+            tr("Rest the mouse or the pen above a tool to read what it does."),
+            tr("Measure draws the distance of two items also in steps along X, Y and Z, right on the part. For two holes it goes from center to center.")),
         "6.3.1" to listOf(
             tr("The pane of the layout Feature tree can be hidden and made wider or narrower."),
             tr("The menu around the pen has icons. Rest the pen above one, or hold a finger on it, to read its name."),

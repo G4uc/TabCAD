@@ -103,35 +103,51 @@ private fun sizeInk(value: String, dark: Boolean) = when {
     else -> if (dark) Color(0xFF5DB4FF) else Color(0xFF1668C1)
 }
 
-/** The measured distances over the part. */
+/** The measured distances over the part, with their steps along the axes in the colours of these. */
 @Composable
 fun MeasuredLines(work: Workspace) {
     val found = work.measured ?: return
-    val all = found.lines + found.sizes
+    val all = found.lines + found.ways + found.sizes
     if (!work.measuring || work.scene.frame < 0 || all.isEmpty()) return
     val c = LocalPalette.current
-    val shown = all.map { line ->
-        val see = FloatArray(5)
-        fun at(i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(line.at[i], line.at[i + 1], line.at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
-        Triple(at(0), at(3), line.value)
-    }
+    val see = FloatArray(5)
+    fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
+    val shown = all.map { seen(it.at, 0) to seen(it.at, 3) }
+    val steps = found.lines.size until found.lines.size + found.ways.size
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in shown.withIndex()) {
                 val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
                 val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
-                if (i >= found.lines.size && a == b) continue // only its value is written there
-                drawLine(c.warning, a, b, 2.dp.toPx(), StrokeCap.Round, if (i == 0 || i >= found.lines.size) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+                if (i > steps.last && a == b) continue // only its value is written there
+                if (i in steps) { drawLine(axisInk(all[i].value, c.dark), a, b, 2.dp.toPx(), StrokeCap.Round); continue }
+                drawLine(c.warning, a, b, 2.dp.toPx(), StrokeCap.Round, if (i == 0 || i > steps.last) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
                 drawCircle(c.warning, 4.dp.toPx(), a)
                 drawCircle(c.warning, 4.dp.toPx(), b)
             }
         }
+        val taken = ArrayList<Rect>()
         for ((i, s) in shown.withIndex()) {
-            val (a, b, value) = s
+            val (a, b) = s
+            val value = all[i].value
+            if (i in steps && hypot(b.x - a.x, b.y - a.y) < 6f) continue // seen from its end, the window says it
             val long = hypot(b.x - a.x, b.y - a.y)
             val side = if (long > 1) Offset(-(b.y - a.y) / long, (b.x - a.x) / long) else Offset(0f, -1f)
-            val at = (a + b) / 2f + side * (if (i == 0 || i >= found.lines.size && found.lines.isEmpty() && i % 2 == 0) 20f else -20f)
-            Box(Modifier.at((at.x - 34).dp, (at.y - 13).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
+            val at = (a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f)
+            val wide = 18f + value.length * 8f
+            var box = Rect(Offset(at.x - wide / 2, at.y - 13f), Extent(wide, 26f))
+            for (step in 0 until 24) { // the nearest free place under it or over it
+                val free = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
+                if (taken.none { it.overlaps(free) }) { box = free; break }
+            }
+            taken += box
+            Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(if (i in steps) 1.5.dp else 1.dp, if (i in steps) axisInk(value, c.dark) else c.line, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
         }
     }
+}
+/** X is red, Y green and Z blue, as the axes of the view. */
+private fun axisInk(value: String, dark: Boolean) = when (value[0]) {
+    'X' -> if (dark) Color(0xFFFF7A70) else Color(0xFFC92A20)
+    'Y' -> if (dark) Color(0xFF6FD08C) else Color(0xFF23813F)
+    else -> if (dark) Color(0xFF5DB4FF) else Color(0xFF1668C1)
 }

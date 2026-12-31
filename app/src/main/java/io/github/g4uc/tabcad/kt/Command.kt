@@ -29,9 +29,14 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     MirrorBody("Mirror", "mirror", kind = Kind.Mirror),
     Combine("Combine", "combine", kind = Kind.Combine),
     SplitBody("Split Body", "split", kind = Kind.Split, short = "Split"),
+    Draft("Draft", "draft", kind = Kind.Draft),
+    Rib("Rib", "rib", kind = Kind.Rib),
+    MassProperties("Mass Properties", "mass", short = "Mass"),
+    Configurations("Configurations", "configs", short = "Configs"),
     OffsetPlane("Offset Plane", "offsetplane", kind = Kind.OffsetPlane, short = "Plane"),
     AnglePlane("Plane at Angle", "angleplane", kind = Kind.AnglePlane, short = "At Angle"),
     Midplane("Midplane", "midplane", kind = Kind.Midplane),
+    LinesPlane("Plane Through Two Lines", "linesplane", kind = Kind.LinesPlane, short = "Two Lines"),
     TangentPlane("Tangent Plane", "tangentplane", kind = Kind.TangentPlane, short = "Tangent"),
     AxisAlong("Axis Along Edge or Cylinder", "axis", kind = Kind.Axis, short = "Axis"),
     CrossAxis("Axis of Two Planes", "crossaxis", kind = Kind.CrossAxis, short = "Cross Axis"),
@@ -110,6 +115,8 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
     Body("Body", "eye", Where.Both),
     /** A menu of [Shows] in the bar of the view */
     Display("Display Style", "showsedges", Where.Bar),
+    /** Planes, axes and sketches; only with its menu, see DisplayButton */
+    Items("Hide/Show Items", "items", Where.Bar),
     Save("Save", "save", Where.Both),
     ZoomIn("Zoom in", "plus", Where.Bar),
     ZoomOut("Zoom out", "minus", Where.Bar),
@@ -184,14 +191,17 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             None -> false
             Box -> part.canEdit && !part.hasBody
             Combine -> part.canEdit && part.browser.count { it.kind == "body" } > 1
-            Fillet, Chamfer, Shell, Move, Thread, Hole, RectangularPattern, CircularPattern, MirrorBody, SplitBody, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
+            Fillet, Chamfer, Shell, Move, Thread, Hole, RectangularPattern, CircularPattern, MirrorBody, SplitBody, Draft, TangentPlane, Align, Ground, JointOrigin -> part.canEdit && part.hasBody
             Joint, AsBuiltJoint, RigidGroup, ContactSet -> part.canEdit && part.browser.count { it.kind == "body" } > 1
             Interference, ExplodedView -> !part.busy && part.browser.count { it.kind == "body" } > 1
             DriveJoints -> part.canEdit && part.steps.any { it.isJoint }
             MotionLink -> part.canEdit && part.steps.count { it.isJoint } > 1
+            Rib -> part.canEdit && part.hasBody && part.steps.any { it.isSketch }
+            MassProperties -> !part.busy && !part.isMesh && part.hasBody
+            Configurations -> part.canEdit
             PartsList -> !part.busy && !part.isMesh && part.hasBody
             NewComponent -> part.canEdit
-            OffsetPlane, AnglePlane, Midplane, CrossAxis, NormalAxis, AxisAlong, InsertPart -> part.canEdit
+            OffsetPlane, AnglePlane, Midplane, LinesPlane, CrossAxis, NormalAxis, AxisAlong, InsertPart -> part.canEdit
             Cut -> part.canEdit && part.hasBody
             Extrude, Revolve, Sweep, Loft -> part.canEdit && (part.hasBody || part.areas > 0)
             Sketch, Parameters, Save, ImportSvg, Picture -> part.canEdit
@@ -258,7 +268,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             ImageOnPlane -> work.pictureOnPlane()
             Parameters -> work.parametersOpen = true
             NewComponent -> work.newComponent()
-            DriveJoints, MotionLink, Interference, PartsList, ExplodedView -> work.toggleBench(this)
+            DriveJoints, MotionLink, Interference, PartsList, ExplodedView, MassProperties, Configurations -> work.toggleBench(this)
             InsertPart -> work.files = FileWindow(null, inserts = true)
             Measure -> if (work.measuring) work.closeMeasure() else work.openMeasure()
             Section -> work.toggleSection()
@@ -290,6 +300,7 @@ enum class Command(private val usual: String, val glyph: String, val place: Wher
             Right -> scene.turnTo(0f, 0f)
             Grid -> scene.toggleGrid()
             Body -> scene.toggleBody()
+            Items -> scene.toggleOrigin()
             Display -> scene.showAs(Shows.entries[(scene.shows.ordinal + 1) % Shows.entries.size]) // only without its menu
             Save -> work.current?.let(actions::save)
             NewFile -> work.newFile()

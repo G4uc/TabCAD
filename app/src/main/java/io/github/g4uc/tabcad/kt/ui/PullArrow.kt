@@ -84,7 +84,8 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
     val way = (if (seen) Offset(see[2] / long, see[3] / long) else Offset(0f, -1f)) * handle.side.toFloat()
     val dp = if (seen) long else see[4] // for one millimetre
     val end = Offset(see[0], see[1]) + (if (seen && !handle.moves) way * (value * handle.part * dp).toFloat() else Offset.Zero)
-    val middle = end + way * 34f
+    val look = if (value < 0 && !handle.moves) -way else way // below zero it points to where the body or the cut goes; more is still the other way
+    val middle = end + look * 34f
     var held by remember { mutableStateOf<Offset?>(null) } // the place to touch stays under the finger while it pulls
     val state by rememberUpdatedState(Triple(value, way, dp))
     val place by rememberUpdatedState(middle)
@@ -93,13 +94,13 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
     val color = if (held != null) c.warning else handle.color ?: c.accent
     Canvas(Modifier.fillMaxSize()) {
         fun at(p: Offset) = Offset(p.x.dp.toPx(), p.y.dp.toPx())
-        val across = Offset(-way.y, way.x)
-        val tip = end + way * 52f
+        val across = Offset(-look.y, look.x)
+        val tip = end + look * 52f
         drawCircle(color, 3.dp.toPx(), at(end))
-        drawLine(color, at(end), at(end + way * 36f), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(color, at(end), at(end + look * 36f), 5.dp.toPx(), StrokeCap.Round)
         val a = at(tip)
-        val b = at(end + way * 32f + across * 10f)
-        val d = at(end + way * 32f - across * 10f)
+        val b = at(end + look * 32f + across * 10f)
+        val d = at(end + look * 32f - across * 10f)
         drawPath(Path().apply { moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(d.x, d.y); close() }, color)
     }
     val touch = held ?: middle
@@ -135,6 +136,7 @@ private fun PullArrow(work: Workspace, form: Form, handle: Handle, see: FloatArr
     })
     if (held != null) Box(Modifier.at((middle.x + 34).dp, (middle.y - 14).dp).background(c.panel, Rounded).border(1.dp, c.line, Rounded)) { Label(Texts.typed("${Format.number(value)} mm"), Modifier.padding(8.dp, 5.dp), 13) }
     LaunchedEffect(handle.color) { MOVES.firstOrNull { it.second == handle.color }?.let { trace("colour of ${handle.key} is ${it.first}") } }
+    LaunchedEffect(value < 0) { trace("point ${handle.key} ${look.x} ${look.y}") }
     LaunchedEffect(middle.x.toInt(), middle.y.toInt()) { trace("arrow ${handle.key} ${middle.x} ${middle.y} ${way.x} ${way.y} $value") }
 }
 private fun valueOf(form: Form, key: String) = Form.number(form.values[key].orEmpty()) ?: form.results[key]?.takeIf { it.isFinite() }

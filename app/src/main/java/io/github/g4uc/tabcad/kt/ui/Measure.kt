@@ -22,8 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import io.github.g4uc.tabcad.kt.Measured
 import io.github.g4uc.tabcad.kt.Native
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.core
@@ -74,8 +76,39 @@ fun SizesOnPart(work: Workspace) {
     val see = FloatArray(5)
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val lines = all.map { (line, ink) -> Triple(seen(line.at, 0), seen(line.at, 3), ink) }
+    val arcs = arcsOf(all.map { it.first }, ::seen)
+    val taken = ArrayList<Rect>()
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        Canvas(Modifier.fillMaxSize()) {
+            for ((i, s) in lines.withIndex()) {
+                val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
+                val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
+                if (drawAngle(arcs[i], a, s.third) || drawRadius(all[i].first.value, a, b, s.third)) continue
+                drawCircle(s.third, 3.5.dp.toPx(), a)
+                if (a == b) continue
+                drawLine(s.third, a, b, 2.5.dp.toPx(), StrokeCap.Round, if (i < found.lines.size) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null)
+                drawCircle(s.third, 3.5.dp.toPx(), b)
+            }
+        }
+        for ((i, s) in lines.withIndex()) {
+            val value = all[i].first.value
+            val (a, b, ink) = s
+            val wide = 18f + value.length * 8f
+            var box = Rect(Offset((a.x + b.x) / 2 - wide / 2, (a.y + b.y) / 2 - 30f), Extent(wide, 26f))
+            besides(arcs[i], value, a, b)?.let { box = Rect(Offset(it.x - wide / 2, it.y - 13f), Extent(wide, 26f)) }
+            for (step in 0 until 24) { // the nearest free place under it or over it
+                val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
+                if (taken.none { it.overlaps(at) }) { box = at; break }
+            }
+            taken += box
+            Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(1.5.dp, ink, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
+        }
+    }
+}
+/** The arc of every angle on the screen, in dp; more of them at one corner lie outside each other. */
+private fun arcsOf(all: List<Measured.Line>, seen: (DoubleArray, Int) -> Offset): List<List<Offset>?> {
     val corners = ArrayList<Offset>()
-    val arcs = all.map { (line, _) -> // the arc of every angle on the screen, in dp; more of them at one corner lie outside each other
+    return all.map { line ->
         if (!line.turns) return@map null
         val at = line.at
         fun way(turn: Double, far: Double) = DoubleArray(3) { at[it] + far * (cos(turn) * at[6 + it] + sin(turn) * at[9 + it]) }
@@ -88,55 +121,34 @@ fun SizesOnPart(work: Workspace) {
         val steps = maxOf(8, (at[12] * 16).toInt())
         List(steps + 1) { seen(way(at[12] * it / steps, far), 0) }
     }
-    val taken = ArrayList<Rect>()
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        Canvas(Modifier.fillMaxSize()) {
-            for ((i, s) in lines.withIndex()) {
-                val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
-                val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
-                val arc = arcs[i]
-                if (arc != null) {
-                    val path = Path()
-                    for ((k, p) in arc.withIndex()) if (k == 0) path.moveTo(p.x.dp.toPx(), p.y.dp.toPx()) else path.lineTo(p.x.dp.toPx(), p.y.dp.toPx())
-                    drawPath(path, s.third, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-                    for (end in listOf(arc.first(), arc.last())) drawLine(s.third.copy(alpha = 0.6f), a, Offset(end.x.dp.toPx(), end.y.dp.toPx()), 1.5.dp.toPx())
-                    continue
-                }
-                if (all[i].first.value.startsWith("R ") && a != b) { // a cross in the center, an arrow at the arc
-                    val r = 5.dp.toPx()
-                    drawLine(s.third, a - Offset(r, 0f), a + Offset(r, 0f), 2.dp.toPx())
-                    drawLine(s.third, a - Offset(0f, r), a + Offset(0f, r), 2.dp.toPx())
-                    drawLine(s.third, a, b, 2.dp.toPx(), StrokeCap.Round)
-                    val long = (b - a).getDistance()
-                    if (long > 1) {
-                        val on = (b - a) / long * 10.dp.toPx()
-                        val off = Offset(-on.y, on.x) * 0.4f
-                        drawPath(Path().apply { moveTo(b.x, b.y); (b - on + off).let { lineTo(it.x, it.y) }; (b - on - off).let { lineTo(it.x, it.y) }; close() }, s.third)
-                    }
-                    continue
-                }
-                drawCircle(s.third, 3.5.dp.toPx(), a)
-                if (a == b) continue
-                drawLine(s.third, a, b, 2.5.dp.toPx(), StrokeCap.Round, if (i < found.lines.size) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null)
-                drawCircle(s.third, 3.5.dp.toPx(), b)
-            }
-        }
-        for ((i, s) in lines.withIndex()) {
-            val value = all[i].first.value
-            val (a, b, ink) = s
-            val wide = 18f + value.length * 8f
-            var box = Rect(Offset((a.x + b.x) / 2 - wide / 2, (a.y + b.y) / 2 - 30f), Extent(wide, 26f))
-            arcs[i]?.let { arc -> val on = arc[arc.size / 2]; box = Rect(Offset(on.x - wide / 2, on.y - 13f), Extent(wide, 26f)) } // in the arc
-            if (value.startsWith("R ") && a != b) box = Rect(Offset(a.x + (b.x - a.x) * 0.7f - wide / 2, a.y + (b.y - a.y) * 0.7f - 13f), Extent(wide, 26f))
-            for (step in 0 until 24) { // the nearest free place under it or over it
-                val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
-                if (taken.none { it.overlaps(at) }) { box = at; break }
-            }
-            taken += box
-            Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(1.5.dp, ink, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
-        }
-    }
 }
+/** An arc from one side of the angle to the other one, and both sides up to it. */
+private fun DrawScope.drawAngle(arc: List<Offset>?, corner: Offset, ink: Color): Boolean {
+    if (arc == null) return false
+    val path = Path()
+    for ((k, p) in arc.withIndex()) if (k == 0) path.moveTo(p.x.dp.toPx(), p.y.dp.toPx()) else path.lineTo(p.x.dp.toPx(), p.y.dp.toPx())
+    drawPath(path, ink, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+    for (end in listOf(arc.first(), arc.last())) drawLine(ink.copy(alpha = 0.6f), corner, Offset(end.x.dp.toPx(), end.y.dp.toPx()), 1.5.dp.toPx())
+    return true
+}
+/** A cross in the center, and an arrow at the arc. */
+private fun DrawScope.drawRadius(value: String, a: Offset, b: Offset, ink: Color): Boolean {
+    if (!value.startsWith("R ") || a == b) return false
+    val r = 5.dp.toPx()
+    drawLine(ink, a - Offset(r, 0f), a + Offset(r, 0f), 2.dp.toPx())
+    drawLine(ink, a - Offset(0f, r), a + Offset(0f, r), 2.dp.toPx())
+    drawLine(ink, a, b, 2.dp.toPx(), StrokeCap.Round)
+    val long = (b - a).getDistance()
+    if (long > 1) {
+        val on = (b - a) / long * 10.dp.toPx()
+        val off = Offset(-on.y, on.x) * 0.4f
+        drawPath(Path().apply { moveTo(b.x, b.y); (b - on + off).let { lineTo(it.x, it.y) }; (b - on - off).let { lineTo(it.x, it.y) }; close() }, ink)
+    }
+    return true
+}
+/** Where the value of an angle or a radius belongs: in the arc, or on the line near the arrow. */
+private fun besides(arc: List<Offset>?, value: String, a: Offset, b: Offset) = arc?.let { it[it.size / 2] } ?: if (value.startsWith("R ") && a != b) a + (b - a) * 0.7f else null
+
 /** Lengths are blue, radii and diameters violet, areas green, angles orange. */
 private fun sizeInk(value: String, dark: Boolean) = when {
     value.startsWith("R ") || value.startsWith("Ø ") -> if (dark) Color(0xFFC79BFF) else Color(0xFF7B3FC4)
@@ -155,12 +167,14 @@ fun MeasuredLines(work: Workspace) {
     val see = FloatArray(5)
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val shown = all.map { seen(it.at, 0) to seen(it.at, 3) }
+    val arcs = arcsOf(all, ::seen)
     val steps = found.lines.size until found.lines.size + found.ways.size
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in shown.withIndex()) {
                 val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
                 val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
+                if (i > steps.last && (drawAngle(arcs[i], a, c.warning) || drawRadius(all[i].value, a, b, c.warning))) continue
                 if (i > steps.last && a == b) continue // only its value is written there
                 if (i in steps) { drawLine(axisInk(all[i].value, c.dark), a, b, 2.dp.toPx(), StrokeCap.Round); continue }
                 drawLine(c.warning, a, b, 2.dp.toPx(), StrokeCap.Round, if (i == 0 || i > steps.last) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
@@ -175,7 +189,7 @@ fun MeasuredLines(work: Workspace) {
             if (i in steps && hypot(b.x - a.x, b.y - a.y) < 6f) continue // seen from its end, the window says it
             val long = hypot(b.x - a.x, b.y - a.y)
             val side = if (long > 1) Offset(-(b.y - a.y) / long, (b.x - a.x) / long) else Offset(0f, -1f)
-            val at = (a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f)
+            val at = (if (i > steps.last) besides(arcs[i], value, a, b) else null) ?: ((a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f))
             val wide = 18f + value.length * 8f
             var box = Rect(Offset(at.x - wide / 2, at.y - 13f), Extent(wide, 26f))
             for (step in 0 until 24) { // the nearest free place under it or over it

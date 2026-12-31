@@ -109,6 +109,13 @@ void across(const gp_Pnt& centre, const gp_Vec& way, double radius, bool whole, 
     if (whole) out.sizes.push_back({centre.Translated(-to), centre.Translated(to), "\xC3\x98 " + mm(2 * radius)});
     else out.sizes.push_back({centre, centre.Translated(to), "R " + mm(radius)});
 }
+// The angle in a corner between two arms, to be drawn as an arc
+Measured::Line corner(const gp_Pnt& p, const gp_Vec& u, const gp_Vec& v, double turn, double reach) {
+    const gp_Vec from = u.Normalized();
+    gp_Vec side = v - from * v.Dot(from);
+    if (side.Magnitude() < 1e-9 * v.Magnitude()) return {p, p, text(turn * kDegrees, "°")}; // straight on: no plane to draw it in
+    return {p, p, text(turn * kDegrees, "°"), from, side.Normalized(), turn, reach};
+}
 void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
     const auto title = [&](const char* kind) { out.rows.push_back({number + kind, ""}); };
     if (s.ShapeType() == TopAbs_VERTEX) {
@@ -128,7 +135,11 @@ void describe(const TopoDS_Shape& s, const std::string& number, Measured& out) {
         if (circle && !whole) out.rows.push_back({"Angle", text(angle, "°")});
         const double u = c.FirstParameter(), v = c.LastParameter();
         const gp_Pnt half = c.Value((u + v) / 2);
-        if (circle) across(c.Circle().Location(), gp_Vec(c.Circle().Location(), half), c.Circle().Radius(), whole, out);
+        if (circle && !whole) { // its radius stays clear of the value of the angle
+            const gp_Pnt at = c.Circle().Location();
+            across(at, gp_Vec(at, c.Value(u + (v - u) * 0.65)), c.Circle().Radius(), false, out);
+            out.sizes.push_back(corner(at, gp_Vec(at, c.Value(u)), gp_Vec(at, c.Value(u + std::min(v - u, 1.) / 2)), v - u, c.Circle().Radius()));
+        } else if (circle) across(c.Circle().Location(), gp_Vec(c.Circle().Location(), half), c.Circle().Radius(), whole, out);
         else if (c.GetType() == GeomAbs_Line) out.sizes.push_back({c.Value(u), c.Value(v), mm(lengthOf(TopoDS::Edge(s)))});
         else out.sizes.push_back({half, half, mm(lengthOf(TopoDS::Edge(s)))});
         return;
@@ -278,7 +289,33 @@ void between(const TopoDS_Shape& a, const TopoDS_Shape& b, Measured& out) {
         if (bool(s.plane) != bool(t.plane)) angle = 90 - angle;
         const bool plain = angle < 5e-4 || angle > 90 - 5e-4;
         out.rows.push_back({"Angle", text(angle, "°") + (plain ? "" : " / " + text(180 - angle, "°"))});
-        if (angle > 5e-4 && distance >= 0 && !endless(a) && !endless(b)) out.sizes.push_back({first, first, text(angle, "°")});
+        if (angle > 5e-4 && distance >= 0 && !endless(a) && !endless(b)) {
+            gp_Pnt at = first;
+            if (s.plane && t.plane) { // faces that meet: in the middle of their edge
+                TopTools_IndexedMapOfShape edges;
+                TopExp::MapShapes(a, TopAbs_EDGE, edges);
+                for (TopExp_Explorer e(b, TopAbs_EDGE); e.More(); e.Next()) if (edges.Contains(e.Current())) { at = middle(TopoDS::Edge(e.Current())); break; }
+            }
+            const auto inside = [&](const TopoDS_Shape& x) { return x.ShapeType() == TopAbs_FACE ? middle(TopoDS::Face(x)) : middle(TopoDS::Edge(x)); };
+            const auto towards = [&](gp_Vec w, const TopoDS_Shape& x) { return w.Dot(gp_Vec(at, inside(x))) < 0 ? -w : w; };
+            const auto size = [&](const TopoDS_Shape& x) { return x.ShapeType() == TopAbs_FACE ? std::sqrt(areaOf(TopoDS::Face(x))) : lengthOf(TopoDS::Edge(x)); };
+            gp_Vec one(*u), two(*v);
+            if (s.plane && t.plane) { const gp_Vec along = one.Crossed(two); one = one.Crossed(along); two = two.Crossed(along); }
+            else if (s.plane || t.plane) { // a line and the way under it in the plane
+                gp_Vec &line = s.plane ? two : one, &flat = s.plane ? one : two;
+                const gp_Vec normal = flat;
+                line = towards(line, s.plane ? b : a);
+                flat = line - normal * line.Dot(normal);
+                if (flat.Magnitude() < 1e-6) { flat = gp_Vec(at, inside(s.plane ? a : b)); flat -= normal * flat.Dot(normal); }
+            }
+            if (bool(s.plane) == bool(t.plane)) {
+                one = towards(one, a);
+                two = towards(two, b);
+                if (distance > 1e-6 && one.Angle(two) * kDegrees > 90) two = -two; // they do not meet: the smaller angle
+            }
+            if (one.Magnitude() > 1e-9 && two.Magnitude() > 1e-9) out.sizes.push_back(corner(at, one, two, one.Angle(two), std::min(size(a), size(b))));
+            else out.sizes.push_back({at, at, text(angle, "°")});
+        }
     }
 }
 } // namespace
@@ -308,13 +345,6 @@ Measured measure(const std::vector<TopoDS_Shape>& items) {
     return out;
 }
 
-// The angle in a corner between two arms, to be drawn as an arc
-static Measured::Line corner(const gp_Pnt& p, const gp_Vec& u, const gp_Vec& v, double turn, double reach) {
-    const gp_Vec from = u.Normalized();
-    gp_Vec side = v - from * v.Dot(from);
-    if (side.Magnitude() < 1e-9 * v.Magnitude()) return {p, p, text(turn * kDegrees, "°")}; // straight on: no plane to draw it in
-    return {p, p, text(turn * kDegrees, "°"), from, side.Normalized(), turn, reach};
-}
 Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
     Measured out;
     std::vector<gp_Pnt> centres; // of the arcs so far
@@ -330,16 +360,12 @@ Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
             continue;
         }
         const BRepAdaptor_Curve c(TopoDS::Edge(s));
-        if (c.GetType() == GeomAbs_Circle && !BRep_Tool::IsClosed(s)) {
-            const gp_Pnt at = c.Circle().Location();
-            const double from = c.FirstParameter(), turn = c.LastParameter() - from, radius = c.Circle().Radius();
-            // Its radius stays clear of the value of the angle, and of the radii of arcs around the same centre
+        if (c.GetType() == GeomAbs_Circle && out.sizes.size() > 1 && out.sizes.back().turn > 0) { // the radii of arcs around the same centre go different ways
             constexpr double kWhere[] = {0.65, 0.35, 0.85, 0.15};
+            const gp_Pnt at = c.Circle().Location();
             const auto same = std::count_if(centres.begin(), centres.end(), [&](const gp_Pnt& p) { return p.Distance(at) < 1e-6; });
             centres.push_back(at);
-            if (!out.sizes.empty() && out.sizes.back().first.Distance(at) < 1e-9) out.sizes.back().second = c.Value(from + turn * kWhere[same % 4]);
-            const gp_Vec u(at, c.Value(from)), ahead(at, c.Value(from + std::min(turn, 1.) / 2));
-            out.sizes.push_back(corner(at, u, ahead, turn, radius));
+            out.sizes[out.sizes.size() - 2].second = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * kWhere[same % 4]);
         }
         if (c.GetType() == GeomAbs_Circle) { const gp_Pnt at = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) / 4); out.sizes.push_back({at, at, mm(lengthOf(TopoDS::Edge(s)))}); }
         if (c.GetType() != GeomAbs_Line) continue;

@@ -1207,10 +1207,14 @@ std::string Document::removeParameter(int index) {
 
 // ---- configurations ---------------------------------------------------------------
 
-// "length=60 mm;width=2 * length;!4;" with the ids of the suppressed steps
+// "length=60 mm;width=max(length| 20);!4;" with the ids of the suppressed steps; no expression has a |, so it stands for its semicolons
 std::string Document::written(const Model& m) const {
     std::string t;
-    for (const auto& p : m.parameters.items) t += p.name + "=" + p.text + ";";
+    for (const auto& p : m.parameters.items) {
+        std::string text = p.text;
+        std::replace(text.begin(), text.end(), ';', '|');
+        t += p.name + "=" + text + ";";
+    }
     for (const auto& s : m.steps) if (s->feature->suppressed) t += "!" + std::to_string(s->feature->id) + ";";
     return t;
 }
@@ -1277,7 +1281,10 @@ std::string Document::configure(const std::string& command) {
     std::istringstream data(look("configdata." + id));
     for (std::string one; std::getline(data, one, ';');) {
         if (one[0] == '!') off.insert(std::atoi(one.c_str() + 1));
-        else if (const size_t is = one.find('='); is != std::string::npos) texts[one.substr(0, is)] = one.substr(is + 1);
+        else if (const size_t is = one.find('='); is != std::string::npos) {
+            std::replace(one.begin(), one.end(), '|', ';');
+            texts[one.substr(0, is)] = one.substr(is + 1);
+        }
     }
     for (auto& p : next.model.parameters.items) if (const auto t = texts.find(p.name); t != texts.end()) p.text = t->second; // newer ones stay
     for (size_t i = 1; i < next.model.steps.size(); ++i) {

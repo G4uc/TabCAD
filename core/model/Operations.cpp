@@ -393,7 +393,8 @@ TopoDS_Shape stacked(const TopoDS_Shape& oldPart, const TopTools_ListOfShape& ol
         while (!next.empty()) {
             const TopoDS_Shape f = skin[next.back()];
             next.pop_back();
-            for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) for (const auto& o : around.FindFromKey(e.Current())) if (const size_t k = size_t(own.FindIndex(o)) - 1; group[k] < 0) { group[k] = int(shells.size()); next.push_back(k); }
+            for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) if (const auto& sides = around.FindFromKey(e.Current()); sides.Extent() < 3) // a room that only touches another along an edge is one of its own
+                for (const auto& o : sides) if (const size_t k = size_t(own.FindIndex(o)) - 1; group[k] < 0) { group[k] = int(shells.size()); next.push_back(k); }
         }
         shells.emplace_back();
         builder.MakeShell(shells.back());
@@ -402,6 +403,86 @@ TopoDS_Shape stacked(const TopoDS_Shape& oldPart, const TopTools_ListOfShape& ol
     for (auto& shell : shells) { shell.Closed(Standard_True); builder.Add(solid, shell); }
     builder.Add(all, solid);
     return all;
+}
+
+// A part that is not all under the plane: what stands on the flat faces there is taken off it and closed below, so that it can
+// be joined with the new solids first. The part itself, with its threads, then has nothing over the plane. False when it is not as simple.
+bool lifted(const TopoDS_Shape& whole, const gp_Pln& seat, TopoDS_Shape& rest, TopTools_ListOfShape& posts) {
+    const gp_Dir up = seat.Axis().Direction();
+    const gp_Pln over(seat.Location(), up.Reversed());
+    TopExp_Explorer one(whole, TopAbs_SHELL);
+    if (!one.More()) return false;
+    one.Next();
+    if (one.More()) return false; // with a closed room inside
+    std::vector<TopoDS_Face> faces, floor;
+    for (TopExp_Explorer x(whole, TopAbs_FACE); x.More(); x.Next()) {
+        const TopoDS_Face f = TopoDS::Face(x.Current());
+        const BRepAdaptor_Surface a(f, Standard_False);
+        bool flat = a.GetType() == GeomAbs_Plane && a.Plane().Axis().Direction().IsParallel(up, 1e-9) && seat.Distance(a.Plane().Location()) < 1e-6;
+        if (flat) {
+            const gp_Dir n = (a.Plane().Position().Direct() != (f.Orientation() == TopAbs_REVERSED)) ? a.Plane().Axis().Direction() : a.Plane().Axis().Direction().Reversed();
+            flat = n.Dot(up) > 0;
+        }
+        (flat ? floor : faces).push_back(f);
+    }
+    if (floor.empty()) return false;
+    TopTools_IndexedDataMapOfShapeListOfShape around;
+    for (const auto& f : faces) TopExp::MapShapesAndAncestors(f, TopAbs_EDGE, TopAbs_FACE, around);
+    TopTools_IndexedMapOfShape own;
+    for (const auto& f : faces) own.Add(f);
+    if (own.Extent() != int(faces.size())) return false;
+    std::vector<int> group(faces.size(), -1);
+    std::vector<std::vector<size_t>> groups; // what hangs together without the floor
+    for (size_t start = 0; start < faces.size(); ++start) {
+        if (group[start] >= 0) continue;
+        group[start] = int(groups.size());
+        std::vector<size_t> all{start};
+        for (size_t i = 0; i < all.size(); ++i) for (TopExp_Explorer e(faces[all[i]], TopAbs_EDGE); e.More(); e.Next())
+            for (const auto& o : around.FindFromKey(e.Current())) if (const size_t k = size_t(own.FindIndex(o)) - 1; group[k] < 0) { group[k] = group[start]; all.push_back(k); }
+        groups.push_back(std::move(all));
+    }
+    BRep_Builder builder;
+    std::vector<TopoDS_Shell> shells(groups.size());
+    std::vector<bool> high(groups.size());
+    TopoDS_Shell below;
+    builder.MakeShell(below);
+    for (size_t g = 0; g < groups.size(); ++g) {
+        TopoDS_Compound all;
+        builder.MakeCompound(all);
+        for (const size_t k : groups[g]) builder.Add(all, faces[k]);
+        high[g] = under(all, over);
+        if (!high[g] && !under(all, seat)) return false;
+        if (high[g]) builder.MakeShell(shells[g]);
+        for (const size_t k : groups[g]) builder.Add(high[g] ? shells[g] : below, faces[k]);
+    }
+    if (std::none_of(high.begin(), high.end(), [](bool h) { return h; })) return false;
+    TopTools_IndexedMapOfShape feet; // every edge on which something stands has to be closed
+    for (const auto& f : floor) {
+        builder.Add(below, f);
+        const TopoDS_Wire outline = BRepTools::OuterWire(f);
+        for (TopoDS_Iterator w(f); w.More(); w.Next()) {
+            if (w.Value().ShapeType() != TopAbs_WIRE) continue;
+            int stands = -1, edges = 0, here = 0;
+            for (TopExp_Explorer e(w.Value(), TopAbs_EDGE); e.More(); e.Next(), ++edges) if (around.Contains(e.Current()))
+                if (const auto& next = around.FindFromKey(e.Current()); next.Extent() == 1) if (const int g = group[size_t(own.FindIndex(next.First())) - 1]; high[size_t(g)]) { ++here; stands = stands < 0 || stands == g ? g : -2; feet.Add(e.Current()); }
+            if (!here) continue;
+            if (stands < 0 || here != edges || w.Value().IsSame(outline)) return false;
+            BRepBuilderAPI_MakeFace cap(seat, TopoDS::Wire(w.Value().Oriented(TopAbs_FORWARD)), Standard_True);
+            if (!cap.IsDone()) return false;
+            TopoDS_Face lid = cap.Face();
+            const BRepAdaptor_Surface a(lid, Standard_False);
+            const gp_Dir n = (a.Plane().Position().Direct() != (lid.Orientation() == TopAbs_REVERSED)) ? a.Plane().Axis().Direction() : a.Plane().Axis().Direction().Reversed();
+            if (n.Dot(up) < 0) lid.Reverse();
+            builder.Add(below, lid);
+            builder.Add(shells[size_t(stands)], lid.Reversed());
+        }
+    }
+    for (size_t g = 0; g < groups.size(); ++g) if (high[g]) for (const size_t k : groups[g]) for (TopExp_Explorer e(faces[k], TopAbs_EDGE); e.More(); e.Next())
+        if (around.FindFromKey(e.Current()).Extent() == 1 && !BRep_Tool::Degenerated(TopoDS::Edge(e.Current())) && !BRep_Tool::IsClosed(TopoDS::Edge(e.Current()), faces[k]) && !feet.Contains(e.Current())) return false;
+    const auto solid = [&](TopoDS_Shell& s) { s.Closed(Standard_True); TopoDS_Solid made; builder.MakeSolid(made); builder.Add(made, s); return made; };
+    rest = solid(below);
+    for (size_t g = 0; g < groups.size(); ++g) if (high[g]) posts.Append(solid(shells[g]));
+    return true;
 }
 
 // `seat` is a plane that all the new solids stand on, at the side of its normal. `clear`: nothing of the part is near them there.
@@ -521,14 +602,40 @@ Outcome combine(const Body& in, std::vector<Solid> made, Combine how, const std:
         else {
             TopoDS_Shape result;
             bool done = false;
-            if (seat && on.Extent() == 1 && (clear || under(on.First(), *seat))) try {
+            if (seat && on.Extent() == 1) try {
                 FaceNames now, was, newer;
                 TopoDS_Compound touched;
                 was.add(in);
-                newer.add(tool);
                 double volume = 0, sum = volumeOf(on.First());
                 for (const auto& t : cutters) sum += volumeOf(t);
-                const TopoDS_Shape quick = stacked(on.First(), cutters, *seat, twins, was, newer, now, touched);
+                TopoDS_Shape quick, rest;
+                TopTools_ListOfShape posts;
+                if (clear || under(on.First(), *seat)) {
+                    newer.add(tool);
+                    quick = stacked(on.First(), cutters, *seat, twins, was, newer, now, touched);
+                } else if (lifted(on.First(), *seat, rest, posts)) {
+                    BRepAlgoAPI_Fuse join;
+                    join.SetArguments(cutters);
+                    join.SetTools(posts);
+                    join.SetRunParallel(large(cutters) || large(posts));
+                    trust(join, cutters, posts);
+                    join.Build();
+                    double high = 0, both = 0, most = 0;
+                    for (const auto* l : {&cutters, &posts}) for (const auto& s : *l) { const double v = volumeOf(s); both += v; most = std::max(most, v); }
+                    if (join.IsDone() && !join.HasErrors() && sound(join.Shape(), &high) && high > most * (1 - 1e-6) && high < both * (1 + 1e-4)) {
+                        sum = volumeOf(rest) + high; // they may have a little in common, as at the turns of a thread
+                        follow(join, tool, newer);
+                        follow(join, in, newer);
+                        Twins same;
+                        for (const auto& [a, b] : twins) {
+                            const TopTools_ListOfShape& to = join.Modified(b);
+                            if (to.Extent() < 2) same.push_back({a, to.IsEmpty() ? b : TopoDS::Edge(to.First())});
+                        }
+                        TopTools_ListOfShape all;
+                        for (TopExp_Explorer s(join.Shape(), TopAbs_SOLID); s.More(); s.Next()) all.Append(s.Current());
+                        quick = stacked(rest, all, *seat, same, was, newer, now, touched);
+                    }
+                }
                 if (!quick.IsNull() && sound(quick, &volume) && std::abs(volume - sum) < 1e-4 * sum) { // nothing may be lost or be there twice; the kernel measures faces between splines only about so well
                     now.add(in);
                     names = now;

@@ -1,7 +1,8 @@
 package io.github.g4uc.tabcad.kt.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +58,7 @@ import io.github.g4uc.tabcad.kt.tr
 import io.github.g4uc.tabcad.kt.treeNames
 import io.github.g4uc.tabcad.kt.treeRows
 import io.github.g4uc.tabcad.kt.treeStyle
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /** Every step of the part. The one with the coloured frame is the marker: what comes after it is not built. */
@@ -163,8 +166,9 @@ private fun StepMenu(work: Workspace, i: Int, step: StepInfo, marker: Boolean, l
 
 /** A feature goes into a folder with its sketches that stand right before it. */
 private fun withSketches(part: Part, step: Int): IntRange {
+    fun folder(i: Int) = part.folders.firstOrNull { i in it.first..it.last }?.id
     var first = step
-    while (first > 1 && part.steps[first - 1].user == step && part.folders.none { first - 1 in it.first..it.last } == part.folders.none { step in it.first..it.last }) --first
+    while (first > 1 && part.steps[first - 1].user == step && folder(first - 1) == folder(step)) --first
     return first..step
 }
 
@@ -190,7 +194,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
     }
     val planes = remember(sought, Texts.language) { PLANES.filter { tr(it.second).contains(sought, ignoreCase = true) } }
     val end = if (sought.isNotEmpty()) -2 else rows.indexOfLast { it.folder?.let { f -> f.id in shut && now in f.first..f.last } ?: (it.step == now || it.below && part.steps[it.step].user == now) } // the marker is below its sketches
-    LaunchedEffect(now, part) { if (now > hidden) list.animateScrollToItem(maxOf(0, rows.indexOfFirst { it.step == now }) + PLANES.size) }
+    LaunchedEffect(now, part) { if (now > hidden && end >= 0) list.animateScrollToItem(end + PLANES.size) }
     Row(Modifier.fillMaxWidth().height(34.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph("file", c.dim, c.accent, 17.dp)
         val text = search
@@ -218,7 +222,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
     val scope = rememberCoroutineScope()
     var pulled by remember(part, part.steps) { mutableStateOf<Float?>(null) } // the marker, on its way to another place in the list
     val end2 by rememberUpdatedState(end)
-    fun onMarker(y: Float, high: Float) = list.layoutInfo.visibleItemsInfo.any { it.index == end2 + PLANES.size && y >= it.offset + it.size - high && y < it.offset + it.size }
+    fun onMarker(y: Float, high: Float) = end2 >= -1 && list.layoutInfo.visibleItemsInfo.any { it.index == end2 + PLANES.size && y >= it.offset + it.size - high && y < it.offset + it.size }
     val steps by rememberUpdatedState(part.steps)
     val move by rememberUpdatedState { info: StepInfo?, at: Offset ->
         val h = held
@@ -231,22 +235,41 @@ fun FeatureTree(work: Workspace, most: Dp) {
         if (step >= 0) gapAt(list, now2, step, at.y)?.let { (gap, _) -> work.reorder(step, now2.getOrNull(gap)?.step ?: part.steps.size, names[step]) }
         Unit
     }
-    Box(Modifier.dragged(list, { at -> rowAt(list, now2, at.y)?.takeIf { !it.below && it.folder == null && !onMarker(at.y, MARKER.toPx()) && at.x >= 20.dp.toPx() }?.let { steps.getOrNull(it.step) } }, { list.canScrollForward || list.canScrollBackward }, { s, at -> move(s, at) }, { s, at -> drop(s, at) })) {
     val built by rememberUpdatedState { y: Float -> // the last step that is built when the marker is dropped there
         val step = builtAt(list, now2, steps, shut, y)?.first
         if (step != null) work.goTo(maxOf(step, 0))
     }
-    val marker = @Composable { Marker(free && sought.isEmpty(), { y -> pulled = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == end2 + PLANES.size }?.let { it.offset + it.size + y } }, { by -> pulled = pulled?.plus(by) }, { drops -> val y = pulled; pulled = null; if (drops && y != null) built(y) }) }
+    val pull by rememberUpdatedState { y: Float? -> pulled = y }
+    val loose by rememberUpdatedState(free && !part.busy && sought.isEmpty())
+    // The whole list follows the marker, because its own row can scroll away meanwhile
+    Box(Modifier.pointerInput(list) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!loose || !onMarker(down.position.y, MARKER.toPx())) return@awaitEachGesture
+            val grip = list.layoutInfo.visibleItemsInfo.first { it.index == end2 + PLANES.size }.let { it.offset + it.size } - down.position.y
+            var moved = false
+            var dropped: Float? = null
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed) { if (moved && !c.isConsumed) dropped = c.position.y + grip; break }
+                moved = moved || abs(c.position.y - down.position.y) > viewConfiguration.touchSlop
+                if (moved) { e.changes.forEach { it.consume() }; pull(c.position.y + grip) }
+            }
+            pull(null)
+            dropped?.let { built(it) }
+        }
+    }.dragged(list, { at -> rowAt(list, now2, at.y)?.takeIf { !it.below && it.folder == null && !onMarker(at.y, MARKER.toPx()) && at.x >= 20.dp.toPx() }?.let { steps.getOrNull(it.step) } }, { list.canScrollForward || list.canScrollBackward }, { s, at -> move(s, at) }, { s, at -> drop(s, at) })) {
     LazyColumn(Modifier.heightIn(max = most), list) {
         itemsIndexed(planes) { at, (id, name) -> Column {
             PlaneRow(work, id, name, part.canEdit && work.sketch == null && !work.looking)
-            if (end == -1 && rows.isNotEmpty() && at == planes.lastIndex) marker()
+            if (end == -1 && rows.isNotEmpty() && at == planes.lastIndex) Marker()
         } }
         itemsIndexed(rows, { _, row -> row.folder?.id ?: row.step }) { at, row ->
             if (row.folder != null) {
                 Column {
                     FolderRow(work, row.folder, row.folder.id in shut, free, lit(row), { folderNamed = row.folder }) { shut = if (row.folder.id in shut) shut - row.folder.id else shut + row.folder.id }
-                    if (at == end) marker()
+                    if (at == end) Marker()
                 }
                 return@itemsIndexed
             }
@@ -266,7 +289,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
                     }
                     StepMenu(work, i, step, i == now, i > now, open, { renaming = step }, { naming = withSketches(part, i) }) { open = false }
                 }
-                if (at == end) marker()
+                if (at == end) Marker()
             }
         }
     }
@@ -283,7 +306,7 @@ fun FeatureTree(work: Workspace, most: Dp) {
         AtEdges(list) { h.at.y }
     }
     }
-    naming?.let { range -> Rename(tr("Folder"), { naming = null }) { naming = null; work.fold("new ${range.first}-${range.last} $it", tr("Folder added")) } }
+    naming?.let { range -> Rename("", { naming = null }, tr("New Folder")) { naming = null; work.fold("new ${range.first}-${range.last} $it", tr("Folder added")) } }
     folderNamed?.let { f -> Rename(f.name, { folderNamed = null }) { folderNamed = null; work.fold("name ${f.id} $it", tr("Renamed")) } }
     renaming?.let { step -> Rename(names.getOrElse(part.steps.indexOf(step)) { step.label }, { renaming = null }) { renaming = null; work.arrange("name s${step.id} $it", tr("Renamed")) } }
 }
@@ -303,17 +326,12 @@ private fun AtEdges(list: LazyListState, at: () -> Float) {
 }
 
 private val MARKER = 14.dp
-/** The bar below the last step that is built. A finger or the pen pulls it up or down. */
+/** The bar below the last step that is built. A finger or the pen pulls it up or down, see the box around the list. */
 @Composable
-private fun Marker(free: Boolean, onStart: (Float) -> Unit, onMove: (Float) -> Unit, onEnd: (Boolean) -> Unit) {
+private fun Marker() {
     val c = LocalPalette.current
-    val start by rememberUpdatedState(onStart)
-    val move by rememberUpdatedState(onMove)
-    val end by rememberUpdatedState(onEnd)
     val name = tr("Marker: what is below it is not built. Drag it.")
-    Box(Modifier.fillMaxWidth().height(MARKER).semantics { contentDescription = name }.then(if (!free) Modifier else Modifier.pointerInput(Unit) {
-        detectVerticalDragGestures({ start(it.y - size.height) }, { end(true) }, { end(false) }) { change, by -> change.consume(); move(by) }
-    }), Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(MARKER).semantics { contentDescription = name }, Alignment.Center) {
         Spacer(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).background(c.accent))
         Spacer(Modifier.size(34.dp, 9.dp).background(c.accent, Rounded))
     }

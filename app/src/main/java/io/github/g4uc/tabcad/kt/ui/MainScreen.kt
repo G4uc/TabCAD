@@ -559,7 +559,7 @@ private fun ItemsButton(work: Workspace) {
             }
             val steps = part?.steps.orEmpty()
             all("sketch", steps.filter { it.isSketch }, "Hide Sketches", "Show Sketches")
-            all("plane", steps.filter { Kind.of(it.kind) in Kind.OffsetPlane..Kind.TangentPlane }, "Hide Planes", "Show Planes")
+            all("plane", steps.filter { Kind.of(it.kind).let { k -> k != null && k in Kind.OffsetPlane..Kind.TangentPlane } }, "Hide Planes", "Show Planes")
             all("axis", steps.filter { Kind.of(it.kind).let { k -> k == Kind.Axis || k == Kind.CrossAxis || k == Kind.NormalAxis || k == Kind.JointOrigin } }, "Hide Axes", "Show Axes")
         }
     }

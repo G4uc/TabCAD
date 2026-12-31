@@ -248,11 +248,11 @@ private fun ItemEntry(work: Workspace, item: BrowserItem, all: List<BrowserItem>
 }
 
 @Composable
-internal fun Rename(old: String, onClose: () -> Unit, onName: (String) -> Unit) {
+internal fun Rename(old: String, onClose: () -> Unit, title: String = tr("Rename {0}", old), onName: (String) -> Unit) {
     var name by remember { mutableStateOf(old) }
     val first = remember { FocusRequester() }
     fun done() { if (name.trim() == old) onClose() else if (name.isNotBlank()) onName(name.trim()) } // else the name in this language would be kept as one that was given
-    MessageBox(tr("Rename {0}", old), onClose) {
+    MessageBox(title, onClose) {
         Column {
             TextBox(name, { name = it.take(60) }, tr("New name"), Modifier.fillMaxWidth().focusRequester(first), tr("Name"), {}, ::done, letters = true)
             Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {

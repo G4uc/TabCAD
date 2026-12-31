@@ -863,7 +863,7 @@ std::string Document::feature(int step, const std::string& spec, int revision, s
     }
     if (out->kind == "align" && spec.find("@from=") != std::string::npos) withComponent(*out);
     if (Step now; now.feature = out, now.isAssembly()) if (const auto why = assembled(step, *out); !why.empty()) return why;
-    if (step < 0 && (!out->value("operation").empty() || out->kind == "hole")) { // hidden bodies are left alone
+    if (step < 0 && (!out->value("operation").empty() || out->kind == "hole" || out->kind == "rib")) { // hidden bodies are left alone
         std::string skip;
         for (const auto& k : hiddenBodies()) skip += (skip.empty() ? "" : " ") + k;
         if (!skip.empty()) out->values["skip"] = skip;
@@ -1028,7 +1028,11 @@ Document::State Document::changed(int step, StepPtr next) const {
         std::map<std::string, std::string> old;
         const std::string id = std::to_string(next->feature->id);
         for (const auto& [k, v] : steps[0]->feature->values) for (const char* w : {".s", ".b"}) if (const size_t p = k.find(w); p != std::string::npos && (k.substr(p + 2) == id || k.compare(p + 2, id.size() + 1, id + ".") == 0)) old[k] = "";
-        if (!old.empty()) setLook(s, old);
+        old["stepin." + id] = "";
+        for (const auto& [k, v] : steps[0]->feature->values) if (k.rfind("configdata.", 0) == 0) // nor is it suppressed in another configuration
+            if (const std::string t = ";" + v, off = ";!" + id + ";"; t.find(off) != std::string::npos) old[k] = std::string(t).replace(t.find(off), off.size(), ";").substr(1);
+        for (const auto& f : stepFolders()) if (f.first <= s.at && s.at < f.last) old["stepin." + id] = f.id; // between two steps of a folder
+        setLook(s, old);
         step = s.at + 1; steps.insert(steps.begin() + step, std::move(next)); s.at = step; }
     else steps[size_t(step)] = std::move(next);
     s.model.computeFrom(size_t(step) + 1, true);
@@ -1116,11 +1120,17 @@ std::string Document::reorder(int step, int before) {
     if (step <= last && before > last + 1) done.erase(steps()[size_t(step)]->feature->id);
     s.at = 0;
     if (step > last && before <= last) s.at = at;
-    // Between two steps of a folder it goes into that folder, and away from its own one it leaves it
-    const auto in = [&](int i) { return i < 1 || i >= int(s.model.steps.size()) ? std::string() : look("stepin." + std::to_string(s.model.steps[size_t(i)]->feature->id)); };
-    const std::string own = in(at), over = in(at - 1), under = in(at + 1);
-    const std::string to = !over.empty() && over == under ? over : own == over || own == under ? own : "";
-    if (to != own) setLook(s, {{"stepin." + std::to_string(s.model.steps[size_t(at)]->feature->id), to}});
+    // Between two steps of a folder it goes into that folder with the sketches that it takes along, and away from its own one it leaves it
+    auto inside = insides();
+    const auto key = [&](int i) { return "stepin." + std::to_string(s.model.steps[size_t(i)]->feature->id); };
+    const auto in = [&](int i) { return i < 1 || i >= int(s.model.steps.size()) ? std::string() : inside[key(i)]; };
+    const int from = before < step ? before : at; // to `at`: what has moved
+    const std::string own = in(at), over = in(from - 1), under = in(at + 1);
+    bool alone = true; // is all of its folder on the way?
+    for (int i = 1; i < int(s.model.steps.size()); ++i) alone = alone && ((i >= from && i <= at) || in(i) != own);
+    const std::string to = !over.empty() && over == under ? over : own == over || own == under || alone ? own : "";
+    for (int i = from; i <= at; ++i) inside[key(i)] = to;
+    setLook(s, inside);
     for (int i = 0; i < int(s.model.steps.size()); ++i) if (done.count(s.model.steps[size_t(i)]->feature->id)) s.at = std::max(s.at, i);
     commit(std::move(s));
     return {};
@@ -1182,7 +1192,13 @@ std::string Document::setParameter(int index, const std::string& name, const std
 std::string Document::removeParameter(int index) {
     if (meshOnly() || index < 0 || index >= int(parameters().items.size())) return "This parameter does not exist.";
     const std::string name = parameters().items[size_t(index)].name;
-    if (model().mentions(name)) return "\"" + name + "\" is still used.";
+    bool used = model().mentions(name);
+    for (const auto& [k, v] : steps()[0]->feature->values) if (k.rfind("configdata.", 0) == 0 && k != "configdata." + look("configuse")) { // the other configurations have their own texts
+        std::istringstream data(v);
+        for (std::string one; std::getline(data, one, ';');) if (const size_t is = one.find('='); is != std::string::npos && one.substr(0, is) != name)
+            if (std::string t = one.substr(is + 1); replaceWord(t, name, name)) used = true;
+    }
+    if (used) return "\"" + name + "\" is still used.";
     State s = m_history[m_now];
     s.model.parameters.items.erase(s.model.parameters.items.begin() + index);
     commit(std::move(s));
@@ -1285,16 +1301,23 @@ std::string Document::configure(const std::string& command) {
 std::vector<Document::StepFolder> Document::stepFolders() const {
     std::vector<StepFolder> out;
     if (meshOnly()) return out;
-    std::string before;
-    for (int i = 1; i < int(steps().size()); ++i) {
-        const std::string id = look("stepin." + std::to_string(steps()[size_t(i)]->feature->id)), name = id.empty() ? "" : look("stepfolder." + id);
-        const auto known = std::find_if(out.begin(), out.end(), [&](const StepFolder& f) { return f.id == id; });
-        if (!name.empty() && id == before) known->last = i;
-        else if (!name.empty() && known == out.end()) out.push_back({id, name, i, i});
-        else { before.clear(); continue; } // a step that was dragged away from its folder is not in it
-        before = id;
+    const auto in = [&](int i) { return look("stepin." + std::to_string(steps()[size_t(i)]->feature->id)); };
+    const int count = int(steps().size());
+    for (int i = 1; i < count; ++i) {
+        const std::string id = in(i), name = id.empty() ? "" : look("stepfolder." + id);
+        if (name.empty()) continue;
+        int last = i; // what stands between two steps of a folder is in it too
+        for (int k = i + 1; k < count; ++k) if (in(k) == id) last = k;
+        out.push_back({id, name, i, last});
+        i = last;
     }
     return out;
+}
+std::map<std::string, std::string> Document::insides() const {
+    std::map<std::string, std::string> all;
+    for (int i = 1; i < int(steps().size()); ++i) all["stepin." + std::to_string(steps()[size_t(i)]->feature->id)] = "";
+    for (const auto& f : stepFolders()) for (int i = f.first; i <= f.last; ++i) all["stepin." + std::to_string(steps()[size_t(i)]->feature->id)] = f.id;
+    return all;
 }
 std::string Document::fold(const std::string& command) {
     if (meshOnly()) return kNoMesh;
@@ -1311,7 +1334,7 @@ std::string Document::fold(const std::string& command) {
         const int read = std::sscanf(id.c_str(), "%d-%d", &step, &upto);
         if (read < 2) upto = step;
         if (read < 1 || step < 1 || upto < step || upto >= int(steps().size())) return "This step does not exist any more.";
-        std::map<std::string, std::string> values;
+        auto values = insides();
         const auto put = [&](const std::string& f) { for (int i = step; i <= upto; ++i) values["stepin." + std::to_string(steps()[size_t(i)]->feature->id)] = f; };
         const auto around = std::find_if(folders.begin(), folders.end(), [&](const StepFolder& f) { return f.first <= upto && step <= f.last; });
         if (what == "in" && rest == "-") {

@@ -408,6 +408,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
         part.parameters = s.parameters
         part.configs = s.configs
         part.folders = s.folders
+        if (part === current) faceMenu = null // its step can have another number now
         trace("step ${part.step} of ${s.steps.size - 1}: ${s.steps.drop(1).joinToString { it.label + if (it.error.isEmpty()) "" else " (${it.error})" }}")
     }
 
@@ -1174,6 +1175,7 @@ class Workspace(private val context: Context, private val settings: Settings) {
     }
     fun showAll(kind: String, on: Boolean, done: String) {
         val part = current ?: return
+        if (form != null) closeForm()
         change(part, done) { Native.showAll(it, kind, on) }
         trace("show all $kind $on")
     }

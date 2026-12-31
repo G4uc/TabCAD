@@ -205,6 +205,7 @@ private:
     std::string home(const std::string& id) const; // the folder that it is in
     bool folded(std::string id) const; // a folder around it is hidden
     std::vector<std::string> hiddenBodies() const;
+    std::map<std::string, std::string> insides() const; // "stepin.4" of every step and its folder, empty outside of one
     std::string written(const Model& m) const; // what a configuration remembers
     static void setLook(State& s, const std::map<std::string, std::string>& values); // empty ones are removed
     std::string feature(int step, const std::string& spec, int revision, std::shared_ptr<Feature>& out) const;

@@ -16,6 +16,7 @@
 #include <TopExp_Explorer.hxx>
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopoDS.hxx>
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -213,6 +214,18 @@ gp_Ax3 facePlane(const gp_Pnt& on, const gp_Dir& up) {
     const gp_Dir x = std::abs(up.Z()) > 0.9999 ? gp_Dir(1, 0, 0) : gp_Dir(gp_Vec(0, 0, 1).Crossed(gp_Vec(up)));
     const gp_Vec v(gp_Pnt(0, 0, 0), on);
     return gp_Ax3(gp_Pnt(0, 0, 0).Translated(gp_Vec(up) * v.Dot(gp_Vec(up))), up, x);
+}
+// Does something that was drawn hold on to this curve or point of the body?
+static bool leanedOn(const Sketch& s, int id) {
+    const SketchCurve* c = s.curve(id);
+    std::set<int> its{id};
+    if (c) for (int p : {c->a, c->b, c->c}) if (p && p != Sketch::kOrigin) its.insert(p);
+    for (const auto& r : s.rules) for (int i : r.items) if (its.count(i)) return true;
+    for (const auto& o : s.curves) if (!o.fixed) {
+        for (int p : {o.a, o.b, o.c}) if (its.count(p)) return true;
+        for (int p : o.through) if (its.count(p)) return true;
+    }
+    return std::any_of(s.texts.begin(), s.texts.end(), [&](const SketchText& t) { return its.count(t.at) > 0; });
 }
 bool project(Sketch& s, const gp_Ax3& plane, const TopoDS_Edge& edge, int& id) {
     id = 0;
@@ -710,6 +723,7 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count, const 
                 int id = p.id;
                 if (!s.curve(id) && !s.point(id)) continue; // erased
                 const TopoDS_Edge edge = findEdge(before, p.edge.name.substr(2), p.edge.near);
+                if (edge.IsNull() && !leanedOn(s, id)) { s.erase({id}); continue; } // nothing misses it
                 if (edge.IsNull() || !lay(s, out.plane, edge, id)) return stop("An edge that this sketch follows does not exist any more.");
             }
             if (!f.projections.empty() && !s.solve()) return stop("The sketch does not fit the changed body.");

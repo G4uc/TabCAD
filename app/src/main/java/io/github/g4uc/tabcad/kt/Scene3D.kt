@@ -374,7 +374,7 @@ class Scene3D {
         hinted = Native.sketchHint(handle)
         Native.viewPicking(handle, on)
         redraw() // the bodies come and go
-        pickable(if (on) Native.EDGES else Native.ANYTHING, boxes = true)
+        pickable(if (on) Native.EDGES or Native.FACES else Native.ANYTHING, boxes = true)
         select(emptyList())
     }
     private fun updateSketch() {

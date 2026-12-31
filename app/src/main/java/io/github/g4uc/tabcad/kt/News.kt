@@ -8,6 +8,10 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.4.1" to listOf(
+            tr("A sketch on a face also takes the outlines of the other faces at the same height, so you can draw over all of them."),
+            tr("In a sketch, Project also takes a whole face: tap it for all of its edges."),
+            tr("When you pull a size below zero, its arrow points the way of the cut.")),
         "6.4" to listOf(
             tr("Rectangular Pattern, Circular Pattern and Mirror also copy features: tap a hole or an extrusion instead of a body."),
             tr("New: Draft leans faces by an angle, and Rib makes a supporting wall from one line of a sketch."),

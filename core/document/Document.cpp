@@ -8,6 +8,8 @@
 #include <BRepGProp.hxx>
 #include <unordered_map>
 #include <set>
+#include <BRepAdaptor_Surface.hxx>
+#include <TopTools_MapOfShape.hxx>
 #include <TopoDS_Vertex.hxx>
 #include <BRep_Tool.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
@@ -1409,19 +1411,52 @@ std::vector<double> Document::mass(const std::vector<std::uint32_t>& ids, int re
 
 // ---- sketches ------------------------------------------------------------------------
 
+// The face of a new sketch, and the ones beside it that lie in the same plane and look the same way, the nearest first
+static std::vector<TopoDS_Face> levelWith(const Body& body, const TopoDS_Face& face) {
+    std::vector<TopoDS_Face> all{face};
+    ProfileFace own;
+    if (face.IsNull() || !profileFace(body, face, own)) return all;
+    const gp_Pln plane = BRepAdaptor_Surface(face, Standard_False).Plane();
+    const gp_Pnt from = middle(face);
+    std::vector<std::pair<double, TopoDS_Face>> beside;
+    for (TopExp_Explorer x(body.shape, TopAbs_FACE); x.More(); x.Next()) {
+        const TopoDS_Face f = TopoDS::Face(x.Current());
+        const BRepAdaptor_Surface s(f, Standard_False);
+        if (f.IsSame(face) || s.GetType() != GeomAbs_Plane || !s.Plane().Axis().Direction().IsParallel(plane.Axis().Direction(), 1e-9) || plane.Distance(s.Plane().Location()) > 1e-6) continue;
+        const gp_Dir n = s.Plane().Direct() != (f.Orientation() == TopAbs_REVERSED) ? s.Plane().Axis().Direction() : s.Plane().Axis().Direction().Reversed();
+        if (n.Dot(own.up) > 0) beside.push_back({from.Distance(middle(f)), f});
+    }
+    std::stable_sort(beside.begin(), beside.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (const auto& b : beside) all.push_back(b.second);
+    return all;
+}
 std::string Document::beginSketch(const std::string& spec, int revision, std::string& text) {
     std::shared_ptr<Feature> f;
     if (const auto e = feature(-1, "kind=sketch\n" + spec, revision, f); !e.empty()) return e;
+    std::vector<Item> chosen; // several faces: the first one gives the plane, the outlines of all that are level with it come along
+    for (const auto* i : f->with("plane")) chosen.push_back(*i);
+    if (chosen.size() > 1) f->items.erase(std::remove_if(f->items.begin(), f->items.end(), [&, n = 0](const Item& i) mutable { return i.role == chosen[0].role && n++ > 0; }), f->items.end());
     const Step s = model().compute(f, base());
     if (!s.error.empty()) return s.error;
     if (const auto on = f->with("plane"); on[0]->name[0] == 'f') { // the outline of the face helps to place things
         const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
-        ProfileFace p;
-        profileFace(shown(), face, p);
-        for (const auto& [e, n] : p.edges) {
+        constexpr int kMost = 200; // curves of the faces beside it: a plate with hundreds of pins would only be in the way
+        TopTools_MapOfShape had;
+        bool own = true;
+        auto level = levelWith(shown(), face);
+        TopTools_MapOfShape asked;
+        for (const auto& i : chosen) if (i.name[0] == 'f') if (const TopoDS_Face one = findFace(shown(), i.name.substr(2), i.near); !one.IsNull()) asked.Add(one);
+        std::stable_partition(level.begin() + 1, level.end(), [&](const TopoDS_Face& x) { return asked.Contains(x); });
+        for (const auto& near : level) {
+            int more = 0;
+            for (TopExp_Explorer e(near, TopAbs_EDGE); e.More(); e.Next()) ++more;
+            if (!own && !asked.Contains(near) && had.Extent() + more > kMost) break;
+            own = false;
+            for (TopExp_Explorer e(near, TopAbs_EDGE); e.More(); e.Next()) if (had.Add(e.Current())) {
             Projection follow;
-            const TopoDS_Edge edge = TopoDS::Edge(e);
+            const TopoDS_Edge edge = TopoDS::Edge(e.Current());
             if (tabcad::project(f->sketch, s.plane, edge, follow.id)) { follow.edge = {"", "e:" + edgeName(shown(), edge), middle(edge)}; f->projections.push_back(follow); }
+            }
         }
     }
     m_draft = f;
@@ -1447,14 +1482,27 @@ std::string Document::project(const std::vector<std::uint32_t>& ids, int revisio
     auto next = m_draft->projections;
     TopTools_IndexedMapOfShape edges;
     if (!shown().empty()) TopExp::MapShapes(shown().shape, TopAbs_EDGE, edges);
+    std::vector<std::pair<std::uint32_t, bool>> wanted; // the edges, and whether each came with a face
+    TopTools_IndexedMapOfShape faces;
+    if (!shown().empty()) TopExp::MapShapes(shown().shape, TopAbs_FACE, faces);
     for (const auto id : ids) {
+        if ((id & (kEdgeBit | kAreaBit | kCurveBit | kPointBit)) || !id || int(id) > faces.Extent()) { wanted.push_back({id, false}); continue; }
+        for (TopExp_Explorer e(faces(int(id)), TopAbs_EDGE); e.More(); e.Next()) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(e.Current())), true});
+    }
+    size_t laid = 0;
+    for (const auto& [id, ofFace] : wanted) {
         Projection p;
         const int i = int(id & ~kEdgeBit);
         if (!(id & kEdgeBit) || i > edges.Extent() || !item(id, p.edge)) return "Select edges of the body.";
-        if (std::any_of(next.begin(), next.end(), [&](const Projection& q) { return q.edge.name == p.edge.name && q.edge.near.Distance(p.edge.near) < 1e-6 && (s.curve(q.id) || s.point(q.id)); })) continue;
-        if (!tabcad::project(s, m_draftPlane, TopoDS::Edge(edges(i)), p.id)) return "Only straight edges and circles parallel to the sketch can be projected.";
+        if (std::any_of(next.begin(), next.end(), [&](const Projection& q) { return q.edge.name == p.edge.name && q.edge.near.Distance(p.edge.near) < 1e-6 && (s.curve(q.id) || s.point(q.id)); })) { ++laid; continue; }
+        if (!tabcad::project(s, m_draftPlane, TopoDS::Edge(edges(i)), p.id)) {
+            if (ofFace) continue; // the others of its face can still help
+            return "Only straight edges and circles parallel to the sketch can be projected.";
+        }
+        ++laid;
         next.push_back(std::move(p));
     }
+    if (!wanted.empty() && !laid) return "Only straight edges and circles parallel to the sketch can be projected.";
     m_draft->projections = std::move(next);
     m_draftText = text = s.text();
     return {};
@@ -1480,7 +1528,7 @@ bool Document::emptySketch(const std::string& text) const {
     if (const auto on = m_draft->with("plane"); !on.empty() && on[0]->name[0] == 'f') try {
         const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
         std::set<std::string> outline;
-        if (!face.IsNull()) for (TopExp_Explorer e(face, TopAbs_EDGE); e.More(); e.Next()) outline.insert("e:" + edgeName(shown(), TopoDS::Edge(e.Current())));
+        if (!face.IsNull()) for (const auto& f : levelWith(shown(), face)) for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) outline.insert("e:" + edgeName(shown(), TopoDS::Edge(e.Current())));
         for (const auto& p : m_draft->projections) if (outline.count(p.edge.name)) if (const auto* c = s.curve(p.id)) came.insert({c->id, c->a, c->b, c->c});
     } catch (const Standard_Failure&) { return false; }
     const auto known = [&](const auto& x) { return came.count(x.id) > 0; };

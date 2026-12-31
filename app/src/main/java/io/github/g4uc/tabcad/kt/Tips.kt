@@ -76,7 +76,7 @@ val Command.tip: String get() = when (this) {
     Command.Spline -> tr("Draws a smooth curve through points.")
     Command.Offset -> tr("Draws the same outline again at a distance.")
     Command.ImportSvg -> tr("Brings the lines of an SVG picture into a sketch.")
-    Command.Project -> tr("Brings edges of the part into the sketch.")
+    Command.Project -> tr("Brings edges of the part into the sketch. Tap a face for all of its edges.")
     Command.Coincident -> tr("Keeps a point on another point or on a line.")
     Command.Horizontal -> tr("Keeps a line or two points level.")
     Command.Vertical -> tr("Keeps a line or two points upright.")

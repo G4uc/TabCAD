@@ -1,6 +1,9 @@
 package io.github.g4uc.tabcad.kt.ui
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.os.Build
+import android.view.View
 import android.view.WindowInsetsController
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -125,8 +128,8 @@ fun Pressable(
     var held by remember { mutableStateOf(false) } // a finger rests on it: that shows the name and presses nothing
     if (hintOnHold) LaunchedEffect(pressed) { if (!pressed) held = false }
     Box(
-        modifier.background(if (pressed) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, shape).border(1.dp, border, shape)
-            .hoverable(source).then(if (hintOnHold) Modifier.combinedClickable(source, null, role = Role.Button, onLongClick = { held = true }) { if (enabled) onClick() }.semantics { if (!enabled) disabled() } /* also a grey one says its name */ else Modifier.clickable(source, null, enabled, role = Role.Button, onClick = onClick))
+        modifier.background(if (pressed && enabled) c.pressed else if ((hovered && enabled) || lit) c.hover else idle, shape).border(1.dp, border, shape)
+            .hoverable(source).then(if (hintOnHold) Modifier.combinedClickable(source, null, role = Role.Button, onLongClick = { held = true }) { if (enabled) onClick() }.semantics { if (!enabled) disabled() } /* also a grey one says its name */ else if (tip != null) Modifier.clickable(source, null, role = Role.Button) { if (enabled) onClick() }.semantics { if (!enabled) disabled() } /* and what it does */ else Modifier.clickable(source, null, enabled, role = Role.Button, onClick = onClick))
             .then(if (hint != null) Modifier.semantics { contentDescription = hint } else Modifier),
         Alignment.Center,
     ) {
@@ -136,18 +139,27 @@ fun Pressable(
 }
 
 /** Beside its control and never over it: a window under the mouse would take the mouse away from the control and blink. */
-private class TipPlace(private val gap: Int, private val beside: Boolean) : PopupPositionProvider {
+private class TipPlace(private val gap: Int, private val beside: Boolean, private val home: () -> IntOffset) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val at = anchorBounds.translate(home())
         val (w, h) = popupContentSize
         fun inside(at: Int, size: Int, all: Int) = at.coerceAtMost(all - size).coerceAtLeast(0)
         if (beside) {
-            val right = anchorBounds.right + gap
-            val left = anchorBounds.left - gap - w
-            if (right + w <= windowSize.width || left >= 0) return IntOffset(if (right + w <= windowSize.width) right else left, inside(anchorBounds.top, h, windowSize.height))
+            val right = at.right + gap
+            val left = at.left - gap - w
+            if (right + w <= windowSize.width || left >= 0) return IntOffset(if (right + w <= windowSize.width) right else left, inside(at.top, h, windowSize.height))
         }
-        val below = anchorBounds.bottom + gap
-        return IntOffset(inside(anchorBounds.center.x - w / 2, w, windowSize.width), if (below + h <= windowSize.height) below else (anchorBounds.top - gap - h).coerceAtLeast(0))
+        val below = at.bottom + gap
+        return IntOffset(inside(at.center.x - w / 2, w, windowSize.width), if (below + h <= windowSize.height) below else (at.top - gap - h).coerceAtLeast(0))
     }
+}
+
+/** Where the window of a menu is in that of the app: a window opened from it counts from there. */
+private fun windowPlace(view: View): IntOffset {
+    val app = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()?.window?.decorView ?: return IntOffset.Zero
+    val here = IntArray(2).also(view.rootView::getLocationOnScreen)
+    val there = IntArray(2).also(app::getLocationOnScreen)
+    return IntOffset(here[0] - there[0], here[1] - there[1])
 }
 
 /** What a tool does, while the pen or mouse rests above it. After a press it stays away until the pen or mouse comes back. */
@@ -163,7 +175,8 @@ private fun TipWindow(tip: Tip, hovered: Boolean, pressed: Boolean, beside: Bool
     if (!visible) return
     val c = LocalPalette.current
     val density = LocalDensity.current
-    val place = remember(density, beside) { with(density) { TipPlace(6.dp.roundToPx(), beside) } }
+    val view = LocalView.current
+    val place = remember(density, beside, view) { with(density) { TipPlace(6.dp.roundToPx(), beside) { windowPlace(view) } } }
     Popup(place, properties = PopupProperties(focusable = false)) {
         Scaled(density) {
             Column(Modifier.widthIn(max = 250.dp).background(c.raised, Rounded).border(1.dp, c.line, Rounded).padding(10.dp, 7.dp)) {

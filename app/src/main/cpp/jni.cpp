@@ -377,10 +377,16 @@ FN(jfloatArray, stepPlane)(JNIEnv* env, jobject, jlong h, jint step) {
     return doc(h).stepPlane(step, up, at) ? planeRow(env, up, at) : nullptr;
 }
 static void drawn(const Measured& m, std::vector<std::string>& l) {
-    for (const auto* all : {&m.lines, &m.ways, &m.sizes}) for (const auto& [a, b, value] : *all) {
-        char t[200];
-        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f\t", all == &m.lines ? '@' : all == &m.ways ? '=' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
-        l.push_back(t + value);
+    for (const auto* all : {&m.lines, &m.ways, &m.sizes}) for (const auto& line : *all) {
+        const auto &a = line.first, &b = line.second;
+        char t[400];
+        std::snprintf(t, sizeof t, "%c\t%.6f %.6f %.6f %.6f %.6f %.6f", all == &m.lines ? '@' : all == &m.ways ? '=' : '#', a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+        std::string row = t;
+        if (line.turn > 0) {
+            std::snprintf(t, sizeof t, " %.9f %.9f %.9f %.9f %.9f %.9f %.9f %.6f", line.from.X(), line.from.Y(), line.from.Z(), line.side.X(), line.side.Y(), line.side.Z(), line.turn, line.reach);
+            row += t;
+        }
+        l.push_back(row + "\t" + line.value);
     }
 }
 // Rows of a label and a value, titles without a value, and lines to draw as "@", their steps along the axes as "=", for the sizes of an item "#", with six numbers and what is written there

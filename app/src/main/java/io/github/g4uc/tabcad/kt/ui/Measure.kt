@@ -19,14 +19,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size as Extent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import io.github.g4uc.tabcad.kt.Native
 import io.github.g4uc.tabcad.kt.Workspace
 import io.github.g4uc.tabcad.kt.core
 import io.github.g4uc.tabcad.kt.tr
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** Results of Measure, in the place where commands have their window. */
 @Composable
@@ -69,12 +74,47 @@ fun SizesOnPart(work: Workspace) {
     val see = FloatArray(5)
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val lines = all.map { (line, ink) -> Triple(seen(line.at, 0), seen(line.at, 3), ink) }
+    val corners = ArrayList<Offset>()
+    val arcs = all.map { (line, _) -> // the arc of every angle on the screen, in dp; more of them at one corner lie outside each other
+        if (!line.turns) return@map null
+        val at = line.at
+        fun way(turn: Double, far: Double) = DoubleArray(3) { at[it] + far * (cos(turn) * at[6 + it] + sin(turn) * at[9 + it]) }
+        val corner = seen(at, 0)
+        val scale = listOf(0.0, PI / 2).maxOf { (seen(way(it, at[13] / 100), 0) - corner).getDistance() } * 100 / at[13] // dp in one mm
+        if (scale < 1e-6) return@map null
+        val before = corners.count { (it - corner).getDistance() < 12f }
+        corners += corner
+        val far = minOf((46.0 + 34 * before) / scale, at[13] * minOf(0.45 + 0.2 * before, 0.95))
+        val steps = maxOf(8, (at[12] * 16).toInt())
+        List(steps + 1) { seen(way(at[12] * it / steps, far), 0) }
+    }
     val taken = ArrayList<Rect>()
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             for ((i, s) in lines.withIndex()) {
                 val a = Offset(s.first.x.dp.toPx(), s.first.y.dp.toPx())
                 val b = Offset(s.second.x.dp.toPx(), s.second.y.dp.toPx())
+                val arc = arcs[i]
+                if (arc != null) {
+                    val path = Path()
+                    for ((k, p) in arc.withIndex()) if (k == 0) path.moveTo(p.x.dp.toPx(), p.y.dp.toPx()) else path.lineTo(p.x.dp.toPx(), p.y.dp.toPx())
+                    drawPath(path, s.third, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+                    for (end in listOf(arc.first(), arc.last())) drawLine(s.third.copy(alpha = 0.6f), a, Offset(end.x.dp.toPx(), end.y.dp.toPx()), 1.5.dp.toPx())
+                    continue
+                }
+                if (all[i].first.value.startsWith("R ") && a != b) { // a cross in the center, an arrow at the arc
+                    val r = 5.dp.toPx()
+                    drawLine(s.third, a - Offset(r, 0f), a + Offset(r, 0f), 2.dp.toPx())
+                    drawLine(s.third, a - Offset(0f, r), a + Offset(0f, r), 2.dp.toPx())
+                    drawLine(s.third, a, b, 2.dp.toPx(), StrokeCap.Round)
+                    val long = (b - a).getDistance()
+                    if (long > 1) {
+                        val on = (b - a) / long * 10.dp.toPx()
+                        val off = Offset(-on.y, on.x) * 0.4f
+                        drawPath(Path().apply { moveTo(b.x, b.y); (b - on + off).let { lineTo(it.x, it.y) }; (b - on - off).let { lineTo(it.x, it.y) }; close() }, s.third)
+                    }
+                    continue
+                }
                 drawCircle(s.third, 3.5.dp.toPx(), a)
                 if (a == b) continue
                 drawLine(s.third, a, b, 2.5.dp.toPx(), StrokeCap.Round, if (i < found.lines.size) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())) else null)
@@ -86,6 +126,8 @@ fun SizesOnPart(work: Workspace) {
             val (a, b, ink) = s
             val wide = 18f + value.length * 8f
             var box = Rect(Offset((a.x + b.x) / 2 - wide / 2, (a.y + b.y) / 2 - 30f), Extent(wide, 26f))
+            arcs[i]?.let { arc -> val on = arc[arc.size / 2]; box = Rect(Offset(on.x - wide / 2, on.y - 13f), Extent(wide, 26f)) } // in the arc
+            if (value.startsWith("R ") && a != b) box = Rect(Offset(a.x + (b.x - a.x) * 0.7f - wide / 2, a.y + (b.y - a.y) * 0.7f - 13f), Extent(wide, 26f))
             for (step in 0 until 24) { // the nearest free place under it or over it
                 val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
                 if (taken.none { it.overlaps(at) }) { box = at; break }

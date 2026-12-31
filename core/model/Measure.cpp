@@ -308,8 +308,16 @@ Measured measure(const std::vector<TopoDS_Shape>& items) {
     return out;
 }
 
+// The angle in a corner between two arms, to be drawn as an arc
+static Measured::Line corner(const gp_Pnt& p, const gp_Vec& u, const gp_Vec& v, double turn, double reach) {
+    const gp_Vec from = u.Normalized();
+    gp_Vec side = v - from * v.Dot(from);
+    if (side.Magnitude() < 1e-9 * v.Magnitude()) return {p, p, text(turn * kDegrees, "°")}; // straight on: no plane to draw it in
+    return {p, p, text(turn * kDegrees, "°"), from, side.Normalized(), turn, reach};
+}
 Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
     Measured out;
+    std::vector<gp_Pnt> centres; // of the arcs so far
     for (size_t i = 0; i < items.size(); ++i) try { // one that cannot be measured does not take the others with it
         const auto& s = items[i];
         if (endless(s) || s.ShapeType() == TopAbs_VERTEX) continue;
@@ -322,16 +330,26 @@ Measured sizesOn(const std::vector<TopoDS_Shape>& items) {
             continue;
         }
         const BRepAdaptor_Curve c(TopoDS::Edge(s));
-        if (c.GetType() == GeomAbs_Circle && !BRep_Tool::IsClosed(s)) { const gp_Pnt at = c.Circle().Location(); out.sizes.push_back({at, at, text((c.LastParameter() - c.FirstParameter()) * kDegrees, "°")}); }
+        if (c.GetType() == GeomAbs_Circle && !BRep_Tool::IsClosed(s)) {
+            const gp_Pnt at = c.Circle().Location();
+            const double from = c.FirstParameter(), turn = c.LastParameter() - from, radius = c.Circle().Radius();
+            // Its radius stays clear of the value of the angle, and of the radii of arcs around the same centre
+            constexpr double kWhere[] = {0.65, 0.35, 0.85, 0.15};
+            const auto same = std::count_if(centres.begin(), centres.end(), [&](const gp_Pnt& p) { return p.Distance(at) < 1e-6; });
+            centres.push_back(at);
+            if (!out.sizes.empty() && out.sizes.back().first.Distance(at) < 1e-9) out.sizes.back().second = c.Value(from + turn * kWhere[same % 4]);
+            const gp_Vec u(at, c.Value(from)), ahead(at, c.Value(from + std::min(turn, 1.) / 2));
+            out.sizes.push_back(corner(at, u, ahead, turn, radius));
+        }
         if (c.GetType() == GeomAbs_Circle) { const gp_Pnt at = c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) / 4); out.sizes.push_back({at, at, mm(lengthOf(TopoDS::Edge(s)))}); }
         if (c.GetType() != GeomAbs_Line) continue;
         for (size_t k = 0; k < i; ++k) { // the angle inside the corner of two straight edges
             if (items[k].ShapeType() != TopAbs_EDGE || endless(items[k]) || BRepAdaptor_Curve(TopoDS::Edge(items[k])).GetType() != GeomAbs_Line) continue;
-            TopoDS_Vertex corner;
-            if (!TopExp::CommonVertex(TopoDS::Edge(items[k]), TopoDS::Edge(s), corner)) continue;
-            const gp_Pnt p = BRep_Tool::Pnt(corner);
+            TopoDS_Vertex shared;
+            if (!TopExp::CommonVertex(TopoDS::Edge(items[k]), TopoDS::Edge(s), shared)) continue;
+            const gp_Pnt p = BRep_Tool::Pnt(shared);
             const gp_Vec u(p, middle(TopoDS::Edge(items[k]))), v(p, middle(TopoDS::Edge(s)));
-            if (u.Magnitude() > 1e-9 && v.Magnitude() > 1e-9) out.sizes.push_back({p, p, text(u.Angle(v) * kDegrees, "°")});
+            if (u.Magnitude() > 1e-9 && v.Magnitude() > 1e-9) out.sizes.push_back(corner(p, u, v, u.Angle(v), 2 * std::min(u.Magnitude(), v.Magnitude())));
         }
     } catch (const Standard_Failure&) {}
     if (items.size() == 2) try {

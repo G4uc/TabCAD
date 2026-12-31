@@ -64,7 +64,9 @@ class Measured(answer: Array<String>) {
     val ways = drawn(answer, '=')
     /** Of an item itself */
     val sizes = drawn(answer, '#')
+    /** [at]: both ends. After them, when it is an angle to draw: the way of one arm, the way across it, how far it turns and how long the arms are. */
     class Line(val at: DoubleArray, private val said: String) {
+        val turns get() = at.size > 13
         val value get() = said.indexOf(' ').takeIf { said[0] in "RØXYZ" }?.let { said.take(it + 1) + core(said.drop(it + 1)) } ?: core(said)
     }
     private fun drawn(answer: Array<String>, mark: Char) = answer.filter { it[0] == mark }.map { it.split('\t', limit = 3).let { r -> Line(r[1].split(' ').map(String::toDouble).toDoubleArray(), r[2]) } }

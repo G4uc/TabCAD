@@ -28,7 +28,7 @@ The newest version is [6.4.3](https://github.com/G4uc/TabCAD/releases/latest).
 ## The tabs
 
 The large button at the top left goes from one tab to another. All pictures show the same small plate with a round
-pocket, on a tablet with version 6.4.
+pocket, on a tablet with version 6.4.3.
 
 ### Design
 

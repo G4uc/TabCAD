@@ -324,7 +324,7 @@ std::string Model::locate(const Feature& f, const Body& body, size_t count, Step
     if (on.empty()) return "Select a plane or a flat face.";
     gp_Ax3 plane;
     if (const auto e = planeOf(*on[0], body, count, plane); !e.empty()) return e == kNoFace ? "The face of this sketch does not exist any more." : e;
-    if (on.size() > 1) { // leaning: through the middles of all these faces
+    if (on.size() > 1 && std::all_of(on.begin(), on.end(), [](const Item* i) { return i->name[0] == 'f'; })) { // leaning: through the middles of all these faces
         std::vector<gp_Pnt> middles;
         for (const auto* i : on) {
             const TopoDS_Face face = i->name[0] == 'f' ? findFace(body, i->name.substr(2), i->near) : TopoDS_Face();
@@ -817,11 +817,34 @@ Step Model::compute(std::shared_ptr<const Feature> feature, size_t count, const 
         if (f.kind == "sketch") {
             if (const auto e = locate(f, before, count, out); !e.empty()) return stop(e);
             Sketch s = f.sketch;
+            // Does a later step use an area with this curve around it, or around a hole in it?
+            const auto bounds = [&](int curve) {
+                const int self = find(f.id);
+                if (self < 0) return false;
+                const auto& was = steps[size_t(self)]->regions;
+                for (size_t k = size_t(self) + 1; k < steps.size(); ++k) for (const auto& i : steps[k]->feature->items) {
+                    int of = 0;
+                    std::string key;
+                    if (i.name.empty() || i.name[0] != 'r' || !split(i.name, of, key) || of != f.id) continue;
+                    std::istringstream in(key);
+                    for (std::string one; std::getline(in, one, ',');) if (std::abs(std::atoi(one.c_str())) == curve) return true;
+                    if (was) for (const auto& r : *was) if (r.key == key) for (const auto& h : r.holes) for (const auto& x : h) if (x.curve == curve) return true;
+                }
+                return false;
+            };
             for (const auto& p : f.projections) {
                 int id = p.id;
                 if (!s.curve(id) && !s.point(id)) continue; // erased
                 const TopoDS_Edge edge = findEdge(before, p.edge.name.substr(2), p.edge.near);
-                if (edge.IsNull() && !leanedOn(s, id)) { s.erase({id}); continue; } // nothing misses it
+                const bool leaned = leanedOn(s, id);
+                if (edge.IsNull() && !leaned && !bounds(id)) { s.erase({id}); continue; } // nothing misses it
+                if (!edge.IsNull() && !leaned && s.curve(id)) { // it may have become another kind of curve, which then takes its place
+                    if (lay(s, out.plane, edge, id)) continue;
+                    s.erase({id});
+                    int now = 0;
+                    if (lay(s, out.plane, edge, now)) for (auto& c : s.curves) if (c.id == now) c.id = id;
+                    continue;
+                }
                 if (edge.IsNull() || !lay(s, out.plane, edge, id)) return stop("An edge that this sketch follows does not exist any more.");
             }
             if (!f.projections.empty() && !s.solve()) return stop("The sketch does not fit the changed body.");

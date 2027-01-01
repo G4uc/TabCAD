@@ -1494,17 +1494,22 @@ std::string Document::project(const std::vector<std::uint32_t>& ids, int revisio
     std::vector<std::pair<std::uint32_t, bool>> wanted; // the edges, and whether each came with a face
     TopTools_IndexedMapOfShape faces;
     if (!shown().empty()) TopExp::MapShapes(shown().shape, TopAbs_FACE, faces);
+    TopTools_MapOfShape seams; // where a round face closes on itself: nobody sees an edge there
+    for (int i = 1; i <= faces.Extent(); ++i) for (TopExp_Explorer e(faces(i), TopAbs_EDGE); e.More(); e.Next()) {
+        const TopoDS_Edge& edge = TopoDS::Edge(e.Current());
+        if (BRep_Tool::Degenerated(edge) || BRep_Tool::IsClosed(edge, TopoDS::Face(faces(i)))) seams.Add(edge);
+    }
     const bool whole = !ids.empty() && ids[0] == 0; // all edges of the bodies that these faces and edges are of
     if (whole) for (TopExp_Explorer x(shown().shape, TopAbs_SOLID); x.More(); x.Next()) {
         TopTools_IndexedMapOfShape its;
         TopExp::MapShapes(x.Current(), its);
         if (!std::any_of(ids.begin() + 1, ids.end(), [&](std::uint32_t id) { const int i = int(id & ~kEdgeBit); return i > 0 && (id & kEdgeBit ? i <= edges.Extent() && its.Contains(edges(i)) : i <= faces.Extent() && its.Contains(faces(i))); })) continue;
-        for (int i = 1; i <= its.Extent(); ++i) if (its(i).ShapeType() == TopAbs_EDGE) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(its(i))), true});
+        for (int i = 1; i <= its.Extent(); ++i) if (its(i).ShapeType() == TopAbs_EDGE && !seams.Contains(its(i))) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(its(i))), true});
     }
     if (wanted.size() > 1500) return "This body has too many edges. Project its faces one by one.";
     if (!whole) for (const auto id : ids) {
         if ((id & (kEdgeBit | kAreaBit | kCurveBit | kPointBit)) || !id || int(id) > faces.Extent()) { wanted.push_back({id, false}); continue; }
-        for (TopExp_Explorer e(faces(int(id)), TopAbs_EDGE); e.More(); e.Next()) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(e.Current())), true});
+        for (TopExp_Explorer e(faces(int(id)), TopAbs_EDGE); e.More(); e.Next()) if (!seams.Contains(e.Current())) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(e.Current())), true});
     }
     size_t laid = 0;
     for (const auto& [id, ofFace] : wanted) {
@@ -1524,7 +1529,7 @@ std::string Document::project(const std::vector<std::uint32_t>& ids, int revisio
         ++laid;
         next.push_back(std::move(p));
     }
-    if (!wanted.empty() && !laid) return "This cannot be projected into the sketch.";
+    if ((!wanted.empty() || !seams.IsEmpty()) && !laid) return "This cannot be projected into the sketch.";
     m_draft->projections = std::move(next);
     m_draftText = text = s.text();
     return {};
@@ -1547,7 +1552,7 @@ bool Document::emptySketch(const std::string& text) const {
     if (!m_draft || !Sketch::read(text, s) || !s.texts.empty()) return false;
     if (m_draftStep > 0 && userOf(size_t(m_draftStep)) >= 0) return false;
     std::set<int> came{Sketch::kOrigin};
-    if (const auto on = m_draft->with("plane"); !on.empty() && on[0]->name[0] == 'f') try {
+    if (const auto on = m_draft->with("plane"); on.size() == 1 && on[0]->name[0] == 'f') try { // a leaning sketch gets no outlines by itself
         const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
         std::set<std::string> outline;
         if (!face.IsNull()) for (const auto& f : levelWith(shown(), face)) for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) outline.insert("e:" + edgeName(shown(), TopoDS::Edge(e.Current())));

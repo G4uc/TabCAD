@@ -116,7 +116,9 @@ The app shows the same with moving pictures when it starts for the first time, a
 ## What it can do
 
 **Sketch**
-- Line, rectangle, circle, arc, ellipse, polygon, slot, point; trim, fillet, mirror; edges of the body can be projected
+- Line, rectangle, circle, arc, ellipse, polygon, slot, point; trim, fillet, mirror
+- Project brings in edges, whole faces or a whole body, round edges too; a sketch on a face takes the outlines of all faces level with it
+- A sketch through faces at different heights leans across them
 - A point divides a line, and trim and offset go only up to it
 - Splines through points that can be dragged and dimensioned, open or closed
 - Offset: a copy on one side of a curve or a whole outline, or on both, held at its distance by a dimension
@@ -139,10 +141,10 @@ The app shows the same with moving pictures when it starts for the first time, a
 - Metric threads as real geometry, standard or fine, or with your own number of turns and width of the groove; with a clearance for printing
 - Parameters such as `width / 2 + 3 mm`, usable in every value
 - Steps can be edited, switched off, deleted or put in between
-- Construction planes (offset, at an angle, in the middle, tangent) and axes, for sketches, mirrors and patterns
+- Construction planes (offset, at an angle, in the middle, tangent, through two lines) and axes, for sketches, mirrors and patterns
 - Several bodies, with folders and components in the browser that bodies can be dragged into
-- Measure, with lengths, diameters and angles written on the part and the perpendicular distance, and a section analysis that looks inside from either side, also along your own planes
-- Show Sizes keeps the lengths, radii, areas and angles of what you select on the part, also in focus mode
+- Measure, with lengths, diameters and angles written on the part the perpendicular distance and the distances along X, Y and Z, and a section analysis that looks inside from either side, also along your own planes
+- Show Sizes keeps the lengths, radii, areas, angles and distances of what you select on the part, also in focus mode
 - Five display styles, from shaded with edges to a wireframe
 
 **Assemble**
@@ -178,6 +180,7 @@ The app shows the same with moving pictures when it starts for the first time, a
 
 **Working with it**
 - Short instructions with moving pictures at the first start, and again any time in the settings; they follow your pen and your settings
+- A short description of each tool when a pen or a mouse stays over it
 - Two layouts: a row of steps at the bottom, or a tree of steps at the left with the window of the tool beside your part;
   in the tree steps are renamed, dragged to another place, and light up with the faces that they made
 - Several parts open in tabs, automatic backup, autosave, folders for your files

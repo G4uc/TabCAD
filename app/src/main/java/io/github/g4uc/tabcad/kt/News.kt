@@ -8,6 +8,9 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.4.2" to listOf(
+            tr("Project in a sketch takes whole bodies and round edges: a tilted circle becomes an ellipse, other curves a spline."),
+            tr("Select faces at different heights before Create Sketch, and the sketch leans through their middles.")),
         "6.4.1" to listOf(
             tr("A sketch on a face also takes the outlines of the other faces at the same height, so you can draw over all of them."),
             tr("In a sketch, Project also takes a whole face: tap it for all of its edges."),

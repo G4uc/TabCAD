@@ -174,6 +174,7 @@ object Native {
     external fun scene(doc: Long): Long
     external fun beginSketch(doc: Long, spec: String, revision: Int, error: Array<String?>): Long
     external fun editSketch(doc: Long, step: Int, error: Array<String?>): Long
+    /** A 0 in front of the ids stands for the whole bodies that they are of. */
     external fun project(doc: Long, ids: IntArray, revision: Int, drawing: Array<String?>): String?
     external fun finishSketch(doc: Long, drawing: String): String?
     external fun draft(doc: Long, drawing: String)

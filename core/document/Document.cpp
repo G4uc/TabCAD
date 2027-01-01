@@ -1435,19 +1435,27 @@ std::string Document::beginSketch(const std::string& spec, int revision, std::st
     if (const auto e = feature(-1, "kind=sketch\n" + spec, revision, f); !e.empty()) return e;
     std::vector<Item> chosen; // several faces: the first one gives the plane, the outlines of all that are level with it come along
     for (const auto* i : f->with("plane")) chosen.push_back(*i);
-    if (chosen.size() > 1) f->items.erase(std::remove_if(f->items.begin(), f->items.end(), [&, n = 0](const Item& i) mutable { return i.role == chosen[0].role && n++ > 0; }), f->items.end());
+    const auto sameLevel = [&] {
+        std::vector<TopoDS_Face> faces;
+        for (const auto& i : chosen) { faces.push_back(i.name[0] == 'f' ? findFace(shown(), i.name.substr(2), i.near) : TopoDS_Face()); if (faces.back().IsNull()) return true; } // planes: only the first one counts
+        const auto level = levelWith(shown(), faces[0]);
+        return std::all_of(faces.begin(), faces.end(), [&](const TopoDS_Face& x) { return std::any_of(level.begin(), level.end(), [&](const TopoDS_Face& l) { return l.IsSame(x); }); });
+    };
+    const bool level = chosen.size() < 2 || sameLevel(); // else the sketch leans through all of them
+    if (chosen.size() > 1 && level) f->items.erase(std::remove_if(f->items.begin(), f->items.end(), [&, n = 0](const Item& i) mutable { return i.role == chosen[0].role && n++ > 0; }), f->items.end());
     const Step s = model().compute(f, base());
     if (!s.error.empty()) return s.error;
-    if (const auto on = f->with("plane"); on[0]->name[0] == 'f') { // the outline of the face helps to place things
+    if (const auto on = f->with("plane"); level && on[0]->name[0] == 'f') { // the outline of the face helps to place things
         const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
         constexpr int kMost = 200; // curves of the faces beside it: a plate with hundreds of pins would only be in the way
         TopTools_MapOfShape had;
         bool own = true;
-        auto level = levelWith(shown(), face);
+        auto beside = levelWith(shown(), face);
         TopTools_MapOfShape asked;
         for (const auto& i : chosen) if (i.name[0] == 'f') if (const TopoDS_Face one = findFace(shown(), i.name.substr(2), i.near); !one.IsNull()) asked.Add(one);
-        std::stable_partition(level.begin() + 1, level.end(), [&](const TopoDS_Face& x) { return asked.Contains(x); });
-        for (const auto& near : level) {
+        std::stable_partition(beside.begin() + 1, beside.end(), [&](const TopoDS_Face& x) { return asked.Contains(x); });
+        int bent = 0;
+        for (const auto& near : beside) {
             int more = 0;
             for (TopExp_Explorer e(near, TopAbs_EDGE); e.More(); e.Next()) ++more;
             if (!own && !asked.Contains(near) && had.Extent() + more > kMost) break;
@@ -1455,6 +1463,7 @@ std::string Document::beginSketch(const std::string& spec, int revision, std::st
             for (TopExp_Explorer e(near, TopAbs_EDGE); e.More(); e.Next()) if (had.Add(e.Current())) {
             Projection follow;
             const TopoDS_Edge edge = TopoDS::Edge(e.Current());
+            if (const auto kind = BRepAdaptor_Curve(edge).GetType(); kind != GeomAbs_Line && kind != GeomAbs_Circle && ++bent > 40) continue; // letters, for example
             if (tabcad::project(f->sketch, s.plane, edge, follow.id)) { follow.edge = {"", "e:" + edgeName(shown(), edge), middle(edge)}; f->projections.push_back(follow); }
             }
         }
@@ -1485,7 +1494,15 @@ std::string Document::project(const std::vector<std::uint32_t>& ids, int revisio
     std::vector<std::pair<std::uint32_t, bool>> wanted; // the edges, and whether each came with a face
     TopTools_IndexedMapOfShape faces;
     if (!shown().empty()) TopExp::MapShapes(shown().shape, TopAbs_FACE, faces);
-    for (const auto id : ids) {
+    const bool whole = !ids.empty() && ids[0] == 0; // all edges of the bodies that these faces and edges are of
+    if (whole) for (TopExp_Explorer x(shown().shape, TopAbs_SOLID); x.More(); x.Next()) {
+        TopTools_IndexedMapOfShape its;
+        TopExp::MapShapes(x.Current(), its);
+        if (!std::any_of(ids.begin() + 1, ids.end(), [&](std::uint32_t id) { const int i = int(id & ~kEdgeBit); return i > 0 && (id & kEdgeBit ? i <= edges.Extent() && its.Contains(edges(i)) : i <= faces.Extent() && its.Contains(faces(i))); })) continue;
+        for (int i = 1; i <= its.Extent(); ++i) if (its(i).ShapeType() == TopAbs_EDGE) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(its(i))), true});
+    }
+    if (wanted.size() > 1500) return "This body has too many edges. Project its faces one by one.";
+    if (!whole) for (const auto id : ids) {
         if ((id & (kEdgeBit | kAreaBit | kCurveBit | kPointBit)) || !id || int(id) > faces.Extent()) { wanted.push_back({id, false}); continue; }
         for (TopExp_Explorer e(faces(int(id)), TopAbs_EDGE); e.More(); e.Next()) wanted.push_back({kEdgeBit | std::uint32_t(edges.FindIndex(e.Current())), true});
     }
@@ -1495,14 +1512,19 @@ std::string Document::project(const std::vector<std::uint32_t>& ids, int revisio
         const int i = int(id & ~kEdgeBit);
         if (!(id & kEdgeBit) || i > edges.Extent() || !item(id, p.edge)) return "Select edges of the body.";
         if (std::any_of(next.begin(), next.end(), [&](const Projection& q) { return q.edge.name == p.edge.name && q.edge.near.Distance(p.edge.near) < 1e-6 && (s.curve(q.id) || s.point(q.id)); })) { ++laid; continue; }
-        if (!tabcad::project(s, m_draftPlane, TopoDS::Edge(edges(i)), p.id)) {
-            if (ofFace) continue; // the others of its face can still help
-            return "Only straight edges and circles parallel to the sketch can be projected.";
-        }
+        const size_t had = s.points.size();
+        if (!tabcad::project(s, m_draftPlane, TopoDS::Edge(edges(i)), p.id)) continue; // the others can still help
+        const SketchCurve* made = s.curve(p.id);
+        if (!made && ofFace) { if (s.points.size() > had) s.erase({p.id}); continue; } // an upright edge: its end is a corner of the others
+        if (made && std::any_of(s.curves.begin(), s.curves.end(), [&](const SketchCurve& c) { // the one below it looks the same
+            if (c.id == made->id || !c.fixed || c.kind != made->kind || c.through.size() != made->through.size() || c.c != made->c || std::abs(c.r - made->r) > 1e-7) return false;
+            if (c.kind == CurveKind::Line) return (c.a == made->a && c.b == made->b) || (c.a == made->b && c.b == made->a);
+            return c.a == made->a && c.b == made->b && std::is_permutation(c.through.begin(), c.through.end(), made->through.begin());
+        })) { s.erase({p.id}); ++laid; continue; }
         ++laid;
         next.push_back(std::move(p));
     }
-    if (!wanted.empty() && !laid) return "Only straight edges and circles parallel to the sketch can be projected.";
+    if (!wanted.empty() && !laid) return "This cannot be projected into the sketch.";
     m_draft->projections = std::move(next);
     m_draftText = text = s.text();
     return {};
@@ -1529,7 +1551,7 @@ bool Document::emptySketch(const std::string& text) const {
         const TopoDS_Face face = findFace(shown(), on[0]->name.substr(2), on[0]->near);
         std::set<std::string> outline;
         if (!face.IsNull()) for (const auto& f : levelWith(shown(), face)) for (TopExp_Explorer e(f, TopAbs_EDGE); e.More(); e.Next()) outline.insert("e:" + edgeName(shown(), TopoDS::Edge(e.Current())));
-        for (const auto& p : m_draft->projections) if (outline.count(p.edge.name)) if (const auto* c = s.curve(p.id)) came.insert({c->id, c->a, c->b, c->c});
+        for (const auto& p : m_draft->projections) if (outline.count(p.edge.name)) if (const auto* c = s.curve(p.id)) { came.insert({c->id, c->a, c->b, c->c}); came.insert(c->through.begin(), c->through.end()); }
     } catch (const Standard_Failure&) { return false; }
     const auto known = [&](const auto& x) { return came.count(x.id) > 0; };
     return std::all_of(s.curves.begin(), s.curves.end(), known) && std::all_of(s.points.begin(), s.points.end(), known);

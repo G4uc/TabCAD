@@ -180,6 +180,7 @@ fun SketchPalette(work: Workspace, actions: Actions, modifier: Modifier) {
             radius = t
             Form.number(t)?.takeIf { it > 0 }?.let { scene.sketchDo(Native.SKETCH_RADIUS, it) }
         }
+        if (scene.projecting) Toggle(tr("Whole body"), scene.projectsBodies) { scene.projectsBodies = !scene.projectsBodies }
         if (edits && sketch.tool != Command.Mirror.tool) DialogButton(tr("Done"), { focus.clearFocus(); scene.useTool(Command.Select.tool) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth(), primary = true)
         if (sketch.tool == Command.Spline.tool) DialogButton(tr("End Spline"), { scene.sketchDo(Native.SKETCH_SIZES_DONE) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth(), enabled = sketch.placed > 1)
         if (sketch.tool == Command.Line.tool || sketch.tool == Command.Centerline.tool) Toggle(tr("Centerline"), sketch.tool == Command.Centerline.tool) {

@@ -64,7 +64,9 @@ class Measured(answer: Array<String>) {
     val ways = drawn(answer, '=')
     /** Of an item itself */
     val sizes = drawn(answer, '#')
+    /** [at]: both ends. After them, when it is an angle to draw: the way of one arm, the way across it, how far it turns and how long the arms are. */
     class Line(val at: DoubleArray, private val said: String) {
+        val turns get() = at.size > 13
         val value get() = said.indexOf(' ').takeIf { said[0] in "RØXYZ" }?.let { said.take(it + 1) + core(said.drop(it + 1)) } ?: core(said)
     }
     private fun drawn(answer: Array<String>, mark: Char) = answer.filter { it[0] == mark }.map { it.split('\t', limit = 3).let { r -> Line(r[1].split(' ').map(String::toDouble).toDoubleArray(), r[2]) } }
@@ -1675,9 +1677,11 @@ class Workspace(private val context: Context, private val settings: Settings) {
         val s = sketch ?: return
         val drawing = arrayOf<String?>(scene.drawingText())
         val revision = Native.viewRevision(scene.handle)
+        val whole = scene.projectsBodies
         scope.launch {
-            val error = onKernel(s.part, null) { Native.project(it, ids.toIntArray(), revision, drawing) }
+            val error = onKernel(s.part, null) { Native.project(it, (if (whole) listOf(0) + ids else ids).toIntArray(), revision, drawing) }
             if (sketch !== s) return@launch
+            trace("projected ${ids.size} whole $whole ${error ?: "ok"}")
             if (error == null) drawing[0]?.let(scene::replaceDrawing) else s.part.tell(error)
             if (scene.projecting) scene.select(emptyList())
         }

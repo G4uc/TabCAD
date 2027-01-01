@@ -367,9 +367,11 @@ class Scene3D {
         updateSketch()
         return error
     }
+    var projectsBodies by mutableStateOf(false) // a tap in Project takes the whole body
     fun project(on: Boolean) {
         if (projecting == on) return
         projecting = on
+        projectsBodies = false
         if (on) { Native.sketchTool(handle, 0, 0); updateSketch() }
         hinted = Native.sketchHint(handle)
         Native.viewPicking(handle, on)

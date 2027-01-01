@@ -8,6 +8,9 @@ import android.content.Context
  */
 object News {
     private val all get() = listOf(
+        "6.4.3" to listOf(
+            tr("Projected edges stay reliable: a sketch keeps them when the part changes, and round faces no longer add a line where there is no edge."),
+            tr("A sketch tells you when an outline that a later step needs is gone.")),
         "6.4.2" to listOf(
             tr("Project in a sketch takes whole bodies and round edges: a tilted circle becomes an ellipse, other curves a spline."),
             tr("Select faces at different heights before Create Sketch, and the sketch leans through their middles.")),

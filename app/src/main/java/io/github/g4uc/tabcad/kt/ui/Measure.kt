@@ -78,6 +78,7 @@ fun SizesOnPart(work: Workspace) {
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val lines = all.map { (line, ink) -> Triple(seen(line.at, 0), seen(line.at, 3), ink) }
     val arcs = arcsOf(all.map { it.first }, ::seen)
+    val spots = spotsOf(arcs, all.map { it.first.value }, lines.map { it.first })
     val taken = ArrayList<Rect>()
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
@@ -97,10 +98,7 @@ fun SizesOnPart(work: Workspace) {
             val wide = 18f + value.length * 8f
             var box = Rect(Offset((a.x + b.x) / 2 - wide / 2, (a.y + b.y) / 2 - 30f), Extent(wide, 26f))
             besides(arcs[i], value, a, b, wide)?.let { box = Rect(Offset(it.x - wide / 2, it.y - 13f), Extent(wide, 26f)) }
-            for (step in 0 until 24) { // the nearest free place under it or over it
-                val at = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
-                if (free(at, i, taken, arcs)) { box = at; break }
-            }
+            box = freePlace(box, spots[i], taken, spots)
             taken += box
             Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(1.5.dp, ink, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
         }
@@ -159,9 +157,18 @@ private fun besides(arc: List<Offset>?, value: String, a: Offset, b: Offset, wid
 }
 /** Does a value that lies in this arc hide it? */
 private fun small(arc: List<Offset>, wide: Float) = (arc.last() - arc.first()).getDistance() < wide + 24
-/** Is this place free for the value of number [i]: no other value there, and no small arc of another angle? */
-private fun free(place: Rect, i: Int, taken: List<Rect>, arcs: List<List<Offset>?>) = taken.none { it.overlaps(place) } && arcs.withIndex().none { (k, arc) ->
-    k != i && arc != null && small(arc, 50f) && Rect(arc.minOf { it.x }, arc.minOf { it.y }, arc.maxOf { it.x }, arc.maxOf { it.y }).overlaps(place)
+/** What small arcs take with their corners: a value there would hide them. */
+private fun spotsOf(arcs: List<List<Offset>?>, values: List<String>, corners: List<Offset>): List<Rect?> = arcs.mapIndexed { i, arc ->
+    if (arc == null || !small(arc, 18f + values[i].length * 8f)) null
+    else (arc + corners[i]).let { all -> Rect(all.minOf { it.x }, all.minOf { it.y }, all.maxOf { it.x }, all.maxOf { it.y }).inflate(3f) }
+}
+/** The nearest place for a value that hides no other value and no small arc: of its own arc [spot] also beside it, then under it or over it. */
+private fun freePlace(box: Rect, spot: Rect?, taken: List<Rect>, spots: List<Rect?>): Rect {
+    fun free(place: Rect) = taken.none { it.overlaps(place) } && spots.none { it != null && it.overlaps(place) }
+    if (free(box)) return box
+    if (spot != null) for (left in listOf(spot.left - box.width - 3f, spot.right + 3f)) Rect(Offset(left, spot.center.y - box.height / 2), box.size).let { if (free(it)) return it }
+    for (step in 1 until 24) box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f)).let { if (free(it)) return it }
+    return box
 }
 
 /** Lengths are blue, radii and diameters violet, areas green, angles orange. */
@@ -183,6 +190,7 @@ fun MeasuredLines(work: Workspace) {
     fun seen(at: DoubleArray, i: Int): Offset { Native.viewSee(work.scene.handle, doubleArrayOf(at[i], at[i + 1], at[i + 2], 0.0, 0.0, 1.0), see); return Offset(see[0], see[1]) }
     val shown = all.map { seen(it.at, 0) to seen(it.at, 3) }
     val arcs = arcsOf(all, ::seen)
+    val spots = spotsOf(arcs, all.map { it.value }, shown.map { it.first })
     val steps = found.lines.size until found.lines.size + found.ways.size
     Box(Modifier.fillMaxSize().clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
@@ -207,10 +215,7 @@ fun MeasuredLines(work: Workspace) {
             val wide = 18f + value.length * 8f
             val at = (if (i > steps.last) besides(arcs[i], value, a, b, wide) else null) ?: ((a + b) / 2f + side * (if (i == 0 || i > steps.last && found.lines.isEmpty() && i % 2 == 0) 20f else -20f))
             var box = Rect(Offset(at.x - wide / 2, at.y - 13f), Extent(wide, 26f))
-            for (step in 0 until 24) { // the nearest free place under it or over it
-                val place = box.translate(0f, (step + 1) / 2 * (if (step % 2 == 1) 28f else -28f))
-                if (free(place, i, taken, arcs)) { box = place; break }
-            }
+            box = freePlace(box, spots[i], taken, spots)
             taken += box
             Box(Modifier.at(box.left.dp, box.top.dp).background(c.panel, Rounded).border(if (i in steps) 1.5.dp else 1.dp, if (i in steps) axisInk(value, c.dark) else c.line, Rounded)) { Label(value, Modifier.padding(8.dp, 4.dp), 13, bold = true) }
         }

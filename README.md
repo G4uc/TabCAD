@@ -23,7 +23,7 @@ any of them can be changed later.
 
 The files are in `Documents/TabCAD` and remain there even without the app.
 
-The newest version is [6.4.2](https://github.com/G4uc/TabCAD/releases/latest).
+The newest version is [6.4.3](https://github.com/G4uc/TabCAD/releases/latest).
 
 ## The tabs
 
